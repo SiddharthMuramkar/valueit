@@ -1,0 +1,4 @@
+ValueIt synthetic Lesson material (not a real source).
+
+A fictional shop has cash of 100 and equipment of 50. It owes 40,
+so its owner's equity is 110. These figures are made up for tests.

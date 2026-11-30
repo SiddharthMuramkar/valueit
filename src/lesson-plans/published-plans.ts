@@ -1,12 +1,5 @@
-// Published Lesson Plans. The owner approves a Plan in the repo, and the next
-// deployment carries it. Every version a Student has started on is kept in the
-// database, so an attempt stays on its version after the repo's Plan changes.
-// Each version rests on the course material its Topic had when it was
-// published, so its named passages do not change under it.
-
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { and, desc, eq } from "drizzle-orm";
+// Lesson attempts read published Plans and their pinned course material from Neon.
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Passage } from "@/course-material/passage";
 import { sha256 } from "@/course-material/passage";
 import {
@@ -15,7 +8,7 @@ import {
   referencesIn,
 } from "@/course-material/passages";
 import { database } from "@/db/database";
-import { lessonPlanVersions } from "@/db/schema";
+import { lessonPlanPublications, lessonPlanVersions } from "@/db/schema";
 import { type LessonPlan, readLessonPlan } from "./read-lesson-plan";
 
 /** A published version of a Lesson Plan, and the material it rests on. */
@@ -26,60 +19,60 @@ export type PublishedPlan = {
   materialVersionId: string | null;
 };
 
-/**
- * The latest version of a Lesson's Plan: the one this deployment carries. It
- * is published the first time it is asked for. Returns the version's id.
- */
-export async function latestPlanVersion(topic: string, lesson: number) {
-  const markdown = planInRepo(topic, lesson);
-  if (markdown === undefined) {
-    const [latest] = await database()
-      .select({ id: lessonPlanVersions.id })
-      .from(lessonPlanVersions)
-      .where(
-        and(
-          eq(lessonPlanVersions.topic, topic),
-          eq(lessonPlanVersions.lesson, lesson),
-        ),
-      )
-      .orderBy(desc(lessonPlanVersions.publishedAt))
-      .limit(1);
-    if (!latest) throw new Error(`${topic} has no Plan for Lesson ${lesson}`);
-    return latest.id;
-  }
-  return (await publishPlan(topic, lesson, markdown)).id;
+/** The Plan chosen by the latest deployment, even when it restored earlier text. */
+export async function latestPublication(topic: string, lesson: number) {
+  const [published] = await database()
+    .select({
+      planVersionId: lessonPlanVersions.id,
+      publicationNumber: lessonPlanPublications.number,
+    })
+    .from(lessonPlanPublications)
+    .innerJoin(
+      lessonPlanVersions,
+      eq(lessonPlanVersions.id, lessonPlanPublications.versionId),
+    )
+    .where(
+      and(
+        eq(lessonPlanVersions.topic, topic),
+        eq(lessonPlanVersions.lesson, lesson),
+      ),
+    )
+    .orderBy(desc(lessonPlanPublications.number))
+    .limit(1);
+  if (!published)
+    throw new Error(`${topic} has no published Plan for Lesson ${lesson}`);
+  return published;
 }
 
-/**
- * Publishes a Plan as written, on the Topic's current course material, unless
- * it is published already. A Plan that fails the Plan check, or names a
- * passage the material does not hold, is never published.
- */
-export async function publishPlan(
+/** Every teaching correction since the attempt's publication, in reading order. */
+export function correctionsSince(
   topic: string,
   lesson: number,
-  markdown: string,
-): Promise<PublishedPlan> {
-  const version = { topic, lesson, digest: sha256(markdown) };
-  const published = await findVersion(version);
-  if (published) return published;
-
-  const materialVersionId = (await currentMaterial(topic)) ?? null;
-  readPlan(
-    markdown,
-    materialVersionId ? await referencesIn(materialVersionId) : new Set(),
-  );
-  await database()
-    .insert(lessonPlanVersions)
-    .values({ ...version, markdown, materialVersionId })
-    .onConflictDoNothing();
-  const publishedNow = await findVersion(version);
-  if (!publishedNow)
-    throw new Error(`Lesson ${lesson}'s Plan was not published`);
-  return publishedNow;
+  publication: number | null,
+) {
+  return database()
+    .select({
+      number: lessonPlanPublications.number,
+      versionId: lessonPlanVersions.id,
+      sentence: sql<string>`${lessonPlanPublications.correction}`,
+      markdown: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
+    })
+    .from(lessonPlanPublications)
+    .innerJoin(
+      lessonPlanVersions,
+      eq(lessonPlanVersions.id, lessonPlanPublications.versionId),
+    )
+    .where(
+      and(
+        eq(lessonPlanVersions.topic, topic),
+        eq(lessonPlanVersions.lesson, lesson),
+        gt(lessonPlanPublications.number, publication ?? 0),
+        isNotNull(lessonPlanPublications.correction),
+      ),
+    )
+    .orderBy(asc(lessonPlanPublications.number));
 }
-
-class InvalidPlan extends Error {}
 
 /** Reads a Plan as written. One that fails the Plan check is an error. */
 export function readPlan(
@@ -91,9 +84,7 @@ export function readPlan(
   const problems = reading.problems.map(
     ({ line, where, problem }) => `line ${line}, ${where}: ${problem}`,
   );
-  throw new InvalidPlan(
-    `The Plan fails the Plan check:\n${problems.join("\n")}`,
-  );
+  throw new Error(`The Plan fails the Plan check:\n${problems.join("\n")}`);
 }
 
 /**
@@ -111,63 +102,139 @@ export async function passagesForIdea(
   return namedPassages(materialVersionId, references);
 }
 
-async function findVersion(version: {
-  topic: string;
-  lesson: number;
-  digest: string;
-}): Promise<PublishedPlan | undefined> {
-  const [found] = await database()
-    .select({
-      id: lessonPlanVersions.id,
-      markdown: lessonPlanVersions.markdown,
-      materialVersionId: lessonPlanVersions.materialVersionId,
+/** The old question's picks cannot answer a changed question, even at the same number. */
+export function replacedQuestions(
+  before: LessonPlan,
+  after: LessonPlan,
+): number[] {
+  return before.testIntuitions
+    .filter((old) => {
+      const next = after.testIntuitions.find(
+        (question) => question.number === old.number,
+      );
+      return (
+        !next ||
+        old.question !== next.question ||
+        old.afterIdea !== next.afterIdea ||
+        old.answers.some((answer, index) => {
+          const revised = next.answers[index];
+          return (
+            answer.letter !== revised.letter ||
+            answer.text !== revised.text ||
+            answer.right !== revised.right
+          );
+        })
+      );
     })
-    .from(lessonPlanVersions)
-    .where(
-      and(
-        eq(lessonPlanVersions.topic, version.topic),
-        eq(lessonPlanVersions.lesson, version.lesson),
-        eq(lessonPlanVersions.digest, version.digest),
-      ),
-    );
-  if (!found) return undefined;
-  const { markdown, ...published } = found;
-  return { ...published, plan: readPlan(markdown) };
+    .map((question) => question.number);
 }
 
-/** The approved Plan files shipped with this deployment, by Lesson number. */
-function planFiles(topic: string) {
-  const folder = path.join(process.cwd(), "docs/lesson-plans", topic);
-  const files = new Map<number, string>();
-  for (const file of readdirSync(folder)) {
-    const numbered = /^(\d{2})-.+\.md$/.exec(file);
-    if (numbered) files.set(Number(numbered[1]), path.join(folder, file));
-  }
-  return files;
-}
-
-/** The repo's Plan for a Lesson, as written: `<topic>/<NN>-<slug>.md`. */
-function planInRepo(topic: string, lesson: number) {
-  const file = planFiles(topic).get(lesson);
-  return file && readFileSync(file, "utf8");
-}
-
-/** The Lessons whose Plan has been published. A new file must pass publication
- * before this deployment offers its Lesson for the first time. */
+/** A deployment is the only way a new Lesson becomes available. */
 export async function lessonsWithPlans(topic: string) {
   const published = await database()
     .selectDistinct({ lesson: lessonPlanVersions.lesson })
-    .from(lessonPlanVersions)
+    .from(lessonPlanPublications)
+    .innerJoin(
+      lessonPlanVersions,
+      eq(lessonPlanVersions.id, lessonPlanPublications.versionId),
+    )
     .where(eq(lessonPlanVersions.topic, topic));
-  const ready = new Set(published.map(({ lesson }) => lesson));
-  for (const lesson of planFiles(topic).keys()) {
-    if (ready.has(lesson)) continue;
-    try {
-      await latestPlanVersion(topic, lesson);
-      ready.add(lesson);
-    } catch (error) {
-      if (!(error instanceof InvalidPlan)) throw error;
-    }
-  }
-  return ready;
+  return new Set(published.map(({ lesson }) => lesson));
+}
+
+export async function latestPlanVersion(topic: string, lesson: number) {
+  return (await latestPublication(topic, lesson)).planVersionId;
+}
+
+function matchingVersion(topic: string, lesson: number, digest: string) {
+  return and(
+    eq(lessonPlanVersions.topic, topic),
+    eq(lessonPlanVersions.lesson, lesson),
+    eq(lessonPlanVersions.digest, digest),
+  );
+}
+
+/** Check the Plan even when its Topic has yet to receive its first import. */
+export async function preparePublication(
+  topic: string,
+  lesson: number,
+  markdown: string,
+) {
+  const digest = sha256(markdown);
+  const [existing] = await database()
+    .select({ materialVersionId: lessonPlanVersions.materialVersionId })
+    .from(lessonPlanVersions)
+    .where(matchingVersion(topic, lesson, digest));
+  // Once pinned, a version keeps its original passages, including on a rollback.
+  const materialVersionId =
+    existing?.materialVersionId ?? (await currentMaterial(topic));
+  const references = materialVersionId
+    ? await referencesIn(materialVersionId)
+    : undefined;
+  const plan = readPlan(markdown, references);
+  if (plan.lesson !== lesson)
+    throw new Error("The filename must name the Topic and Lesson number.");
+  return { topic, lesson, digest, markdown, materialVersionId, plan };
+}
+
+type Prepared = Awaited<ReturnType<typeof preparePublication>>;
+
+/** Every validated Plan in the deployment appears together, in publication order. */
+export async function publishPrepared(prepared: Prepared[]) {
+  if (!prepared.length) return;
+  const db = database();
+  const writes = prepared.flatMap(({ plan, materialVersionId, ...version }) => {
+    if (!materialVersionId)
+      throw new Error(
+        `No course material has been imported for ${version.topic}.`,
+      );
+    return [
+      db
+        .insert(lessonPlanVersions)
+        .values({ ...version, materialVersionId })
+        // Versions kept before course material had a pin may acquire their first one.
+        .onConflictDoUpdate({
+          target: [
+            lessonPlanVersions.topic,
+            lessonPlanVersions.lesson,
+            lessonPlanVersions.digest,
+          ],
+          set: { materialVersionId },
+          setWhere: isNull(lessonPlanVersions.materialVersionId),
+        }),
+      db.execute(sql`insert into ${lessonPlanPublications} (version_id, correction)
+        select id, ${plan.correction ?? null} from ${lessonPlanVersions}
+        where topic = ${version.topic} and lesson = ${version.lesson} and digest = ${version.digest}
+          and id is distinct from (
+            select p.version_id from ${lessonPlanPublications} p
+            join ${lessonPlanVersions} v on v.id = p.version_id
+            where v.topic = ${version.topic} and v.lesson = ${version.lesson}
+            order by p.number desc limit 1
+          )`),
+    ];
+  });
+  await db.batch([
+    db.execute(
+      sql`select pg_advisory_xact_lock(hashtext('valueit-publish-plans'))`,
+    ),
+    ...writes,
+  ]);
+}
+
+/** Publish a single Plan under the same material and version rules as a deployment. */
+export async function publishPlan(
+  topic: string,
+  lesson: number,
+  markdown: string,
+): Promise<PublishedPlan> {
+  const version = await preparePublication(topic, lesson, markdown);
+  await publishPrepared([version]);
+  const [published] = await database()
+    .select({
+      id: lessonPlanVersions.id,
+      materialVersionId: lessonPlanVersions.materialVersionId,
+    })
+    .from(lessonPlanVersions)
+    .where(matchingVersion(topic, lesson, version.digest));
+  return { ...published, plan: version.plan };
 }

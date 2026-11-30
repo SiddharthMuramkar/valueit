@@ -1,4 +1,7 @@
-import type { Picked } from "@/lesson-attempts/exchange";
+import {
+  type Picked,
+  pickedOnEarlierQuestion,
+} from "@/lesson-attempts/exchange";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 import type { TeachingTurn } from "./ai-services";
 import { scriptedWidgets } from "./scripted-widgets";
@@ -17,6 +20,9 @@ export function pickExplained(
   did: Picked,
   { testIntuition, onScreen }: TeachingTurn,
 ) {
+  if (pickedOnEarlierQuestion(did)) {
+    return `${reply}: that pick was on the earlier question. Let’s continue with the corrected idea.`;
+  }
   const answer = testIntuition?.asked.answers.find(
     ({ letter }) => letter === did.answer,
   );

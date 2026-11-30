@@ -46,9 +46,13 @@ test("finishing once, even from two tabs, writes a private note and records one 
   newStudent,
 }) => {
   const { email, page } = newStudent;
-  await startOnPlan(email, shortPlan);
+  const versionId = await startOnPlan(email, shortPlan);
   await turn(page, { kind: "opened" });
-  await turn(page, { kind: "picked", answer: "a" });
+  await turn(page, {
+    kind: "picked",
+    answer: "a",
+    shown: { versionId, question: 1 },
+  });
   const finish = () => page.request.post(`${lesson}/go-on`);
   const results = await Promise.all([finish(), finish()]);
   expect(results.map((r) => r.status()).sort()).toEqual([204, 409]);
@@ -73,7 +77,7 @@ test("the next Lesson's first turn uses its Student's earlier note privately and
 }) => {
   const { email, page } = newStudent;
   await saveEarlierNote(email);
-  await startOnPlan(email, shortPlan);
+  const versionId = await startOnPlan(email, shortPlan);
   const opening = await turn(page, { kind: "opened" });
   expect(JSON.parse(opening).reply).toContain(
     "Let's work through another example.",
@@ -88,7 +92,11 @@ test("the next Lesson's first turn uses its Student's earlier note privately and
   );
   expect(otherOpening).not.toContain(earlierNote);
 
-  await turn(page, { kind: "picked", answer: "a" });
+  await turn(page, {
+    kind: "picked",
+    answer: "a",
+    shown: { versionId, question: 1 },
+  });
   expect((await page.request.post(`${lesson}/go-on`)).status()).toBe(204);
   expect(await savedNote(email)).toBe(
     "The Student now links the earlier explanation to the new worked example.",
@@ -100,10 +108,14 @@ test("a failed note job leaves the Lesson finished and the earlier note in place
 }) => {
   const { page, email } = newStudent;
   await saveEarlierNote(email);
-  await startOnPlan(email, shortPlan);
+  const versionId = await startOnPlan(email, shortPlan);
   await turn(page, { kind: "opened" });
   await turn(page, { kind: "said", words: "Act out a failed note job" });
-  await turn(page, { kind: "picked", answer: "a" });
+  await turn(page, {
+    kind: "picked",
+    answer: "a",
+    shown: { versionId, question: 1 },
+  });
   expect((await page.request.post(`${lesson}/go-on`)).status()).toBe(204);
   await page.goto(lesson);
   await expect(page.getByText("Lesson finished")).toBeVisible();
@@ -181,9 +193,13 @@ test("the finish that unlocks the next Lesson is visible only once its teaching 
 }) => {
   const { page, email } = newStudent;
   await saveEarlierNote(email);
-  await startOnPlan(email, shortPlan);
+  const versionId = await startOnPlan(email, shortPlan);
   await turn(page, { kind: "opened" });
-  await turn(page, { kind: "picked", answer: "a" });
+  await turn(page, {
+    kind: "picked",
+    answer: "a",
+    shown: { versionId, question: 1 },
+  });
 
   // Hold the note write in flight while another tab checks whether the next Lesson can open.
   const lock = new Client({ connectionString: process.env.DATABASE_URL });

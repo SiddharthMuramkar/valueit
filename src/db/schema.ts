@@ -171,6 +171,17 @@ export const lessonPlanVersions = pgTable(
   (table) => [unique().on(table.topic, table.lesson, table.digest)],
 );
 
+/** Deployments in order. Republishing older text reuses its immutable version. */
+export const lessonPlanPublications = pgTable("lesson_plan_publications", {
+  number: integer()
+    .primaryKey()
+    .generatedAlwaysAsIdentity({ name: "lesson_plan_publication_order" }),
+  correction: text(),
+  versionId: uuid("version_id")
+    .notNull()
+    .references(() => lessonPlanVersions.id, { onDelete: "cascade" }),
+});
+
 /** One Student's run through one Lesson. */
 export const lessonAttempts = pgTable(
   "lesson_attempts",
@@ -181,10 +192,14 @@ export const lessonAttempts = pgTable(
       .references(() => people.id, { onDelete: "cascade" }),
     topic: text().notNull(),
     lesson: integer().notNull(),
-    /** The Plan version the attempt started on. */
+    /** The pinned version, updated only when a turn adopts a teaching correction. */
     planVersionId: uuid("plan_version_id")
       .notNull()
       .references(() => lessonPlanVersions.id),
+    /** Absent on attempts that predate deployment-time publication. */
+    publicationNumber: integer("publication_number").references(
+      () => lessonPlanPublications.number,
+    ),
     /** One for the first run through the Lesson; one more each time it is taken again. */
     number: integer("attempt_number").notNull().default(1),
     /** The number of the idea the Student is on. */
@@ -351,6 +366,10 @@ export const notes = pgTable("notes", {
   attemptId: uuid("attempt_id")
     .notNull()
     .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+  /** The source Plan stays with the Note if the attempt later adopts a correction. */
+  planVersionId: uuid("plan_version_id").references(
+    () => lessonPlanVersions.id,
+  ),
   idea: integer().notNull(),
   line: text().notNull().default(""),
   content: jsonb().$type<NoteContent>().notNull(),

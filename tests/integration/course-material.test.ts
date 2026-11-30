@@ -1,3 +1,4 @@
+import { publishPlans } from "@/lesson-plans/publish-plans";
 // The import: files in, published passages out, against the test copy. Files
 // go to the stand-in for the private bucket, a folder on this computer.
 
@@ -634,6 +635,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
   beforeAll(async () => {
     vi.stubEnv("VALUEIT_AI_SERVICES", "stand-in");
     await putMadeUpMaterialInPlace(databaseUrl);
+    await publishPlans();
   });
 
   /** An approved Student no test has seen, removed with their attempt afterwards. */

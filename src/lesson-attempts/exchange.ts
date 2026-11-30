@@ -4,7 +4,7 @@ import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 export const attemptHeader = "X-Lesson-Attempt";
 
 /** What a Student did to start a Lesson turn. */
-export type StudentDid =
+type StudentAction =
   /** Opened the idea they are on: the Lesson's first, or the next after Go on. */
   | { kind: "opened" }
   /** Typed a message. */
@@ -27,8 +27,19 @@ export type StudentDid =
   /** Pressed I'm stuck. */
   | { kind: "stuck" };
 
+export type StudentDid = StudentAction & {
+  /** Earlier picks stay in the conversation when a correction replaces their question. */
+  replacedQuestions?: number[];
+  /** An adopting turn may be declined. Keep the refusal itself verbatim. */
+  correctionBeforeRefusal?: string;
+};
+
 /** A pick, as code recorded it. */
 export type Picked = Extract<StudentDid, { kind: "picked" }>;
+
+export function pickedOnEarlierQuestion(did: Picked) {
+  return did.replacedQuestions?.includes(did.testIntuition) === true;
+}
 
 /**
  * What the browser asks a turn for. A pick names only its answer: whether it
@@ -36,7 +47,11 @@ export type Picked = Extract<StudentDid, { kind: "picked" }>;
  */
 export type TurnAsked =
   | Exclude<StudentDid, Picked>
-  | { kind: "picked"; answer: string };
+  | {
+      kind: "picked";
+      answer: string;
+      shown?: { versionId: string; question: number };
+    };
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {
@@ -63,6 +78,8 @@ export type Exchange = {
   widget?: SavedWidget;
   /** Other existing Widgets whose pieces the same reply updated. */
   otherWidgetsChanged?: SavedWidget[];
+  /** Reopen the Lesson on the correction adopted by this turn. */
+  planChanged?: boolean;
 };
 
 /**
@@ -103,9 +120,14 @@ export function picksOn(
   testIntuition: number,
   conversation: Pick<Exchange, "did">[],
 ): Picked[] {
-  return conversation.flatMap(({ did }) =>
-    did.kind === "picked" && did.testIntuition === testIntuition ? [did] : [],
+  const replaced = conversation.findLastIndex(({ did }) =>
+    did.replacedQuestions?.includes(testIntuition),
   );
+  return conversation
+    .slice(replaced + 1)
+    .flatMap(({ did }) =>
+      did.kind === "picked" && did.testIntuition === testIntuition ? [did] : [],
+    );
 }
 
 /**

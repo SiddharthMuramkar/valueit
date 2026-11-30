@@ -93,13 +93,23 @@ export function ChatbotPane({
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
+        await turns.ended();
         window.location.reload();
         return;
       }
-      if ("tryAgain" in outcome) setFailed({ did, because: outcome.tryAgain });
-      else setConversation((before) => [...before, outcome]);
+      if ("tryAgain" in outcome) {
+        setFailed({ did, because: outcome.tryAgain });
+        turns.ended();
+      } else {
+        setConversation((before) => [...before, outcome]);
+        const pendingSaves = turns.ended(outcome);
+        if (outcome.planChanged) {
+          await pendingSaves;
+          window.location.reload();
+          return;
+        }
+      }
       setAnswering(undefined);
-      turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
     [turnAddress, turns, attemptNumber],
   );
@@ -157,6 +167,9 @@ export function ChatbotPane({
                   {ended === "declined" ? (
                     <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
                       <span className="sr-only">Chatbot: </span>
+                      {did.correctionBeforeRefusal && (
+                        <p>{did.correctionBeforeRefusal}</p>
+                      )}
                       <strong className="font-semibold text-foreground">
                         Declined.
                       </strong>{" "}

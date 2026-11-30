@@ -22,6 +22,10 @@ const turnRequest = z.object({
     z.object({
       kind: z.literal("picked"),
       answer: z.enum(["a", "b", "c", "d"]),
+      // A pick from an older open tab is refused and the Lesson reopens.
+      shown: z
+        .object({ versionId: z.string().uuid(), question: z.number().int() })
+        .optional(),
     }),
     z.object({ kind: z.literal("stuck") }),
   ]),

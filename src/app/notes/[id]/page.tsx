@@ -76,7 +76,14 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
               <p className="whitespace-pre-wrap">
                 Chatbot:{" "}
                 {ended === "declined" ? (
-                  <>Declined. {reply}</>
+                  <>
+                    {did.correctionBeforeRefusal && (
+                      <span className="block">
+                        {did.correctionBeforeRefusal}
+                      </span>
+                    )}
+                    Declined. {reply}
+                  </>
                 ) : (
                   <WithSources reply={reply} citations={citations} />
                 )}

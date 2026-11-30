@@ -112,6 +112,12 @@ Each environment's tables are changed by `pnpm db:migrate`, with that environmen
 
 GitHub Actions has one separately issued test-only database login (`valueit_ci`) stored in the Actions secret `VALUEIT_CI_DATABASE_URL`. The role was created only on the default test branch, after Production was separated. This is a CI credential, not a duplicate of an app key or a Neon/Vercel management token. The workflow requires the pooled test connection for trusted runs, and keeps external pull requests and Dependabot checks credential-free.
 
+## Publishing Lesson Plans
+
+The Vercel build runs `pnpm plans:publish` after the app builds. It checks every Plan in `docs/lesson-plans/<topic>/<NN>-<slug>.md` before publishing the set to that environment's database. On the first deployment, a Topic can have no published course material. The command still checks the Plan's structure and figures, reports the deferred Topic, and leaves its Lessons closed. The owner can use the deployed Admin screen to import that Topic's material. The next deployment, or a local `pnpm plans:publish` against the same database, publishes its Plans. Once a Topic has published material, any missing named passage stops the publication batch with the Plan filename and missing reference. An existing Plan version retains its original material version. New attempts start on the latest publication. Existing attempts keep their Plan.
+
+To correct a teaching error, include a `## Correction` heading in the revised Plan with one sentence saying what was wrong. For example, “The earlier Plan said owners were paid first, but lenders are paid first.” Remove that section when making the next ordinary edit. Students partway through see the owner's words on their next turn. Finished attempts show them alongside the original Lesson.
+
 ## Where the server code runs
 
 Neon keeps the project in AWS `ap-southeast-1`, Singapore. Vercel runs ValueIt's server code in `sin1`, the same AWS region, so each database query stays inside Singapore. Vercel's default, `iad1` in Washington, D.C., put every query across the Pacific: on 30 November 2026 a session check took 0.53–0.58 s there.

@@ -45,7 +45,7 @@ type Turns = {
       Exchange,
       "did" | "widget" | "otherWidgetsChanged" | "amountsSet"
     >,
-  ): void;
+  ): Promise<void>;
 };
 
 /** What the Widget pane knows of the turns, for a Test intuition. */
@@ -71,7 +71,7 @@ const TurnsContext = createContext<Turns>({
   amounts: () => ({}),
   activeWidget: () => undefined,
   takeWith() {},
-  ended() {},
+  async ended() {},
 });
 const PaneContext = createContext<{
   building: boolean;
@@ -193,6 +193,7 @@ export function WidgetStage({
           setTabs(tabs);
         }
         flush.current?.();
+        return saving.current;
       },
     }),
     [select],

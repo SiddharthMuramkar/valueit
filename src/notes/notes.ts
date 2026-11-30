@@ -59,7 +59,7 @@ export async function saveNote(
       .select({ markdown: lessonPlanVersions.markdown })
       .from(lessonPlanVersions)
       .where(eq(lessonPlanVersions.id, attempt.planId));
-    return insertNote(attemptId, attempt.idea, {
+    return insertNote(attemptId, attempt.planId, attempt.idea, {
       kind: "What to keep",
       summary: readPlan(version.markdown).whatToKeep,
     });
@@ -83,7 +83,7 @@ export async function saveNote(
       );
     if (answer?.ended !== "answered") return;
     const built = answer.built ?? widgetsFromEarlierReply(answer.asWritten);
-    return insertNote(attemptId, answer.idea, {
+    return insertNote(attemptId, attempt.planId, answer.idea, {
       kind: "Chatbot answer",
       reply: answer.reply,
       citations: answer.citations,
@@ -93,7 +93,7 @@ export async function saveNote(
   if (source.idea > attempt.idea) return;
   const widget = await sourceWidget(attemptId, source);
   if (!widget) return;
-  return insertNote(attemptId, source.idea, {
+  return insertNote(attemptId, attempt.planId, source.idea, {
     kind: "Widget",
     widget: {
       ...widget,
@@ -146,12 +146,13 @@ async function sourceWidget(
 
 async function insertNote(
   attemptId: string,
+  planVersionId: string,
   idea: number,
   content: NoteContent,
 ) {
   const [saved] = await database()
     .insert(notes)
-    .values({ attemptId, idea, content })
+    .values({ attemptId, planVersionId, idea, content })
     .returning({ id: notes.id });
   return {
     ...saved,
@@ -195,7 +196,10 @@ export async function openNote(student: Person, id: string) {
     .innerJoin(lessonAttempts, eq(lessonAttempts.id, notes.attemptId))
     .innerJoin(
       lessonPlanVersions,
-      eq(lessonPlanVersions.id, lessonAttempts.planVersionId),
+      eq(
+        lessonPlanVersions.id,
+        sql`coalesce(${notes.planVersionId}, ${lessonAttempts.planVersionId})`,
+      ),
     )
     .where(and(eq(notes.id, id), eq(lessonAttempts.studentId, student.id)));
   if (!note) return;

@@ -113,6 +113,17 @@ export function LessonScreen({
                 {finished ? "What to keep" : idea.title}
               </h2>
             </div>
+            {finished && attempt.corrections.length > 0 && (
+              <section
+                aria-label="Lesson Plan corrections"
+                className="px-8 py-3"
+              >
+                <h3 className="font-semibold">Correction to this Lesson</h3>
+                {attempt.corrections.map(({ number, sentence }) => (
+                  <p key={number}>{sentence}</p>
+                ))}
+              </section>
+            )}
             <ChatbotPane
               attemptId={attempt.id}
               archived={archived}
@@ -155,6 +166,7 @@ export function LessonScreen({
                 ))}
             {testIntuition && (
               <TestIntuition
+                versionId={attempt.versionId}
                 number={testIntuition.asked.number}
                 question={testIntuition.asked.question}
                 // Which answer is right never leaves the server before a pick.

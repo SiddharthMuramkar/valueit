@@ -9,11 +9,12 @@ import {
   aiServicesFor,
   type TeachingTurn,
 } from "@/ai-services/ai-services";
-import type {
-  Citation,
-  Exchange,
-  TryAgain,
-  TurnAsked,
+import {
+  type Citation,
+  type Exchange,
+  picksOn,
+  type TryAgain,
+  type TurnAsked,
 } from "@/lesson-attempts/exchange";
 import {
   asRecorded,
@@ -22,7 +23,11 @@ import {
   saveExchange,
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
-import { passagesForIdea } from "@/lesson-plans/published-plans";
+import {
+  passagesForIdea,
+  readPlan,
+  replacedQuestions,
+} from "@/lesson-plans/published-plans";
 import { noteForLesson } from "@/student-notes/student-notes";
 import {
   type AmountsOnScreen,
@@ -95,23 +100,52 @@ export async function takeTurn(
     aboutToday = judged.aboutToday;
   }
 
+  const correction = attempt.corrections.at(-1);
+  const adopting = !!correction && !attempt.finished;
+  const plan = correction ? readPlan(correction.markdown) : attempt.plan;
+  const replaced = correction ? replacedQuestions(attempt.plan, plan) : [];
+  const recorded =
+    adopting && replaced.length ? { ...did, replacedQuestions: replaced } : did;
+  const previousIdea =
+    plan.ideas[Math.min(attempt.idea.number, plan.ideas.length) - 1];
+  const earlierQuestion =
+    adopting &&
+    plan.ideas.find(
+      (idea) =>
+        idea.number < previousIdea.number &&
+        idea.testIntuition !== undefined &&
+        (replaced.includes(idea.testIntuition) ||
+          !picksOn(idea.testIntuition, attempt.conversation).some(
+            (pick) => pick.right,
+          )),
+    );
+  const resumeAt = earlierQuestion || previousIdea;
+  // Explain a pick against the question that was on screen, even if the
+  // Student now needs to revisit an earlier question before finishing.
+  const idea = did.kind === "picked" ? previousIdea : resumeAt;
+  const testIntuition = testIntuitionOn({ ...attempt, plan, idea });
+  if (testIntuition && replaced.includes(testIntuition.asked.number))
+    testIntuition.picks = [];
+  const materialVersionId = correction
+    ? correction.materialVersionId
+    : attempt.materialVersionId;
   const turn: TeachingTurn = {
     standingRules: standingRules(),
     studentNote: await noteForLesson(student, attempt.startedAt),
-    plan: attempt.planAsWritten,
+    plan: correction?.markdown ?? attempt.planAsWritten,
     idea: {
-      number: attempt.idea.number,
-      of: attempt.plan.ideas.length,
-      title: attempt.idea.title,
-      widgetBrief: attempt.idea.widgetBrief,
+      number: idea.number,
+      of: plan.ideas.length,
+      title: idea.title,
+      widgetBrief: idea.widgetBrief,
     },
-    testIntuition: testIntuitionOn(attempt),
+    testIntuition,
     finished: attempt.finished,
-    passages: await passagesForIdea(attempt, attempt.idea.number),
+    passages: await passagesForIdea({ plan, materialVersionId }, idea.number),
     buildingBlocks: describeBuildingBlocks(),
     onScreen: widgets,
     conversation: attempt.conversation,
-    did,
+    did: recorded,
     aboutToday,
     search: searchesFor(attempt, aiServices.embedSearchPhrase),
   };
@@ -134,11 +168,29 @@ export async function takeTurn(
       widgets.find((w) => w.surfaceId === widget.surfaceId)?.builtForYou ??
       (did.kind === "said" || did.kind === "widget" || did.kind === "stuck"),
   }));
+  const correctionText = adopting
+    ? attempt.corrections.map(({ sentence }) => sentence).join("\n\n")
+    : "";
+  const prefix =
+    correctionText && taught.ended === "answered"
+      ? `${correctionText}\n\n`
+      : "";
   const saved = await saveExchange(attempt, {
-    did,
+    did:
+      correctionText && taught.ended === "declined"
+        ? { ...recorded, correctionBeforeRefusal: correctionText }
+        : recorded,
+    idea: idea.number,
+    correctedIdea: adopting ? resumeAt.number : undefined,
     ended: taught.ended,
-    reply: words,
-    citations,
+    reply: prefix + words,
+    citations: prefix
+      ? citations.map(({ start, end, ...source }) => ({
+          ...source,
+          start: start + prefix.length,
+          end: end + prefix.length,
+        }))
+      : citations,
     amountsSet,
     replyAsWritten: taught.reply,
     given: amountsOf(widgets),
@@ -149,6 +201,7 @@ export async function takeTurn(
   return {
     saved: {
       ...saved,
+      ...(adopting && { planChanged: true }),
       ...(widget && { widget }),
       ...(otherWidgetsChanged.length && { otherWidgetsChanged }),
     },

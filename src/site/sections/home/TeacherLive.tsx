@@ -55,6 +55,7 @@ export function TeacherLive() {
     <LinkedScope>
       <Frame
         className={styles.frame}
+        stageFirst
         stripStart={<SampleLabel text={shared.recordingLabel} wide first />}
         stripEnd={<SampleLabel text={shared.sampleLabel} first={false} />}
         stage={

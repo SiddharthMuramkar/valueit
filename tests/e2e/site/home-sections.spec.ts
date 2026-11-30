@@ -170,6 +170,26 @@ test.describe("Chatbot and Widget, one teacher", () => {
     await expect(teacher.getByText("Sample", { exact: true })).toBeVisible();
   });
 
+  test("on a phone, the frame shows the Widget first, under its strip, and the Chatbot's words under the Widget", async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await page.goto("/");
+    await settle(page);
+    const teacher = region(page, home.teacher.h2);
+    const top = async (part: Locator) => (await part.boundingBox())?.y ?? 0;
+
+    const strip = await top(
+      teacher.getByText(shared.recordingLabel, { exact: true }),
+    );
+    const widget = await top(teacher.getByRole("figure"));
+    const words = await top(
+      teacher.getByText(home.teacher.recorded.opening, { exact: false }),
+    );
+    expect(strip).toBeLessThan(widget);
+    expect(widget).toBeLessThan(words);
+  });
+
   test("“Play the Chatbot's move” is a secondary button, and becomes “Set it back”", async ({
     page,
   }) => {

@@ -4,7 +4,7 @@ import { Prose } from "@/site/ui/Prose";
 import { RuledRows } from "@/site/ui/RuledRows";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
-import { laterTagsDescribedBy } from "./LaterTags";
+import { laterStageDescribedBy } from "./LaterStage";
 import styles from "./Wait.module.css";
 import { WaitLive } from "./WaitLive";
 
@@ -19,7 +19,7 @@ export function Wait() {
     <Section
       id="the-wait"
       labelledBy="wait-title"
-      describedBy={laterTagsDescribedBy}
+      describedBy={laterStageDescribedBy}
     >
       <Split sticky="text" second={<WaitLive />}>
         <div className={styles.text}>

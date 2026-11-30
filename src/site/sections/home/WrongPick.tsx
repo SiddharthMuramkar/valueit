@@ -6,7 +6,7 @@ import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
 import { Tag } from "@/site/ui/Tag";
-import { laterTagsDescribedBy } from "./LaterTags";
+import { laterStageDescribedBy } from "./LaterStage";
 import styles from "./WrongPick.module.css";
 import { WrongPickLive } from "./WrongPickLive";
 
@@ -25,7 +25,7 @@ export function WrongPick() {
     <Section
       id={wrongId}
       labelledBy="wrong-title"
-      describedBy={laterTagsDescribedBy}
+      describedBy={laterStageDescribedBy}
     >
       <Split sticky="text" second={<WrongPickLive />}>
         <div className={styles.text}>

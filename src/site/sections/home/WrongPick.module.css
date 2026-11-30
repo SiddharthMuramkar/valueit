@@ -10,12 +10,6 @@
   vertical-align: 0.0625em;
 }
 
-/* The stage's parts, --s4 apart. */
-.play {
-  display: grid;
-  row-gap: var(--s4);
-}
-
 /* The Chatbot's hand, in quiet ink; its room is kept before a pick. */
 .drawn {
   margin: 0;

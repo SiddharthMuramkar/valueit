@@ -3,12 +3,6 @@
   row-gap: var(--s5);
 }
 
-/* The stage's parts, --s4 apart. */
-.play {
-  display: grid;
-  row-gap: var(--s4);
-}
-
 /* The thinking row (docs/design-spec.md §8.3) under the Widget, after a
    hairline: the time in Inter at 640, tabular; the mark; the words in quiet
    ink; Pause while it runs. One row where there is room. */
@@ -16,8 +10,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--s3);
-  row-gap: var(--s1);
+  gap: var(--s2);
   padding-block-start: var(--s4);
   border-block-start: 1px solid var(--color-line);
   font-size: var(--text-ui);

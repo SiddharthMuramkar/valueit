@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
-import { registry } from "@/site/kit/registry";
 import { Widget } from "@/site/kit/Widget";
 import { LessonButton } from "@/site/lesson/parts";
 import { ThinkingBars } from "@/site/lesson/parts/ThinkingBars";
 import { buttonClasses } from "@/site/ui/ButtonLink";
-import { Stage } from "@/site/ui/Stage";
-import { LaterTags } from "./LaterTags";
+import { LaterStage } from "./LaterStage";
 import { clock, clockName, waitAfter } from "./sentences";
 import styles from "./Wait.module.css";
 
@@ -69,53 +67,51 @@ export function WaitLive() {
   }
 
   return (
-    <Stage title={registry["balance-sheet"].title} tag={<LaterTags />}>
-      <div className={styles.play}>
-        <Widget
-          id="balance-sheet"
-          controls={["own"]}
-          start={{ own: 6_000, loan: 5_000 }}
-          lay="flat"
-          headingLevel={3}
-          showTitle={false}
-        />
-        <div className={styles.thinking}>
-          <span
-            className={styles.clock}
-            role="timer"
-            aria-label={clockName(seconds)}
-          >
-            {clock(seconds)}
-          </span>
-          <span
-            className={styles.mark}
-            role="img"
-            aria-label={home.wait.markName}
-          >
-            <ThinkingBars moving={running && !paused} />
-          </span>
-          <p className={styles.words}>{home.wait.waitingLine}</p>
-          {/* Its room is kept while nothing runs, so nothing moves when it comes. */}
-          <span className={styles.pause} data-shown={running || undefined}>
-            <LessonButton
-              kind={paused ? "play" : "pause"}
-              onClick={pauseOrPlay}
-            />
-          </span>
-        </div>
-        <div className={styles.controls}>
-          <button
-            type="button"
-            className={buttonClasses("secondary")}
-            onClick={running ? stop : show}
-          >
-            {running ? home.wait.stop : home.wait.show}
-          </button>
-          <p className={styles.after} role="status">
-            {ended === null ? "" : waitAfter(ended)}
-          </p>
-        </div>
+    <LaterStage widget="balance-sheet">
+      <Widget
+        id="balance-sheet"
+        controls={["own"]}
+        start={{ own: 6_000, loan: 5_000 }}
+        lay="flat"
+        headingLevel={3}
+        showTitle={false}
+      />
+      <div className={styles.thinking}>
+        <span
+          className={styles.clock}
+          role="timer"
+          aria-label={clockName(seconds)}
+        >
+          {clock(seconds)}
+        </span>
+        <span
+          className={styles.mark}
+          role="img"
+          aria-label={home.wait.markName}
+        >
+          <ThinkingBars moving={running && !paused} />
+        </span>
+        <p className={styles.words}>{home.wait.waitingLine}</p>
+        {/* Its room is kept while nothing runs, so nothing moves when it comes. */}
+        <span className={styles.pause} data-shown={running || undefined}>
+          <LessonButton
+            kind={paused ? "play" : "pause"}
+            onClick={pauseOrPlay}
+          />
+        </span>
       </div>
-    </Stage>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          className={buttonClasses("secondary")}
+          onClick={running ? stop : show}
+        >
+          {running ? home.wait.stop : home.wait.show}
+        </button>
+        <p className={styles.after} role="status">
+          {ended === null ? "" : waitAfter(ended)}
+        </p>
+      </div>
+    </LaterStage>
   );
 }

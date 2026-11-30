@@ -14,7 +14,11 @@
   "css": { "parser": { "tailwindDirectives": true } },
   "overrides": [
     {
-      "includes": ["docs/lesson-plans/**", "tests/fixtures/lesson-plans/**"],
+      "includes": [
+        "docs/lesson-plans/**",
+        "docs/design-spec.md",
+        "tests/fixtures/lesson-plans/**"
+      ],
       "formatter": { "enabled": false }
     }
   ]

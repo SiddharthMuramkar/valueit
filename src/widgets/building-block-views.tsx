@@ -30,6 +30,9 @@ import { useLinkedAmount } from "./linked-highlighting";
 const asFigure = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
+/** A solid block's lit top edge, in the Royal blocks look. */
+const litTop = "shadow-[inset_0_2px_0_rgb(255_255_255/0.25)]";
+
 const written = (value: unknown) => {
   const figure = asFigure(value);
   return figure === undefined ? "—" : writeFigure(figure);
@@ -38,8 +41,7 @@ const written = (value: unknown) => {
 const WidgetFrame = createComponentImplementation(
   WidgetFrameApi,
   ({ props, buildChild }) => (
-    // A Widget taller than the pane scrolls inside it, so no control is lost.
-    <article className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-8 pt-6 pb-6">
+    <article className="flex min-h-0 flex-1 flex-col gap-4 px-8 pt-6 pb-6">
       <h2 className="text-2xl font-bold tracking-tight text-balance">
         {props.title}
       </h2>
@@ -154,7 +156,7 @@ function StackBlock({
   return (
     <li
       {...linked}
-      className={`absolute inset-x-0 rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${belowZero ? "" : "overflow-hidden"}`}
+      className={`absolute inset-x-0 rounded-sm ${litTop} transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${belowZero ? "" : "overflow-hidden"}`}
       style={{ ...place, backgroundColor: `var(--tone-${tone})` }}
     >
       {/* A block below zero hangs from the floor, its words beneath it. */}
@@ -213,7 +215,7 @@ const BlockStacks = createComponentImplementation(
 const shareOf = (amount: unknown, highest: number) =>
   `${(Math.max(asFigure(amount) ?? 0, 0) / highest) * 100}%`;
 
-const paidIn = ["first", "second", "third", "fourth"];
+const ordinals = ["first", "second", "third", "fourth"];
 
 /**
  * A figure beside a share: what they lost, or what they gained or lost. A
@@ -225,7 +227,7 @@ function Beside({
   reads,
 }: {
   label: string;
-  amount: unknown;
+  amount?: unknown;
   reads: "loss" | "gain or loss";
 }) {
   const linked = useLinkedAmount(label);
@@ -233,21 +235,27 @@ function Beside({
   const isLoss = reads === "loss" ? figure > 0 : figure < 0;
   const isGain = reads === "gain or loss" && figure > 0;
   return (
-    <span {...linked} className="col-start-4 text-sm leading-tight">
-      <span className="text-muted-foreground">{label}</span>{" "}
+    <>
+      {" "}
       <span
-        className={`font-semibold tabular-nums ${isLoss ? "text-loss" : ""}`}
+        {...linked}
+        className="col-start-4 flex flex-col text-sm leading-tight"
       >
-        {isGain ? "+" : ""}
-        {written(amount)}
+        <span className="text-muted-foreground">{label}</span>{" "}
+        <span
+          className={`font-semibold tabular-nums ${isLoss ? "text-loss" : ""}`}
+        >
+          {isGain ? "+" : ""}
+          {written(amount)}
+        </span>
       </span>
-    </span>
+    </>
   );
 }
 
 /** The rows of a split, on one grid so their bars share one scale. */
 const claimRows =
-  "grid grid-cols-[8.5rem_minmax(0,1fr)_4.5rem_11rem] items-center gap-x-3";
+  "grid grid-cols-[7.5rem_minmax(0,1fr)_4.5rem_8rem] items-center gap-x-3";
 
 /**
  * One row of a claim on the amount: what they put in, drawn as an outline, or
@@ -274,7 +282,7 @@ function ClaimRow({
       <span className="text-sm">{label}</span>{" "}
       <span className="relative h-6">
         <span
-          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed" : "shadow-[inset_0_2px_0_rgb(255_255_255/0.25)]"}`}
+          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed" : litTop}`}
           style={{
             width: shareOf(amount, highest),
             [drawn === "put in" ? "borderColor" : "backgroundColor"]:
@@ -325,7 +333,7 @@ const PaymentSplit = createComponentImplementation(
             {shares.map((share) => (
               <li
                 key={share.label}
-                className="@container absolute inset-y-0 overflow-hidden rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[left,width] duration-200 motion-reduce:transition-none"
+                className={`@container absolute inset-y-0 overflow-hidden rounded-sm ${litTop} transition-[left,width] duration-200 motion-reduce:transition-none`}
                 style={{
                   ...share.place,
                   backgroundColor: `var(--tone-${share.tone})`,
@@ -349,13 +357,13 @@ const PaymentSplit = createComponentImplementation(
               {/* biome-ignore lint/a11y/useSemanticElements: one claim on the amount is a named group of figures, not of form fields */}
               <div
                 role="group"
-                aria-label={`${claim.label}, paid ${paidIn[place]}`}
+                aria-label={`${claim.label}, paid ${ordinals[place]}`}
                 className="flex flex-col gap-1.5"
               >
                 <p className="text-sm">
                   <span className="font-semibold">{claim.label}</span>{" "}
                   <span className="text-muted-foreground">
-                    · paid {paidIn[place]}
+                    · paid {ordinals[place]}
                   </span>
                 </p>
                 {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
@@ -372,25 +380,9 @@ const PaymentSplit = createComponentImplementation(
                     tone={claim.tone}
                     drawn="gets"
                   >
-                    {claim.loss && (
-                      <>
-                        {" "}
-                        <Beside
-                          label={claim.loss.label}
-                          amount={claim.loss.amount}
-                          reads="loss"
-                        />
-                      </>
-                    )}
+                    {claim.loss && <Beside {...claim.loss} reads="loss" />}
                     {claim.gainOrLoss && (
-                      <>
-                        {" "}
-                        <Beside
-                          label={claim.gainOrLoss.label}
-                          amount={claim.gainOrLoss.amount}
-                          reads="gain or loss"
-                        />
-                      </>
+                      <Beside {...claim.gainOrLoss} reads="gain or loss" />
                     )}
                   </ClaimRow>
                 </ul>
@@ -473,17 +465,16 @@ function StepLine({
 }) {
   const linked = useLinkedAmount(label, tone);
   const unchanged = changed === false;
+  const isCost = kind === "cost";
   return (
     <li
       {...linked}
       data-changed={changed || undefined}
-      className={`group grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4.5rem_5rem] items-center gap-x-3 rounded-sm transition-opacity duration-200 motion-reduce:transition-none ${unchanged ? "opacity-60" : ""}`}
+      className={`group grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4.5rem_5rem] items-center gap-x-3 rounded-sm text-sm leading-tight transition-opacity duration-200 motion-reduce:transition-none ${unchanged ? "opacity-60" : ""}`}
     >
-      <span className="text-sm leading-tight">
-        {kind === "cost" && (
-          <span className="text-muted-foreground">minus </span>
-        )}
-        <span className={kind === "cost" ? "" : "font-semibold"}>{label}</span>
+      <span>
+        {isCost && <span className="text-muted-foreground">minus </span>}
+        <span className={isCost ? "" : "font-semibold"}>{label}</span>
       </span>{" "}
       <span className="relative h-4">
         <hr
@@ -493,7 +484,7 @@ function StepLine({
         />
         <span
           data-bar
-          className={`absolute inset-y-0 rounded-sm transition-[left,width] duration-200 motion-reduce:transition-none group-data-[changed]:ring-2 group-data-[changed]:ring-foreground ${isLoss ? "loss-bar" : "shadow-[inset_0_2px_0_rgb(255_255_255/0.25)]"}`}
+          className={`absolute inset-y-0 rounded-sm transition-[left,width] duration-200 motion-reduce:transition-none group-data-[changed]:ring-2 group-data-[changed]:ring-foreground ${isLoss ? "loss-bar" : litTop}`}
           style={{
             ...place,
             ...(!isLoss && { backgroundColor: `var(--tone-${tone})` }),
@@ -501,11 +492,11 @@ function StepLine({
         />
       </span>
       <span
-        className={`text-right tabular-nums ${kind === "cost" ? "" : "font-semibold"} ${isLoss ? "text-loss" : ""}`}
+        className={`text-right tabular-nums ${isCost ? "" : "font-semibold"} ${isLoss ? "text-loss" : ""}`}
       >
         {written(amount)}
       </span>
-      <span className="text-xs leading-tight">
+      <span className="text-xs">
         {isLoss && (
           <>
             {" "}
@@ -522,7 +513,7 @@ function StepLine({
       {measures && (
         <>
           {" "}
-          <span className="col-span-2 col-start-1 pb-0.5 text-xs leading-tight text-muted-foreground">
+          <span className="col-span-2 col-start-1 pb-0.5 text-xs text-muted-foreground">
             {measures}
           </span>
         </>

@@ -14,14 +14,17 @@ export const coursePage = {
       "The teaching example is Maya's coffee cart, a made-up company. Real companies are planned from Lesson 4.",
   },
   state: {
-    planWritten: "· Lesson Plan written",
+    /** A Lesson's tag once its Lesson Plan is written. */
+    planWritten: "Lesson Plan written",
   },
   minutesCaption:
     "Lesson 1, from its Lesson Plan: five ideas in about 25 minutes. Three end with a Test intuition.",
   provisional: {
     note: "Lesson titles not set yet",
     /** "{n}" is the Topic's Lesson count. */
-    count: "about {n} Lessons · provisional",
+    count: "about {n} Lessons",
+    /** The dashed tag after the count: the count is not settled yet. */
+    tag: "provisional",
   },
   /** Said under a Topic's name, by Topic key. */
   topicAbout: {

@@ -1,140 +1,109 @@
-/* One column below a 64rem page: h1, lead, the way in, stage, sentence,
-   facts. */
+/* The hero (docs/design-spec.md §9.1). One column below a 64rem page: the
+   h1, its lead, the way in, the stage, then the facts under their hairline. */
 .grid {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "title" "lead" "action" "stage" "result" "facts";
-  row-gap: var(--s5);
+  grid-template-areas: "title" "lead" "way" "stage" "facts";
 }
 
 .h1 {
   grid-area: title;
 }
 
+/* The sentence under the h1, --s5 below it. */
 .lead {
   grid-area: lead;
-  margin: 0;
-  max-inline-size: 30em;
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  color: var(--color-ink-quiet);
-  text-wrap: pretty;
+  margin-block-start: var(--s5);
 }
 
-/* How to ask, and the way to the sample Lesson. The header keeps the one
-   filled button; this one is an outline. */
-.action {
-  grid-area: action;
-  display: grid;
-  row-gap: var(--s2);
-}
-
-.actionRow {
+/* The way in, --s6 under the lead: the one button, into the sample Lesson,
+   which needs no account, and how access works beside it as a text link. */
+.way {
+  grid-area: way;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2) var(--s5);
+  margin-block-start: var(--s6);
 }
 
-.sampleLink {
+/* Beside a button, a text link is as tall to press. */
+.access {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target);
 }
 
-/* On a phone the header's button is one line above: the note explains it
-   and the outline twin stays away, so the Widget keeps the first screen. */
-@container page (width < 40rem) {
-  .action {
-    row-gap: 0;
-  }
-
-  .action > .askNote {
-    order: -1;
-  }
-
-  .actionRow > :first-child {
-    display: none;
-  }
-}
-
-.askNote {
-  margin: 0;
-  font-size: var(--text-note);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
-}
-
 .stageArea {
   grid-area: stage;
   min-inline-size: 0;
+  margin-block-start: var(--s6);
 }
 
-/* Narrow enough that every sentence it says takes two lines: the rest
-   sentence never shrinks to one, a change never grows to three. */
-.grid > .result {
-  grid-area: result;
-  max-inline-size: 24em;
-  min-block-size: 2lh;
-}
-
-@container page (width < 22rem) {
-  .grid > .result {
-    min-block-size: 3lh;
-  }
-}
-
-/* Four facts, two to a row, in quiet ink; one to a row where two do not fit. */
-.facts {
-  --facts-rows: 2;
+/* A hairline, then the four facts, --s6 further down: Inter at the ui size
+   in quiet ink, two to a row where the column has room, one where not. Two
+   to a row they run down the columns, which pairs each long fact with a
+   short one, so two fit side by side in the hero's column on a laptop. */
+.factsArea {
   grid-area: facts;
+  container: hero-facts / inline-size;
+  margin-block-start: var(--s6);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--color-line);
+}
+
+.facts {
   display: grid;
-  grid-template-columns: repeat(2, max-content);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2) var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-note);
+  font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
 }
 
-@container page (width < 30rem) or ((width >= 64rem) and (width < 72rem)) {
+@container hero-facts (width >= 28rem) {
   .facts {
-    --facts-rows: 4;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
   }
 }
 
-/* The stage's title wraps short so the sample label fits on its baseline. */
+/* The stage's title wraps short, so the tag and its sentence fit on its
+   baseline. */
 .title {
   display: block;
   max-inline-size: 11em;
 }
 
 .play {
-  position: relative;
   display: grid;
   row-gap: var(--s4);
 }
 
-/* The Stage gives the room; the Widget adds none of its own. */
-.play > .widget {
-  padding: 0;
+/* The line that answers keeps two lines, room for every sentence it says,
+   except on a narrow stage, where a change takes three while the sentence at
+   rest takes two: there it keeps three, so nothing under it jumps. The
+   Widget sets the lines it keeps inline, so the room is raised here. */
+@container stage (width < 23rem) {
+  .widget [role="status"] {
+    min-block-size: calc(3 * var(--text-prose--line-height) * 1em);
+  }
 }
 
-/* The instruction at the grip. It goes after the first move; its room
-   stays. */
-.callout {
-  order: -1;
+/* The instruction at the grip, in a row of its own over the picture, so it
+   never covers a total. It ends where the loan's grips are: over the stack
+   the loan tops where the stacks stand, over the bars' far ends where they
+   lie down. It goes after the first move, and its room stays. */
+.instruction {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--s2);
   margin: 0;
   font-size: var(--text-ui);
@@ -145,21 +114,16 @@
   transition: opacity var(--t-fast) var(--ease-out);
 }
 
-/* The leader: 24px of edge between the words and the grip. */
-.callout::before {
+/* The leader: 24px of edge before the words. */
+.instruction::before {
   content: "";
+  flex: none;
   inline-size: 1.5rem;
   border-block-start: 1px solid var(--color-edge);
 }
 
-.callout[data-moved] {
+.instruction[data-moved] {
   opacity: 0;
-}
-
-.words {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
 }
 
 .icon {
@@ -181,101 +145,27 @@
   }
 }
 
-/* Where anchors work and the stacks stand, the instruction stands over the
-   loan's stack, clear of its total, its leader pointing down to it. */
-@supports (anchor-name: --a) {
-  .play [data-spring="owes"] {
-    anchor-name: --home-hero-grip;
-  }
-
-  @container stage (width >= 35rem) {
-    .callout {
-      position: absolute;
-      position-anchor: --home-hero-grip;
-      position-area: top center;
-      flex-direction: column;
-      gap: var(--s1);
-      margin-block-end: calc(var(--text-total) + 2.75rem);
-      white-space: nowrap;
-    }
-
-    .callout::before {
-      order: 1;
-      inline-size: 0;
-      block-size: 1.5rem;
-      border-block-start: 0;
-      border-inline-start: 1px solid var(--color-edge);
-    }
-  }
-}
-
-/* Two columns: the stage starts on the split line and runs to the right
-   edge, square on that side; the h1's cap top is level with the stage
-   title's; the facts follow the result sentence, then the way in. */
+/* Two columns: the words on the left, level with the stage at the top and
+   ending where they end; the stage from the split line to the gutter. */
 @container page (width >= 64rem) {
   .grid {
     grid-template-columns: var(--split-columns);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "title . stage"
       "lead . stage"
-      "result . stage"
-      "facts . stage"
-      "action . stage";
-    row-gap: 0;
-  }
-
-  /* Inter's cap top sits 0.2412em under the content box's top; the stage
-     title's sits 1px of border and the stage's padding further down. */
-  .h1 {
-    margin-block-start: calc(
-      1px +
-      var(--s5) +
-      (0.5 * (var(--text-title--line-height) - 1.21) + 0.2412) *
-      var(--text-title) -
-      (0.5 * (var(--text-hero--line-height) - 1.21) + 0.2412) *
-      var(--text-hero)
-    );
-  }
-
-  .lead,
-  .grid > .result {
-    margin-block-start: var(--s5);
-  }
-
-  /* The hero's second voice: what the visitor's move did, at the title step. */
-  .grid > .result {
-    max-inline-size: 24ch;
-    font-size: var(--text-title);
-    line-height: var(--text-title--line-height);
-    color: var(--color-ink);
-  }
-
-  /* The facts follow the result sentence, one section gap down. */
-  .facts {
-    align-self: start;
-    margin-block-start: var(--s6);
-  }
-
-  /* The way in closes the column, one section gap under the facts. */
-  .action {
-    align-self: start;
-    margin-block-start: var(--s7);
+      "way . stage"
+      "facts . stage";
+    align-items: start;
   }
 
   .stageArea {
-    margin-inline-end: calc(-1 * var(--inset));
-  }
-
-  .stage[data-stage] {
-    min-block-size: min(100svh - 7rem, 46rem);
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
+    margin-block-start: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .callout {
+  .instruction {
     transition: none;
   }
 }

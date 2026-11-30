@@ -1,0 +1,33 @@
+/* The index bar's height: a target tall, so each name in it is one. Set on
+   the root while the samples are on the page, so the jumps and the focus
+   there can clear the bar too. */
+:root:has(.samples) {
+  --index-bar-height: var(--target);
+}
+
+/* From a 64rem page the bar sticks under the header: a text column stops
+   under the bar, and a jump or a focused control lands clear of it. */
+@container page (width >= 64rem) {
+  .samples {
+    --sticky-top: calc(
+      var(--header-height) +
+      var(--index-bar-height) +
+      var(--s5)
+    );
+
+    /* The bar's room sits inside the opening's space, so the first sample
+       stands --section-space under the opening, as the samples stand apart. */
+    margin-block-start: calc(-1 * var(--index-bar-height));
+  }
+}
+
+/* The root sits in no container, so this step follows the window, as the
+   header's height does in royal.css. */
+@media (width >= 64rem) {
+  :root:has(.samples) {
+    scroll-padding-block-start: calc(
+      var(--header-height) +
+      var(--index-bar-height)
+    );
+  }
+}

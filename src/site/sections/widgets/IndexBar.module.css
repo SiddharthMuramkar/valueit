@@ -1,0 +1,93 @@
+/* In one column nothing sticks, so there is no bar below a 64rem page. */
+.stickyRoom {
+  display: none;
+}
+
+/* The bar's room after the opening: it sticks under the header once the
+   opening has scrolled away, which is when the bar shows in it. Under the
+   header (5), over the samples scrolling beneath it. */
+@container page (width >= 64rem) {
+  .stickyRoom {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    z-index: 4;
+    display: block;
+    block-size: var(--index-bar-height);
+  }
+}
+
+/* A slim bar on the canvas with a hairline under it. Until it sticks it is
+   not drawn at all, so it is out of the page's outline too; it shows and
+   goes at once, never fading on the scroll. */
+.bar {
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-inline: var(--inset);
+  border-block-end: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+}
+
+.bar:not([data-shown]) {
+  display: none;
+}
+
+/* 24px apart, closing to 16px near 64rem, as the header's links do, so the
+   seven names fit from the first two-column page. */
+.list {
+  display: flex;
+  column-gap: clamp(var(--s4), 10cqi - 5.5rem, var(--s5));
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The names in quiet ink at the ui size; ink under the pointer. */
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 100%;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-decoration-line: none;
+  white-space: nowrap;
+  /* Room inside for the ring, given back outside, so the names keep their
+     places. */
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+  /* The root's scroll padding covers the bar, so a browser would scroll to
+     uncover a name it focuses, and the bar, stuck, never moves: each Tab
+     along it would carry the page up. Pulled in by the bar's height, a name
+     counts as in view where it stands. */
+  scroll-margin-block-start: calc(-1 * var(--index-bar-height));
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* The sample in view: ink, with the 2px bar on the lower edge, over the
+   hairline, as the header marks the page. */
+.link[aria-current="location"] {
+  color: var(--color-ink);
+}
+
+.link[aria-current="location"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--s2);
+  inset-block-end: -1px;
+  border-block-end: 2px solid currentColor;
+}
+
+/* The ring stands inside the bar, which it would otherwise spill out of,
+   over the header and the page. */
+.link:focus-visible {
+  outline-offset: -2px;
+}

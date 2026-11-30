@@ -40,8 +40,10 @@ export const buildingBlocksId =
 
 const amount = CommonSchemas.DynamicNumber;
 
-const tones = ["royal", "green", "plum", "rust", "grey"] as const;
+export const tones = ["royal", "green", "plum", "rust", "grey"] as const;
 export type Tone = (typeof tones)[number];
+export const isTone = (value: unknown): value is Tone =>
+  tones.some((tone) => tone === value);
 
 const tone = z
   .enum(tones)
@@ -369,7 +371,10 @@ export const BridgeApi = {
     ),
 };
 
-/** New drawings get their own names so saved Widgets keep their original presentation. */
+/**
+ * New drawings get their own names, so a saved Widget keeps the drawing it was
+ * built with. Its colours follow the page's theme like every other block's.
+ */
 export const LedgerStacksApi = { ...BlockStacksApi, name: "LedgerStacks" };
 export const ItemisedBridgeApi = { ...BridgeApi, name: "ItemisedBridge" };
 export const isStackBlock = (name: unknown) =>

@@ -66,7 +66,7 @@ export function SaveNote({
           aria-label={label}
           title={label}
           onClick={save}
-          className="ml-2 inline-flex size-8 items-center justify-center rounded border border-border align-middle"
+          className="ml-2 inline-flex size-8 items-center justify-center rounded border border-edge align-middle"
         >
           <svg
             viewBox="0 0 24 24"
@@ -80,8 +80,9 @@ export function SaveNote({
             <path d={icon} />
           </svg>
         </button>
+        {/* Said by ValueIt, not the Chatbot, so in Inter beside its serif words. */}
         {status === "wordsOnly" && (
-          <span role="status" className="block text-sm">
+          <span role="status" className="block font-sans text-sm">
             {missingWidgetHistory}
           </span>
         )}

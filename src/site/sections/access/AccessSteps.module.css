@@ -2,10 +2,11 @@
   margin-block-start: var(--s5);
 }
 
-/* The one fact a visitor must plan around, in ink. */
+/* The one fact a visitor must plan around: running text, in ink. */
 .device {
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
   color: var(--color-ink);
 }
 
@@ -17,14 +18,5 @@
   & > ol,
   & > div {
     justify-self: stretch;
-  }
-}
-
-/* Two columns: the h1 and lead travel beside the questions, so the first
-   column is never a dead area. */
-@container page (width >= 64rem) {
-  .first {
-    position: sticky;
-    inset-block-start: calc(var(--header-height) + var(--s5));
   }
 }

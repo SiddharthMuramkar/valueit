@@ -253,7 +253,7 @@ test("a wrong pick is recorded, marked with a cross and a word, and explained on
 
   await answerOn(page, firstB).click();
 
-  await expect(answerOn(page, firstB)).toContainText("✗ Wrong");
+  await expect(answerOn(page, firstB)).toContainText("Wrong");
   await expect(saidOn(page)).toHaveText([
     "Chatbot: Scripted reply 1: opening idea 1, “Who paid for the cart”.",
     "Chatbot: Scripted reply 2: opening idea 2, “Who is paid first”.",
@@ -285,8 +285,8 @@ test("a wrong pick is recorded, marked with a cross and a word, and explained on
   await expect(answerOn(page, firstB)).toBeDisabled();
   await expect(answerOn(page, firstD)).toBeEnabled();
   await answerOn(page, firstD).click();
-  await expect(answerOn(page, firstD)).toContainText("✗ Wrong");
-  await expect(answerOn(page, firstB)).toContainText("✗ Wrong");
+  await expect(answerOn(page, firstD)).toContainText("Wrong");
+  await expect(answerOn(page, firstB)).toContainText("Wrong");
   expect((await picksOf(email)).map(({ answer }) => answer)).toEqual([
     "b",
     "d",
@@ -303,7 +303,7 @@ test("a right pick is recorded, marked with a tick and a word, and the Chatbot s
 
   await answerOn(page, firstRight).click();
 
-  await expect(answerOn(page, firstRight)).toContainText("✓ Right");
+  await expect(answerOn(page, firstRight)).toContainText("Right");
   await expect(saidOn(page).last()).toHaveText(
     `Chatbot: Scripted reply 3: you picked c, “${firstRight}”, which is right. The Plan shows why with W1 with the price at 3,000.`,
   );
@@ -366,7 +366,8 @@ test("I'm stuck starts a turn, and nothing on screen gives the answer away befor
     await expect(answerOn(page, answer)).toBeEnabled();
     await expect(answerOn(page, answer)).not.toContainText(/Right|Wrong/);
   }
-  await expect(page.locator("body")).not.toContainText("✓");
+  // A pick draws its tick or cross where the answer's letter was.
+  await expect(testIntuitionOn(page).locator("svg")).toHaveCount(0);
   await expect(conversationOn(page)).not.toContainText(firstRight);
   // Nor does the page carry which answer is right, out of sight.
   const served = await page.content();
@@ -389,7 +390,7 @@ test("with every Test intuition right, the Student reaches What to keep, sees th
   ).toBeVisible();
   await expect(testIntuitionOn(page)).toContainText(second.question);
   await pick(page, secondRight);
-  await expect(answerOn(page, secondRight)).toContainText("✓ Right");
+  await expect(answerOn(page, secondRight)).toContainText("Right");
 
   await goOnOn(page).click();
 
@@ -462,7 +463,7 @@ test("the position and the picks survive a closed tab", async ({
   await page.goto(lessonOne);
 
   await expect(page.getByText("Idea 2 of 3")).toBeVisible();
-  await expect(answerOn(page, firstB)).toContainText("✗ Wrong");
+  await expect(answerOn(page, firstB)).toContainText("Wrong");
   await expect(answerOn(page, firstB)).toBeDisabled();
   await expect(goOnOn(page)).toHaveCount(0);
   await pick(page, firstRight);
@@ -472,8 +473,8 @@ test("the position and the picks survive a closed tab", async ({
   await again.page.goto(lessonOne);
 
   await expect(again.page.getByText("Idea 2 of 3")).toBeVisible();
-  await expect(answerOn(again.page, firstB)).toContainText("✗ Wrong");
-  await expect(answerOn(again.page, firstRight)).toContainText("✓ Right");
+  await expect(answerOn(again.page, firstB)).toContainText("Wrong");
+  await expect(answerOn(again.page, firstRight)).toContainText("Right");
   await expect(goOnOn(again.page)).toBeVisible();
   // No second opening: the conversation is as it was left.
   await expect(saidOn(again.page)).toHaveCount(6);
@@ -700,7 +701,7 @@ test("an ordinary deployment leaves an attempt pinned; the next turn adopts a co
         name: "The cart's balance sheet",
       }),
     ).toBeVisible();
-    await expect(answerOn(page, firstB)).toContainText("✗ Wrong");
+    await expect(answerOn(page, firstB)).toContainText("Wrong");
     await stuckOn(page).click();
     await expect(saidOn(page)).toHaveCount(10);
     await expect(saidOn(page).filter({ hasText: correction })).toHaveCount(1);
@@ -741,7 +742,7 @@ test("a finished attempt reopens with the correction beside its original summary
       page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
     ).toHaveText(whatToKeep);
     await expect(saidOn(page)).toHaveText(exchanges);
-    await expect(answerOn(page, secondRight)).toContainText("✓ Right");
+    await expect(answerOn(page, secondRight)).toContainText("Right");
     await expect(
       widgetPaneOn(page).getByRole("heading", {
         name: "The cart's balance sheet",

@@ -183,18 +183,18 @@
 
 /* The right pick: calm green, a tick and the word. */
 .answer[data-verdict="right"] {
-  border-color: var(--color-right-edge);
-  background: var(--color-right-wash);
+  border-color: var(--color-correct-edge);
+  background: var(--color-correct-wash);
 }
 
 .answer[data-verdict="right"] .key {
-  border-color: var(--color-right);
+  border-color: var(--color-correct);
   background: none;
-  color: var(--color-right);
+  color: var(--color-correct);
 }
 
 .answer[data-verdict="right"] .verdict {
-  color: var(--color-right);
+  color: var(--color-correct);
 }
 
 /* An answer still open answers the pointer. */

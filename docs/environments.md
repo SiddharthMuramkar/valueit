@@ -73,6 +73,7 @@ Every call to OpenAI goes through one boundary in the app. Local work and GitHub
 - On Production (`VERCEL_ENV=production`) the boundary refuses to choose it, so a Lesson turn fails rather than answer from a script. Any other value is refused too. Unset means OpenAI, with `OPENAI_API_KEY`.
 - `pnpm check` proves the refusal, and checks what the real path sends to OpenAI against a fake in place of OpenAI's servers.
 - A typed message that starts "Act out" makes the stand-in play one way a turn can end: "a refusal", "a failed connection", "a cut-short reply", "an empty reply" or "a stop by OpenAI". A fault happens the first time that turn is taken, and the turn is answered when the Student tries again.
+- It can also act out a new Widget that fails the Widget check: "a Widget that fails its check once" (the repair is whole), "a Widget that fails its check twice" (the repair fails too) or "a Widget whose repair is cut short". Each Widget is titled with the call that built it: "(call 2)" is the one repair a turn may ask for.
 - Every call, real or scripted, writes a usage record against the Student: the model job, the model, and the tokens in and out (`usage_records`).
 
 ## Source files, and their stand-in

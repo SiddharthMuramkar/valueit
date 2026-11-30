@@ -3,7 +3,11 @@
 // exchange once the turn has ended.
 
 import type { Person } from "@/access/access";
-import { aiServicesFor } from "@/ai-services/ai-services";
+import {
+  type AiServices,
+  aiServicesFor,
+  type TeachingTurn,
+} from "@/ai-services/ai-services";
 import type {
   Exchange,
   StudentDid,
@@ -17,13 +21,17 @@ import {
 import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
 import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
-import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
+import {
+  checkReply,
+  describeBuildingBlocks,
+  type ReadReply,
+} from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
 /**
  * How a turn came out: it ended, answered or declined, and was saved, and the
- * saved exchange carries the Widget the reply built; or it came to nothing,
- * and the Student is offered Try again.
+ * saved exchange carries the Widget the reply built once it has passed the
+ * Widget check; or it came to nothing, and the Student is offered Try again.
  */
 export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
 
@@ -49,7 +57,7 @@ export async function takeTurn(
   // The amounts the Student left are theirs, whatever the turn comes to.
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
   const widgets = widgetsOnScreen(attempt.widgets, amounts);
-  const taught = await aiServicesFor(student).teach({
+  const turn: TeachingTurn = {
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
     idea: {
@@ -63,12 +71,17 @@ export async function takeTurn(
     onScreen: widgets,
     conversation: attempt.conversation,
     did,
-  });
+  };
+  const aiServices = aiServicesFor(student);
+  const taught = await aiServices.teach(turn);
   if (taught.ended === "try again") return { tryAgain: taught.because };
 
-  // Read whole before anything is saved: a turn whose Widget cannot be shown
-  // has not ended.
-  const { words, built, amountsSet } = readReply(taught.reply, widgets);
+  // Checked whole before anything is saved or shown. A refusal is saved as
+  // the model wrote it.
+  const { words, built, amountsSet } =
+    taught.ended === "answered"
+      ? await withCheckedWidget(aiServices, turn, taught.reply)
+      : { words: taught.reply, built: [], amountsSet: [] };
   const saved = await saveExchange(attempt, {
     did,
     ended: taught.ended,
@@ -81,4 +94,41 @@ export async function takeTurn(
   return (
     saved && { saved: { ...saved, ...(built[0] && { widget: built[0] }) } }
   );
+}
+
+/**
+ * The reply's words, with the Widget it built and the amounts it set once they
+ * have passed the Widget check. A Widget that fails goes back to the model
+ * once, with the reason. If it fails again, or the repair does not end
+ * answered, the Chatbot answers in words alone and the Widget already on
+ * screen stays.
+ */
+async function withCheckedWidget(
+  aiServices: AiServices,
+  turn: TeachingTurn,
+  reply: string,
+): Promise<ReadReply> {
+  const checked = checkReply(reply, turn.onScreen);
+  if (checked.failed === undefined) return checked;
+  console.warn("A Widget failed its check:", checked.failed);
+
+  // One more call to the model, a call of its own, and never a third.
+  const repaired = await aiServices.teach({
+    ...turn,
+    repair: { reply, reason: checked.failed },
+  });
+  const rechecked =
+    repaired.ended === "answered"
+      ? checkReply(repaired.reply, turn.onScreen)
+      : undefined;
+  if (!rechecked) {
+    console.warn("The Widget's repair came to nothing:", repaired);
+  } else if (rechecked.failed) {
+    console.warn("A repaired Widget failed its check:", rechecked.failed);
+  }
+  return {
+    words: checked.words,
+    built: rechecked?.built ?? [],
+    amountsSet: rechecked?.amountsSet ?? [],
+  };
 }

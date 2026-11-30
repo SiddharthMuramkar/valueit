@@ -36,6 +36,7 @@ export const openAi: ModelPath = {
             } as const,
           ]),
           whatTheStudentDid(turn.did),
+          ...(turn.repair ? repairOf(turn.repair) : []),
         ],
       });
     } catch (error) {
@@ -177,6 +178,24 @@ function whereFrom({ class: className, session, place }: Passage) {
 
 function figure({ label, value, unit, cell }: Figure) {
   return `- ${label}: ${value}${unit ? ` ${unit}` : ""}${cell ? ` (cell ${cell})` : ""}`;
+}
+
+/** The reply whose Widget failed the Widget check, and the ask to send it again. */
+function repairOf({
+  reply,
+  reason,
+}: NonNullable<TeachingTurn["repair"]>): OpenAI.Responses.ResponseInput {
+  return [
+    { role: "assistant", phase: "final_answer", content: reply },
+    {
+      role: "developer",
+      content: `ValueIt did not show the Widget in your reply. It failed the Widget check:
+
+${reason}
+
+Send the Widget again, fixed, as one new surface in one <a2ui-json> block. Your words stand as you wrote them, so send no words.`,
+    },
+  ];
 }
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */

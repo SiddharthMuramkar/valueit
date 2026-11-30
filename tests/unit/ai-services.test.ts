@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { modelPath, type TeachingTurn } from "@/ai-services/ai-services";
+import { scriptedWidgets } from "@/ai-services/scripted-widgets";
 
 const opening: TeachingTurn = {
   standingRules: "Speak first.",
@@ -228,6 +229,51 @@ test("on an opening the real path tells the model what the Student did, with no 
   const { input } = sent[0].body as Sent;
   expect(input.length).toBeGreaterThan(0);
   expect(input.filter(({ role }) => role === "user")).toHaveLength(0);
+});
+
+test("a repair call sends the reply whose Widget failed and the reason it failed, after what the Student did", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("<a2ui-json>[]</a2ui-json>"));
+  const failed = "Here is the stand.\n<a2ui-json>[]</a2ui-json>";
+  const reason =
+    "/sales is in the data model, but no AmountSlider changes it: a worked-out figure is stored as an input.";
+
+  await modelPath().teach({ ...question, repair: { reply: failed, reason } });
+
+  expect(sent).toHaveLength(1);
+  const { input } = sent[0].body as Sent;
+  expect(input.slice(-3)).toMatchObject([
+    { role: "user", content: "What is profit?" },
+    { role: "assistant", content: failed },
+    { role: "developer", content: expect.stringContaining(reason) },
+  ]);
+  expect(input.at(-1)?.content).toContain("Send the Widget again");
+});
+
+test("a reply OpenAI reports cut short is not handed on, however whole its Widget looks", async () => {
+  const whole = `Here is the stand.\n<a2ui-json>\n${JSON.stringify(
+    scriptedWidgets.W2,
+  )}\n</a2ui-json>`;
+  inPlaceOfOpenAi(() =>
+    Response.json({
+      id: "resp_made_up",
+      object: "response",
+      status: "incomplete",
+      incomplete_details: { reason: "max_output_tokens" },
+      output: [
+        {
+          type: "message",
+          id: "msg_made_up",
+          role: "assistant",
+          status: "incomplete",
+          content: [{ type: "output_text", text: whole, annotations: [] }],
+        },
+      ],
+    }),
+  );
+
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "cut short" });
 });
 
 test("a call OpenAI fails comes back as try again, and is not made again by itself", async () => {

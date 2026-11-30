@@ -1,17 +1,21 @@
 // The server's side of Widgets: what the Chatbot is told about the Building
-// blocks, reading its reply into words, the Widget it built and the amounts it
-// set, and checking a saved Widget again as it opens. A reply is read whole, so
-// nothing of a Widget leaves the server until all of it is in.
+// blocks, the check on a reply before anything of it is shown, reading it into
+// words, the Widget it built and the amounts it set, and checking a saved
+// Widget again as it opens. A reply is read whole, so nothing of a Widget
+// leaves the server until all of it is in and has passed.
 
 import {
+  A2uiError,
   A2uiGenerator,
   type A2uiRequestProcessor,
   Catalog,
   CatalogConfig,
   DirectJsonFormatFactory,
+  type SurfaceModel,
   validatePayload,
 } from "@a2ui/agent";
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
+import type { z } from "zod";
 import {
   type AmountSet,
   amountAt,
@@ -22,12 +26,15 @@ import {
   startingAmounts,
 } from "./amounts";
 import {
+  type BlockStacksApi,
   buildingBlockApis,
   buildingBlockInstructions,
   buildingBlockSetNames,
   buildingBlocksId,
   financeRuleApis,
+  rowsTakenBy,
   type WidgetMessages,
+  widgetPaneRows,
 } from "./building-blocks";
 
 const buildingBlocks = new Catalog(
@@ -57,7 +64,7 @@ export function describeBuildingBlocks() {
   return widgetProcessor().promptSnippet;
 }
 
-/** What a reply comes to once it is read. */
+/** What a reply that has passed the Widget check comes to. */
 export type ReadReply = {
   /** The words the Student reads. */
   words: string;
@@ -68,36 +75,69 @@ export type ReadReply = {
 };
 
 /**
- * Reads the Chatbot's reply against the Widgets on screen. Throws when the
- * reply holds a Widget the Building blocks cannot show, or names a Widget that
- * is not on screen.
+ * A reply as checked: the words the Student reads, with the Widget it built
+ * and the amounts it set if it passed. A Widget that failed is not handed on,
+ * only why it failed.
+ */
+export type CheckedReply =
+  | (ReadReply & { failed?: never })
+  | { words: string; failed: string; built?: never; amountsSet?: never };
+
+/**
+ * Checks the Chatbot's reply against the Widgets on screen before anything of
+ * it is shown: the Widget it builds against the Building blocks, against what
+ * is on screen, and against ValueIt's rules. OpenAI's own report that a reply
+ * was cut short is read at the AI services boundary: such a reply never
+ * reaches the check.
  *
  * Of the changes to a Widget on screen, only setting an amount is taken, and
  * only on one of its sliders, inside the slider's range and on its step.
  * Anything else the reply sends a Widget on screen changes nothing: a fixed or
  * worked-out figure is never set.
  */
-export function readReply(
+export function checkReply(
   reply: string,
   onScreen: SavedWidget[] = [],
-): ReadReply {
-  const state = widgetProcessor().createState();
-  for (const widget of onScreen) state.apply(widget.messages);
-  const parts = widgetProcessor().parseResponse(reply, { state });
-
+): CheckedReply {
+  const { parser } = widgetProcessor();
+  const parts = parser.unwrap(reply);
   const words = parts
     .flatMap((part) => (part.type === "text" ? [part.text.trim()] : []))
     .filter(Boolean)
     .join("\n\n");
-  const messages = parts.flatMap((part) =>
-    part.type === "a2ui" ? part.a2ui : [],
-  );
-  const created = new Set(
-    messages.flatMap((message) =>
-      "createSurface" in message ? [message.createSurface.surfaceId] : [],
+  if (!parts.some((part) => part.type === "a2ui")) {
+    return { words, built: [], amountsSet: [] };
+  }
+
+  const state = widgetProcessor().createState();
+  for (const widget of onScreen) state.apply(widget.messages);
+  let messages: WidgetMessages;
+  try {
+    messages = widgetProcessor()
+      .parseResponse(reply, { state })
+      .flatMap((part) => (part.type === "a2ui" ? part.a2ui : []));
+  } catch (error) {
+    if (error instanceof A2uiError) return { words, failed: error.message };
+    throw error;
+  }
+
+  const created = [
+    ...new Set(
+      messages.flatMap((message) =>
+        "createSurface" in message ? [message.createSurface.surfaceId] : [],
+      ),
     ),
-  );
-  const built = [...created].map((surfaceId) => {
+  ];
+  const failures = [
+    ...againstTheScreen(messages, created, onScreen),
+    ...created.flatMap((id) => {
+      const surface = state.getSurface(id);
+      return surface ? brokenRules(surface) : [];
+    }),
+  ];
+  if (failures.length > 0) return { words, failed: failures.join("\n") };
+
+  const built = created.map((surfaceId) => {
     const widget = messages.filter(
       (message) => surfaceOf(message) === surfaceId,
     );
@@ -187,4 +227,144 @@ export function opened(saved: {
   return keptAll
     ? { surfaceId: saved.surfaceId, messages, amounts }
     : undefined;
+}
+
+/**
+ * What a reply does against the Widgets on screen. A reply builds one new
+ * Widget whole, and may set amounts on the Widget on screen. A message to a
+ * Widget that is neither built by the reply nor on screen is refused by A2UI
+ * itself, except one removing it.
+ */
+function againstTheScreen(
+  messages: WidgetMessages,
+  built: string[],
+  onScreen: SavedWidget[],
+) {
+  const broken = messages.flatMap((message) =>
+    "deleteSurface" in message &&
+    !onScreen.some(
+      ({ surfaceId }) => surfaceId === message.deleteSurface.surfaceId,
+    )
+      ? [
+          `The reply removes the Widget "${message.deleteSurface.surfaceId}", which is not on screen to remove. Build one new Widget whole, and nothing else.`,
+        ]
+      : [],
+  );
+  if (built.length > 1) {
+    broken.push(
+      `The reply builds ${built.length} Widgets, ${listed(built.toSorted())}. The Widget pane shows one: build one.`,
+    );
+  }
+  return broken;
+}
+
+const listed = (names: string[]) =>
+  new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
+
+/** What a Widget does against ValueIt's rules, one line for each rule it breaks. */
+function brokenRules(surface: SurfaceModel): string[] {
+  const { dataModel } = surface;
+  const components = [...surface.componentsModel.values];
+  const sliders = components.filter(({ type }) => type === "AmountSlider");
+  const changed = new Set<string>();
+  const broken: string[] = [];
+
+  // Every control is tied to a changeable amount inside its stated range.
+  for (const { id, properties } of sliders) {
+    const { value, label, min, max } = properties;
+    const control = `The AmountSlider "${id}" (${label})`;
+    const path = isPath(value) ? pointer(value["@path"]) : undefined;
+    const startsAt = path === undefined ? undefined : dataModel.get(path);
+    if (path === undefined || typeof startsAt !== "number") {
+      broken.push(
+        `${control} is not tied to a changeable amount: its value must be a path to an amount in the data model, such as {"@path": "/${id}"}.`,
+      );
+      continue;
+    }
+    changed.add(path);
+    if (!(startsAt >= min && startsAt <= max)) {
+      broken.push(
+        `${control} starts at ${startsAt}, outside its range of ${min} to ${max}.`,
+      );
+    }
+  }
+
+  // The data model holds only the amounts the Student can change.
+  for (const path of amountsIn(dataModel.get("/"))) {
+    if (!changed.has(path)) {
+      broken.push(
+        `${path} is in the data model, but no AmountSlider changes it: a worked-out figure is stored as an input. Work it out by calling a finance rule instead.`,
+      );
+    }
+  }
+
+  // No worked-out figure is fixed in place: a total beside blocks that move
+  // would be wrong as soon as the Student moved one.
+  for (const { id, type, properties } of components) {
+    if (type !== "BlockStacks") continue;
+    for (const { label, total, blocks } of (properties as BlockStacks).stacks) {
+      const moves = blocks.some(({ amount }) => typeof amount !== "number");
+      if (typeof total === "number" && moves) {
+        broken.push(
+          `The stack "${label}" in the BlockStacks "${id}" has its total fixed at ${total}, though its blocks move: work the total out by calling the add finance rule.`,
+        );
+      }
+    }
+  }
+
+  // The Widget is not too big for its pane.
+  const rows = components.reduce((sum, { type }) => sum + rowsTakenBy(type), 0);
+  if (rows > widgetPaneRows) {
+    broken.push(
+      `The Widget is too big for the Widget pane: its Building blocks take ${rows} rows, and the pane holds ${widgetPaneRows}. Show fewer amounts or blocks.`,
+    );
+  }
+
+  // Every amount a block reads is on screen. A slider's own amount is checked
+  // above.
+  for (const { id, type, properties } of components) {
+    if (type === "AmountSlider") continue;
+    for (const path of new Set(pathsReadBy(properties))) {
+      if (typeof dataModel.get(path) !== "number") {
+        broken.push(
+          `The ${type} "${id}" reads ${path}, which is not on screen: no amount in the data model has that path.`,
+        );
+      }
+    }
+  }
+  return broken;
+}
+
+/** Every path a block reads, in its own properties and in the finance rules it calls. */
+function pathsReadBy(value: unknown): string[] {
+  if (isPath(value)) return [pointer(value["@path"])];
+  if (typeof value !== "object" || value === null) return [];
+  return Object.values(value).flatMap(pathsReadBy);
+}
+
+type BlockStacks = z.infer<typeof BlockStacksApi.schema>;
+
+type Path = { "@path": string };
+
+function isPath(value: unknown): value is Path {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as Path)["@path"] === "string"
+  );
+}
+
+/** A path in the data model, written from its root: /loan. */
+function pointer(path: string) {
+  return `/${path.replace(/^\/+/, "")}`;
+}
+
+/** The path to each value the data model holds, at every depth. */
+function amountsIn(value: unknown, at = ""): string[] {
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).flatMap(([key, inner]) =>
+      amountsIn(inner, `${at}/${key}`),
+    );
+  }
+  return [at];
 }

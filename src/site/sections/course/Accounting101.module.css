@@ -1,0 +1,97 @@
+.name {
+  display: grid;
+  row-gap: var(--s4);
+}
+
+/* In two columns the Topic's name stays in view while its Lessons scroll. */
+@container page (width >= 64rem) {
+  .split > :first-child {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--s5));
+    align-self: start;
+  }
+}
+
+/* The state is a ui-size word on the title's baseline, never a badge. */
+.state {
+  display: inline-block;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  white-space: nowrap;
+}
+
+.minutes {
+  display: grid;
+  row-gap: var(--s2);
+  margin-block: var(--s4) var(--s2);
+}
+
+.caption {
+  max-inline-size: 34em;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* Lesson 1's row: its title and state on one line, and its minutes bar on
+   a line of its own under the title, as wide as the title and state
+   together. The label's boxes step aside (display: contents) so their parts
+   sit on the row's grid: number, title, state; then the bar. */
+.lessons > li:first-child {
+  grid-template-columns: 3ch minmax(0, 1fr) auto;
+  column-gap: 1ch;
+}
+
+.lessons > li:first-child > span:last-child {
+  grid-column: 3;
+  grid-row: 1;
+  padding-inline-start: calc(var(--s5) - 1ch);
+}
+
+.lessons > li:first-child .minutes {
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+
+/* On a phone the title takes the full width and its state goes under it,
+   on the title's left edge, so nothing is squeezed into a narrow column. */
+@container page (width < 40rem) {
+  .lessons > li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .lessons > li > span:last-child {
+    padding-inline-start: 4ch;
+    text-align: start;
+  }
+
+  .lessons > li:first-child {
+    grid-template-columns: 3ch minmax(0, 1fr);
+  }
+
+  .lessons > li:first-child > span:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    padding-inline-start: 0;
+  }
+
+  .lessons > li:first-child .minutes {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+
+.lessons > li:first-child > span:first-child,
+.lessons > li:first-child > span:first-child > span:last-child {
+  display: contents;
+}
+
+.lessons > li:first-child > span:first-child > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}

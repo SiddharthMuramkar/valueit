@@ -1,0 +1,62 @@
+.topics {
+  display: grid;
+  row-gap: var(--s5);
+}
+
+.about {
+  margin: var(--s2) 0 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+/* Dashed means not real yet: a Topic's Lessons are a plan, not a list. */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+  margin: 0;
+  padding-block: var(--s4);
+  border-block-start: 1px dashed var(--color-edge);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.count {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The sum of the five Topics, on the split line under the last plan. */
+.totalRow {
+  margin-block-start: var(--s5);
+}
+
+.total {
+  margin: 0;
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--color-edge);
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-ink);
+}
+
+@container page (width >= 64rem) {
+  .totalRow {
+    display: grid;
+    grid-template-columns: var(--split-columns);
+  }
+
+  .total {
+    grid-column: second;
+  }
+}

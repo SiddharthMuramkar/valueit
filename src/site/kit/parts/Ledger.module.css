@@ -53,6 +53,21 @@
 .row[data-series="owes"] {
   --c: var(--color-owes);
 }
+.row[data-series="cart"] {
+  --c: var(--color-cart);
+}
+.row[data-series="grinder"] {
+  --c: var(--color-grinder);
+}
+.row[data-series="sales"] {
+  --c: var(--color-sales);
+}
+.row[data-series="costs"] {
+  --c: var(--color-costs);
+}
+.row[data-series="profit"] {
+  --c: var(--color-profit);
+}
 
 .row[data-lit] {
   background: var(--color-wash-strong);

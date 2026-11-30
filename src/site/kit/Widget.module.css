@@ -70,6 +70,11 @@
   }
 }
 
+/* Laid flat, the blocks lie down as bars at any width: the narrow box fits them. */
+.widget[data-lay="flat"] .box {
+  aspect-ratio: var(--aspect-narrow, auto);
+}
+
 .controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

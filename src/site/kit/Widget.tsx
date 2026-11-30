@@ -25,10 +25,17 @@ import { SwitchControl } from "./shell/SwitchControl";
 import { splitLabel } from "./shell/text";
 import { startingValues, startState, widgetReducer } from "./state";
 import { formatControl, formatIn } from "./sums/format";
-import { amountsOf, changedKeys, gripsOf, resolveLit } from "./sums/links";
+import {
+  amountsOf,
+  changedKeys,
+  gripsOf,
+  linksOf,
+  resolveLit,
+} from "./sums/links";
 import type {
   BuildPhase,
   Change,
+  ControlDef,
   KindModule,
   Lay,
   MovedBy,
@@ -72,6 +79,11 @@ export type WidgetProps = {
   lay?: Lay;
   /** Called after each committed change, and for each control Reset moves. */
   onChange?: (values: Values, change: Change) => void;
+  /**
+   * Say each change in the Widget's own live region. Off where the page
+   * already says the result in a live region of its own.
+   */
+  announce?: boolean;
   /** For placing the Widget in a page's layout. */
   className?: string;
 };
@@ -83,6 +95,44 @@ function blocksOf(picture: Picture): number {
       ? Math.max(1, ...picture.stacks.map((stack) => stack.amounts.length))
       : amountsOf(picture).length;
   return Math.min(tallest, 12);
+}
+
+/**
+ * One scale fixed from what the controls on show can reach (kit-spec rule
+ * 3): every corner of their ranges, the rest at their start. Only stacks
+ * draw on it; the other kinds keep the scale their def gives.
+ */
+function reachOf(
+  def: WidgetDef,
+  shown: readonly ControlDef[],
+  start: Values,
+): { max: number; min: number } {
+  const whole = { max: def.scaleMax, min: def.scaleMin };
+  if (def.kind !== "stacks") return whole;
+  let corners: Values[] = [start];
+  for (const control of shown) {
+    corners = corners.flatMap((values) => [
+      { ...values, [control.key]: control.min },
+      { ...values, [control.key]: control.max },
+    ]);
+  }
+  let max = 0;
+  let min = 0;
+  for (const values of corners) {
+    const picture = def.model(values);
+    if (picture.kind !== "stacks") return whole;
+    for (const stack of picture.stacks) {
+      let top = 0;
+      let sunk = 0;
+      for (const { value } of stack.amounts) {
+        top += value;
+        if (value < 0) sunk += value;
+      }
+      max = Math.max(max, top);
+      min = Math.min(min, sunk);
+    }
+  }
+  return max > 0 ? { max, min } : whole;
 }
 
 /**
@@ -103,6 +153,7 @@ export function Widget({
   build: heldBuild,
   lay = "stand",
   onChange,
+  announce: announceChanges = true,
   className,
 }: WidgetProps) {
   const def = registry[id];
@@ -110,6 +161,9 @@ export function Widget({
     ? controls.flatMap((key) => def.controls.filter((c) => c.key === key))
     : def.controls;
   const initial = startingValues(def.controls, start);
+  const scale = controls
+    ? reachOf(def, shown, initial)
+    : { max: def.scaleMax, min: def.scaleMin };
   const [state, dispatch] = useReducer(widgetReducer, initial, startState);
   const rootRef = useRef<HTMLElement>(null);
   const picture = def.model(state.values);
@@ -191,6 +245,10 @@ export function Widget({
     ...(linked?.active ? [linked.active] : []),
   ]);
   const Drawing = kind.Picture;
+  // A control lights with the blocks it moves, so a Term rings all three.
+  const controlLinks = lit.size > 0 ? linksOf(def, state.values) : null;
+  const controlLit = (key: string) =>
+    (controlLinks?.[key] ?? []).some((link) => lit.has(link.key));
   const last = state.last;
   const lastControl = last
     ? def.controls.find((control) => control.key === last.key)
@@ -266,7 +324,7 @@ export function Widget({
         <Drawing
           id={id}
           picture={picture}
-          scale={{ max: def.scaleMax, min: def.scaleMin }}
+          scale={scale}
           unit={def.unit}
           lit={lit}
           changed={changed}
@@ -278,15 +336,17 @@ export function Widget({
           lay={lay}
         />
       </div>
-      <p
-        className={styles.visuallyHidden}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {heard}
-      </p>
-      {ledger ? (
+      {announceChanges ? (
+        <p
+          className={styles.visuallyHidden}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {heard}
+        </p>
+      ) : null}
+      {ledger && ledger.length > 0 ? (
         <Ledger
           groups={ledger}
           unit={def.unit}
@@ -313,6 +373,7 @@ export function Widget({
                 by={last?.key === control.key ? last.by : null}
                 pointed={state.pointed === control.key}
                 held={hand.holding === control.key}
+                lit={controlLit(control.key)}
                 onInput={(value) => commit(control.key, value, "student")}
               />
             );

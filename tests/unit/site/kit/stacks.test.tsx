@@ -115,7 +115,7 @@ describe("drawing", () => {
     expect(markup).toContain('role="img"');
     expect(markup).toContain('aria-label="Two empty stacks"');
     expect(markup.match(/data-empty/g)).toHaveLength(5);
-    expect(markup.match(/<strong>0<\/strong>/g)).toHaveLength(2);
+    expect(markup.match(/<strong><span>0<\/span><\/strong>/g)).toHaveLength(2);
   });
 
   test("two-ways-of-paying is gone", () => {

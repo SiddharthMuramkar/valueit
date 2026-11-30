@@ -11,6 +11,7 @@ export function SwitchControl({
   value,
   pointed,
   held,
+  lit = false,
   onInput,
 }: ControlProps) {
   const name = useId();
@@ -20,6 +21,7 @@ export function SwitchControl({
       data-control={control.key}
       data-pointed={pointed || undefined}
       data-hand={held || undefined}
+      data-lit={lit || undefined}
     >
       <legend className={styles.label}>{control.label}</legend>
       <div className={styles.options}>

@@ -20,6 +20,8 @@ export type ControlProps = {
   pointed: boolean;
   /** The Chatbot's hand is on this control right now. */
   held: boolean;
+  /** A Term or the Chatbot lights a block this control moves. */
+  lit?: boolean;
   onInput: (value: number) => void;
 };
 
@@ -36,6 +38,7 @@ export function RangeControl({
   by,
   pointed,
   held,
+  lit = false,
   onInput,
 }: ControlProps) {
   const rangeId = useId();
@@ -66,6 +69,7 @@ export function RangeControl({
       data-control={control.key}
       data-pointed={pointed || undefined}
       data-hand={held || undefined}
+      data-lit={lit || undefined}
     >
       <label id={labelId} className={styles.label} htmlFor={rangeId}>
         <span

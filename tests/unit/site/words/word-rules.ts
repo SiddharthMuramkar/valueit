@@ -33,8 +33,8 @@ export const allowedSentences: readonly {
 }[] = [
   {
     rule: "never free",
-    sentence: "His classes are free on his own site, and they are good.",
-    why: "It is about Damodaran's own classes, not about ValueIt.",
+    sentence: "His Classes are free on his own site, and they are good.",
+    why: "It is about Damodaran's own Classes, not about ValueIt.",
   },
   {
     rule: "glossary capitals",
@@ -45,6 +45,38 @@ export const allowedSentences: readonly {
     rule: "glossary capitals",
     sentence: "A guided course in finance",
     why: "The home page's title is the tagline without its full stop.",
+  },
+  {
+    rule: "never free",
+    sentence:
+      "Aswath Damodaran's Accounting Class is good and it is free, but it cannot answer back.",
+    why: "About Damodaran's own Class, not ValueIt (home.problem.sentences).",
+  },
+  {
+    rule: "never free",
+    sentence: "It is good and it is free, but it cannot answer back.",
+    why: "About Damodaran's Accounting Class, not ValueIt (about.opening).",
+  },
+  {
+    rule: "no scores, grades or certificates",
+    sentence: "There is no score",
+    why: "Home hero fact; it says there is none.",
+  },
+  {
+    rule: "no scores, grades or certificates",
+    sentence: "There is no score.",
+    why: "Home's wrong-pick section; it says there is none.",
+  },
+  {
+    rule: "no scores, grades or certificates",
+    sentence: "There is no score, no grade, no certificate and no streak.",
+    why: "About; it says there are none.",
+  },
+  {
+    rule: "no voice",
+    sentence:
+      "There is no voice, and Lessons do not play Aswath Damodaran's videos.",
+    why: "About; it says there is none.",
   },
 ];
 

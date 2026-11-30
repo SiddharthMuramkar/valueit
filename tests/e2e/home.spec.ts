@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { home } from "../../src/site/content/home";
 
 test("the ValueIt home page opens", async ({ page }) => {
   await page.goto("/");
@@ -8,7 +9,7 @@ test("the ValueIt home page opens", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "A guided course in finance.",
+      name: home.hero.headline,
     }),
   ).toBeVisible();
 

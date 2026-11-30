@@ -1,3 +1,4 @@
+import { accessSteps } from "@/site/content/access";
 import { home } from "@/site/content/home";
 import { shared } from "@/site/content/shared";
 import { accessButton } from "@/site/content/status";
@@ -20,14 +21,7 @@ export function Access() {
       <Split
         second={
           <div className={styles.second}>
-            <Steps
-              labelledBy="access-title"
-              ruleAbove
-              steps={home.access.steps.map((step) => ({
-                key: step,
-                text: step,
-              }))}
-            />
+            <Steps labelledBy="access-title" ruleAbove steps={accessSteps} />
             <div className={styles.go}>
               <ButtonLink
                 href={accessButton.href}

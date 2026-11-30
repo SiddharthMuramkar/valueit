@@ -1,4 +1,5 @@
 import { Fragment, type RefObject, useRef } from "react";
+import { Count } from "../../motion/Count";
 import { useBlockDrag } from "../../motion/useBlockDrag";
 import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
@@ -34,6 +35,8 @@ type Shared = {
   set: (key: string, value: number, by: MovedBy) => void;
   /** Faces carry names; amounts live on the ledger. */
   ledgered: boolean;
+  /** Who moved the Widget last: the Chatbot's moves count the totals. */
+  lastBy: MovedBy | null;
 };
 
 /** Where a hole stands beside its stack: on the side towards the "=". */
@@ -87,6 +90,7 @@ export function StacksDrawing({
     values,
     set,
     ledgered: equal,
+    lastBy,
   };
   const flat = lay === "flat" || picture.flat === true;
   return (
@@ -209,7 +213,13 @@ function Column({
           {stack.totalNote ? (
             <span className={styles.unit}>{stack.totalNote}</span>
           ) : null}
-          <strong>{formatAmount(stack.total)}</strong>
+          <strong>
+            <Count
+              value={stack.total}
+              by={shared.lastBy}
+              format={formatAmount}
+            />
+          </strong>
           {word ? <span className={styles.unit}>{word}</span> : null}
         </span>
       </div>

@@ -279,7 +279,7 @@ const courseScaleDef = define({
   unit: "lessons",
   scaleMax: 49,
   scaleMin: 0,
-  aspect: { wide: 2.2 },
+  aspect: { wide: 2.9 },
   controls: [],
   model: courseScale,
 });

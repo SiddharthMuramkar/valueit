@@ -43,12 +43,8 @@ describe("<Widget /> shell", () => {
   );
 
   test("puts − and + either side of the range, named with their step", () => {
-    expect(markup).toContain(
-      'aria-label="Bank loan, spent on the coffee machine, down 1,000"',
-    );
-    expect(markup).toContain(
-      'aria-label="Bank loan, spent on the coffee machine, up 1,000"',
-    );
+    expect(markup).toContain('aria-label="Bank loan, down 1,000"');
+    expect(markup).toContain('aria-label="Bank loan, up 1,000"');
   });
 
   test("gives the amount a field to type in, described by the range", () => {

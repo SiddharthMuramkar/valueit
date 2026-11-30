@@ -30,9 +30,9 @@ export const routes: readonly SiteRoute[] = [
     key: "sampleLesson",
     path: "/sample-lesson",
     nav: "A Lesson",
-    title: "A sample Lesson",
+    title: "A sample Lesson, recorded",
     description:
-      "Step through a sample Lesson written ahead for this site: the Chatbot on the left, a Widget on the right, and Maya's coffee cart.",
+      "A shortened Lesson on Maya's coffee cart, a made-up company: the Chatbot on the left, a Widget on the right. Written ahead. Nothing calls the Chatbot.",
   },
   {
     key: "widgets",
@@ -69,7 +69,7 @@ export const routes: readonly SiteRoute[] = [
     path: "/privacy",
     title: "Privacy",
     description:
-      "What ValueIt stores, who sees it and what is not yet decided.",
+      "What ValueIt stores, who sees it, what goes to OpenAI and to a search service, and what is not decided yet.",
   },
 ];
 

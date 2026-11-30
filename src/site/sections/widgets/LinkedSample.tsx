@@ -112,6 +112,7 @@ function Linked() {
         controls={linkedSample.controls}
         headingLevel={3}
         showTitle={false}
+        announce={false}
         onChange={(next) => {
           setValues(next);
           setMoved(true);

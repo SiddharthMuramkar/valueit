@@ -13,11 +13,3 @@ export const notFound = {
   zero: "0",
   equals: "=",
 } as const;
-
-/**
- * The words of the share image and the icons. They sit here because no other
- * content module is theirs yet.
- */
-export const shareImage = {
-  alt: "ValueIt. Two stacks of blocks on one scale, both 11,000, with the blue block, Left for Maya, at 6,000.",
-} as const;

@@ -89,7 +89,7 @@ describe("placing a Widget", () => {
       <Widget id="sale-split" headingLevel={2} showTitle={false} />,
     );
     expect(markup).toMatch(/<figure[^>]+aria-labelledby="([^"]+)"/);
-    expect(markup).toMatch(/<h2 id="[^"]+"[^>]*>Who paid for the cart<\/h2>/);
+    expect(markup).toMatch(/<h2 id="[^"]+"[^>]*>Who gets paid first<\/h2>/);
   });
 
   test("draws Left for Maya below zero under the floor, and says so", () => {

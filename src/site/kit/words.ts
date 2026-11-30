@@ -87,7 +87,7 @@ export const words = {
   },
 
   "sale-split": {
-    title: "Who paid for the cart",
+    title: "Who gets paid first",
     price: "Sale price",
     bank: "The bank",
     maya: "Maya",

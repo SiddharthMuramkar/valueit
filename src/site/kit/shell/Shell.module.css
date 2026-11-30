@@ -509,3 +509,11 @@
     outline-offset: -2px;
   }
 }
+
+/* Lit with the blocks it moves: the same ink ring a lit block wears. */
+.control[data-lit],
+.switch[data-lit] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: var(--s1);
+  border-radius: var(--radius-2);
+}

@@ -22,6 +22,7 @@
 }
 
 .outside {
+  display: inline-block;
   inline-size: 0.9em;
   block-size: 0.9em;
   margin-inline-start: 0.15em;

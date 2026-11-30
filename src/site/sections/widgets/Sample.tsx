@@ -50,6 +50,7 @@ export function Sample({ which }: { which: Exclude<SampleKey, "linked"> }) {
         start={sample.start}
         headingLevel={3}
         showTitle={false}
+        announce={false}
         onChange={(next) => {
           setValues(next);
           setMoved(true);

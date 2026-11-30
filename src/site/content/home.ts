@@ -133,10 +133,5 @@ export const home = {
     h2: "How to get in.",
     sentences:
       "Access is by invitation: signing in is how you ask. So far the owner is the only Student, and no Lesson is open yet.",
-    steps: [
-      "Sign in with Google.",
-      "The owner approves each person by hand.",
-      "Once approved, you take Lessons as they open.",
-    ],
   },
 } as const;

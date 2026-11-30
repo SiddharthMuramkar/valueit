@@ -11,7 +11,7 @@ test.skip(
 const lessonOne = "/accounting-101/1";
 const turnAddress = `${lessonOne}/turn`;
 const amountsAddress = `${lessonOne}/amounts`;
-const currentSet = "https://value-it.xyz/building-blocks/personal-widgets";
+const currentSet = "https://value-it.xyz/building-blocks/5";
 const olderSet = "https://value-it.xyz/building-blocks/1";
 
 const sql = () => neon(process.env.DATABASE_URL ?? "");
@@ -610,4 +610,5 @@ test("a Widget built for the Student keeps its own amounts and checked pieces ac
   await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
     "4000",
   );
+  await expect(explain).toBeDisabled();
 });

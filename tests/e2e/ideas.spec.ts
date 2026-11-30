@@ -608,6 +608,17 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await expect(loan).toHaveValue("7000");
     expect(turns.length).toBe(beforeArchive);
     const archivedURL = page.url();
+    await page.getByRole("button", { name: "Save What to keep" }).click();
+    await expect(
+      page.getByText("Summary saved", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Notes", exact: true }).click();
+    await page.getByRole("link", { name: /What to keep/ }).click();
+    await page.getByRole("link", { name: /Lesson 1/ }).click();
+    await expect(page).toHaveURL(archivedURL);
+    await expect(loan).toHaveValue("7000");
+    expect(turns.length).toBe(beforeArchive);
+
     await anotherStudent.page.goto(archivedURL);
     await expect(saidOn(anotherStudent.page)).toHaveCount(0);
     await page.goto(lessonTwo);

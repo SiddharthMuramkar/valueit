@@ -11,7 +11,7 @@ import {
   widgets,
 } from "@/db/schema";
 import { readPlan } from "@/lesson-plans/published-plans";
-import { keptTo, type SavedWidget } from "@/widgets/amounts";
+import { keptTo, type SavedWidget, widgetAmounts } from "@/widgets/amounts";
 import { opened, widgetsFromEarlierReply } from "@/widgets/widget-reply";
 import type { NoteContent } from "./note";
 
@@ -20,7 +20,7 @@ const widgetSource = z.object({
   idea: z.number().int().positive(),
   surfaceId: z.string(),
   messages: z.array(z.unknown()),
-  amounts: z.record(z.number().finite()),
+  amounts: widgetAmounts,
 });
 export const noteRequest = z.object({
   attemptId: z.string().uuid(),

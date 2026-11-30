@@ -466,6 +466,106 @@ test("each web citation keeps its place in the words, on either side of a Widget
   ]);
 });
 
+for (const brief of ["W4", "W5", "W6", "W7"]) {
+  test(`${brief}, built from the bridge, the two-way switch or the side by side, passes the Widget check`, () => {
+    const { words, built } = checkReply(
+      replyBuilding("Here it is.", scriptedWidgets[brief]),
+    );
+
+    expect(words).toBe("Here it is.");
+    expect(built?.[0]?.messages).toEqual(scriptedWidgets[brief]);
+  });
+}
+
+test("W4's bridge, links and sliders exceed the pane if all are stacked", () => {
+  const stacked = changed("W4", "root", (frame) => {
+    delete frame.pairedWithNext;
+  });
+  expect(checkReply(replyBuilding("", stacked)).failed).toContain("15 rows");
+});
+
+test("a two-way switch must open on one of its declared options", () => {
+  const other = changed("W5", "recordedAt", (control) => {
+    (control.sides as Component[])[0].option = "Other";
+  });
+  expect(checkReply(replyBuilding("", other)).failed).toContain(
+    "one of its two distinct options",
+  );
+});
+
+test("a bridge with no steps from the opening amount to the closing one fails the Widget check", () => {
+  const noSteps = changed("W4", "year", (bridge) => {
+    bridge.steps = [];
+  });
+
+  expect(checkReply(replyBuilding("", noSteps)).failed).toContain(
+    "steps: Array must contain at least 1 element(s)",
+  );
+});
+
+test("a side by side with only one case fails the Widget check", () => {
+  const oneCart = changed("W6", "carts", (carts) => {
+    carts.cases = (carts.cases as unknown[]).slice(0, 1);
+  });
+
+  expect(checkReply(replyBuilding("", oneCart)).failed).toContain(
+    "cases: Array must contain at least 2 element(s)",
+  );
+});
+
+test("a two-way switch with a third option fails the Widget check", () => {
+  const threeWays = changed("W5", "recordedAt", (recordedAt) => {
+    const sides = recordedAt.sides as Component[];
+    recordedAt.sides = [...sides, { ...sides[0], option: "What it was worth" }];
+  });
+
+  expect(checkReply(replyBuilding("", threeWays)).failed).toContain(
+    "sides: Array must contain at most 2 element(s)",
+  );
+});
+
+test("a link that lands on nothing fails the Widget check", () => {
+  const landsNowhere = changed("W4", "links", (links) => {
+    (links.links as Component[])[0].landsOn = [];
+  });
+
+  expect(checkReply(replyBuilding("", landsNowhere)).failed).toContain(
+    "landsOn: Array must contain at least 1 element(s)",
+  );
+});
+
+test("a figure worked out more than five calls deep fails the Widget check", () => {
+  // Net income is four calls deep; a total of the year's cash, nesting cash
+  // at the end inside it, would be six.
+  const tooDeep = changed("W4", "yearEnd", (yearEnd) => {
+    const [owns] = yearEnd.stacks as Component[];
+    const [, , , cash] = owns.blocks as Component[];
+    owns.total = {
+      "@call": "add",
+      args: {
+        amounts: [
+          3000,
+          { "@call": "add", args: { amounts: [cash.amount, 0] } },
+        ],
+      },
+    };
+  });
+
+  expect(checkReply(replyBuilding("", tooDeep)).failed).toContain(
+    "functionCall depth > 5",
+  );
+});
+
+test("the description of the Building blocks names the new blocks, and says how deep a figure's calls can go and where a switch starts", () => {
+  const description = describeBuildingBlocks();
+
+  for (const name of ["Bridge", "SideBySide", "TwoWaySwitch", "Links"]) {
+    expect(description).toContain(`"${name}"`);
+  }
+  expect(description).toContain("at most five calls deep");
+  expect(description).toContain("each two-way switch at its starting option");
+});
+
 test("a replacement piece is checked with the other pieces and keeps the Student's amounts", () => {
   const [saved] = onScreen();
   const patch = (component: object) => `Here is another view.

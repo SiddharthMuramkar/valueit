@@ -284,7 +284,9 @@ function amountsOn(surface: Surface): Amounts {
   if (typeof model !== "object" || model === null) return {};
   return Object.fromEntries(
     Object.entries(model).filter(
-      ([, value]) => typeof value === "number" && Number.isFinite(value),
+      ([, value]) =>
+        typeof value === "string" ||
+        (typeof value === "number" && Number.isFinite(value)),
     ),
   );
 }

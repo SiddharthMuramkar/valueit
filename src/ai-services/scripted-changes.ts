@@ -1,4 +1,4 @@
-import { controlsOf, piecesOf, type SavedWidget } from "@/widgets/amounts";
+import { inputNames, piecesOf, type SavedWidget } from "@/widgets/amounts";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 
 // What the scripted stand-in says it was given about the Widget on screen, and
@@ -16,7 +16,7 @@ import type { WidgetMessages } from "@/widgets/building-blocks";
 export function amountsGiven(onScreen: SavedWidget[]) {
   return onScreen
     .map(({ surfaceId, messages, amounts }) => {
-      const listed = [...controlsOf(messages).keys()]
+      const listed = [...inputNames(messages)]
         .filter((amount) => amount in amounts)
         .map((amount) => `${amount} ${amounts[amount]}`)
         .join(", ");

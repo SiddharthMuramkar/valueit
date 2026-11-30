@@ -16,11 +16,17 @@ export async function POST(
 ) {
   const student = await requireApproved();
   const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !isOpen(lesson)) return new Response(null, { status: 404 });
+  if (!lesson || !(await isOpen(student, lesson)))
+    return new Response(null, { status: 404 });
 
   const sent = amountsRequest.safeParse(await request.json().catch(() => null));
   if (!sent.success) return new Response(null, { status: 400 });
 
-  await leaveAmounts(student, lesson, sent.data.amounts);
+  await leaveAmounts(
+    student,
+    lesson,
+    sent.data.amounts,
+    request.headers.get("X-Lesson-Attempt"),
+  );
   return new Response(null, { status: 204 });
 }

@@ -76,12 +76,14 @@ export const usePaneTurns = () => useContext(PaneTurnsContext);
 export function WidgetStage({
   saved,
   amountsAddress,
+  attemptId,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
   saved?: SavedWidget;
   /** Where the amounts the Student leaves are saved. */
-  amountsAddress: string;
+  amountsAddress?: string;
+  attemptId: string;
   children: ReactNode;
 }) {
   const [building, setBuilding] = useState(false);
@@ -148,13 +150,16 @@ export function WidgetStage({
 
   useEffect(() => {
     const surface = shown?.surface;
-    if (!surface) return;
+    if (!surface || !amountsAddress) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
     const save = () => {
       waiting = undefined;
       void fetch(amountsAddress, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Lesson-Attempt": attemptId,
+        },
         body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
         keepalive: true,
       }).catch(() => {
@@ -182,7 +187,7 @@ export function WidgetStage({
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [shown, amountsAddress]);
+  }, [shown, amountsAddress, attemptId]);
 
   return (
     <TurnsContext value={turns}>

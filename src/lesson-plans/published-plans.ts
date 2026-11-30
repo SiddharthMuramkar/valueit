@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { database } from "@/db/database";
 import { lessonPlanVersions } from "@/db/schema";
 import { type LessonPlan, readLessonPlan } from "./read-lesson-plan";
@@ -16,6 +16,21 @@ import { type LessonPlan, readLessonPlan } from "./read-lesson-plan";
  */
 export async function latestPlanVersion(topic: string, lesson: number) {
   const markdown = planInRepo(topic, lesson);
+  if (!markdown) {
+    const [latest] = await database()
+      .select({ id: lessonPlanVersions.id })
+      .from(lessonPlanVersions)
+      .where(
+        and(
+          eq(lessonPlanVersions.topic, topic),
+          eq(lessonPlanVersions.lesson, lesson),
+        ),
+      )
+      .orderBy(desc(lessonPlanVersions.publishedAt))
+      .limit(1);
+    if (!latest) throw new Error(`${topic} has no Plan for Lesson ${lesson}`);
+    return latest.id;
+  }
   // A Plan that fails the Plan check is never published.
   readPlan(markdown);
   const version = {
@@ -59,6 +74,22 @@ function planInRepo(topic: string, lesson: number) {
   const file = readdirSync(folder).find(
     (name) => name.startsWith(numbered) && name.endsWith(".md"),
   );
-  if (!file) throw new Error(`${topic} has no Plan for Lesson ${lesson}`);
+  if (!file) return undefined;
   return readFileSync(path.join(folder, file), "utf8");
+}
+
+/** The Lessons with an approved Plan in this deployment or one already published. */
+export async function lessonsWithPlans(topic: string) {
+  const published = await database()
+    .selectDistinct({ lesson: lessonPlanVersions.lesson })
+    .from(lessonPlanVersions)
+    .where(eq(lessonPlanVersions.topic, topic));
+  const ready = new Set(published.map(({ lesson }) => lesson));
+  for (const file of readdirSync(
+    path.join(process.cwd(), "docs/lesson-plans", topic),
+  )) {
+    const numbered = /^(\d{2})-.+\.md$/.exec(file);
+    if (numbered) ready.add(Number(numbered[1]));
+  }
+  return ready;
 }

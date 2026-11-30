@@ -30,13 +30,20 @@ export async function POST(
 ) {
   const student = await requireApproved();
   const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !isOpen(lesson)) return new Response(null, { status: 404 });
+  if (!lesson || !(await isOpen(student, lesson)))
+    return new Response(null, { status: 404 });
 
   const asked = turnRequest.safeParse(await request.json().catch(() => null));
   if (!asked.success) return new Response(null, { status: 400 });
 
   const { did, amounts } = asked.data;
-  const exchange = await takeTurn(student, lesson, did, amounts);
+  const exchange = await takeTurn(
+    student,
+    lesson,
+    did,
+    amounts,
+    request.headers.get("X-Lesson-Attempt"),
+  );
   return exchange
     ? Response.json(exchange)
     : new Response(null, { status: 409 });

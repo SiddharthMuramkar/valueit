@@ -9,13 +9,18 @@ import { goOn, isOpen } from "@/lesson-attempts/lesson-attempts";
  * it. Code decides, never the Chatbot.
  */
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: RouteContext<"/accounting-101/[lesson]/go-on">,
 ) {
   const student = await requireApproved();
   const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !isOpen(lesson)) return new Response(null, { status: 404 });
+  if (!lesson || !(await isOpen(student, lesson)))
+    return new Response(null, { status: 404 });
 
-  const wentOn = await goOn(student, lesson);
+  const wentOn = await goOn(
+    student,
+    lesson,
+    request.headers.get("X-Lesson-Attempt"),
+  );
   return new Response(null, { status: wentOn ? 204 : 409 });
 }

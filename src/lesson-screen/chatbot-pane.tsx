@@ -19,6 +19,7 @@ import {
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
 import type { AmountsOnScreen } from "@/widgets/amounts";
+import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -118,7 +119,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
                 ) : (
                   <li className="whitespace-pre-wrap">
                     <span className="sr-only">Chatbot: </span>
-                    {reply}
+                    <LinkedWords words={reply} />
                   </li>
                 )}
                 {amountsSet.map(({ widget, amount, label, to }) => (

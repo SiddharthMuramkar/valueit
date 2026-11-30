@@ -9,7 +9,8 @@ const opening: TeachingTurn = {
     number: 1,
     of: 1,
     title: "What the stand earns",
-    widgetBrief: "W1",
+    // A brief the stand-in has no Widget scripted for: it answers in words.
+    widgetBrief: "W9",
   },
   passages: [],
   buildingBlocks: "A labelled slider with its number.",
@@ -133,7 +134,7 @@ test("the real path sends the standing rules, the Plan, the current idea and the
   expect(instructions).toContain("Speak first.");
   expect(instructions).toContain("# Made-up Topic, Lesson 1: A lemonade stand");
   expect(instructions).toContain("idea 1 of 1: What the stand earns");
-  expect(instructions).toContain("Its Widget brief is W1.");
+  expect(instructions).toContain("Its Widget brief is W9.");
   // The Chatbot's saved reply, then the Student's new message, as they happened.
   expect(input.slice(-2)).toMatchObject([
     { role: "assistant", content: "Welcome to the stand." },

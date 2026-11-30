@@ -14,6 +14,7 @@ import {
 import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
+import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
@@ -155,7 +156,9 @@ export function WidgetStage({
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, shown }}>{children}</PaneContext>
+      <PaneContext value={{ building, shown }}>
+        <LinkedHighlighting>{children}</LinkedHighlighting>
+      </PaneContext>
     </TurnsContext>
   );
 }
@@ -205,7 +208,7 @@ export function WidgetPane() {
     return (
       <div
         key={shown.arrival}
-        className="widget-arrives flex min-h-0 flex-1 flex-col"
+        className="widget-arrives lamp-room flex min-h-0 flex-1 flex-col"
       >
         <A2uiSurface surface={shown.surface} />
       </div>

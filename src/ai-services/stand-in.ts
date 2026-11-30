@@ -3,6 +3,7 @@ import type { Call, ModelPath, Taught } from "./ai-services";
 import { amountsGiven, changesAskedFor } from "./scripted-changes";
 import {
   type Flaw,
+  scriptedPointing,
   scriptedWidgets,
   theCartsBalanceSheet,
 } from "./scripted-widgets";
@@ -38,7 +39,8 @@ export const standIn: ModelPath = {
   async teach({ idea, conversation, onScreen, did, repair }) {
     const reply = `Scripted reply ${conversation.length + 1}`;
     if (did.kind === "opened") {
-      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
+      const pointing = scriptedPointing[idea.widgetBrief];
+      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}`;
       const widget = scriptedWidgets[idea.widgetBrief];
       return answered({
         ended: "answered",

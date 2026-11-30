@@ -144,7 +144,7 @@ test("a typed message gets an answer", async ({ newStudent }) => {
   await expect(saidOn(page)).toHaveText([
     `Chatbot: ${opening}`,
     "You: What is equity?",
-    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
   ]);
 });
 
@@ -168,7 +168,7 @@ test("a fresh browser shows the same conversation and position, with no second o
   await expect(saidOn(page)).toHaveText([
     `Chatbot: ${opening}`,
     "You: What is equity?",
-    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
   ]);
   // Asking the server outright for a second opening gets none.
   const second = await page.request.post(`${lessonOne}/turn`, {
@@ -179,7 +179,7 @@ test("a fresh browser shows the same conversation and position, with no second o
   // reply to the next question means nothing was said in between.
   await ask(page, "And debt?");
   await expect(saidOn(page).last()).toHaveText(
-    "Chatbot: Scripted reply 3: you said “And debt?”.",
+    "Chatbot: Scripted reply 3: you said “And debt?”. It was given W1’s amounts: loan 5000, price 11000.",
   );
   await expect(saidOn(page)).toHaveCount(5);
 });
@@ -212,7 +212,8 @@ test("the attempt records the Plan version it started on, and each exchange what
       idea: 1,
       did: { kind: "said", words: "What is equity?" },
       ended: "answered",
-      reply: "Scripted reply 2: you said “What is equity?”.",
+      reply:
+        "Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
     },
   ]);
 });
@@ -224,7 +225,7 @@ test("a second Student cannot read the first Student's conversation", async ({
   const mine = [
     `Chatbot: ${opening}`,
     "You: What is equity?",
-    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
   ];
   await newStudent.page.goto(lessonOne);
   await expect(saidOn(newStudent.page)).toHaveCount(1);
@@ -239,7 +240,7 @@ test("a second Student cannot read the first Student's conversation", async ({
   await expect(saidOn(anotherStudent.page)).toHaveText([
     `Chatbot: ${opening}`,
     "You: What is debt?",
-    "Chatbot: Scripted reply 2: you said “What is debt?”.",
+    "Chatbot: Scripted reply 2: you said “What is debt?”. It was given W1’s amounts: loan 5000, price 11000.",
   ]);
 
   // The first Student's is as they left it.
@@ -376,7 +377,7 @@ for (const failure of [
     const before = [
       `Chatbot: ${opening}`,
       "You: What is equity?",
-      "Chatbot: Scripted reply 2: you said “What is equity?”.",
+      "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
     ];
     await page.goto(lessonOne);
     await expect(saidOn(page)).toHaveCount(1);
@@ -398,7 +399,7 @@ for (const failure of [
 
     // A third reply means the stand-in was given the two saved exchanges and
     // nothing of the turn that failed.
-    const answer = `Scripted reply 3: you said “${words}”.`;
+    const answer = `Scripted reply 3: you said “${words}”. It was given W1’s amounts: loan 5000, price 11000.`;
     await expect(saidOn(page)).toHaveText([
       ...before,
       `You: ${words}`,
@@ -459,7 +460,7 @@ test("while a turn runs, the Chatbot shows it is thinking, with the time so far"
   await expect(thinking).toHaveText("The Chatbot is thinking… 0:02");
   answer();
   await expect(saidOn(page).last()).toHaveText(
-    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
   );
   await expect(thinking).toHaveCount(0);
 });

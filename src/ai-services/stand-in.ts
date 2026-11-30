@@ -1,5 +1,5 @@
 import type { AiServices } from "./ai-services";
-import { scriptedWidgets } from "./scripted-widgets";
+import { scriptedPointing, scriptedWidgets } from "./scripted-widgets";
 
 /**
  * The scripted stand-in for the AI services. Nothing leaves the app, so a test
@@ -13,7 +13,8 @@ export const standIn: AiServices = {
     const reply = `Scripted reply ${conversation.length + 1}`;
     if (did.kind !== "opened") return `${reply}: you said “${did.words}”.`;
 
-    const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
+    const pointing = scriptedPointing[idea.widgetBrief];
+    const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}`;
     const widget = scriptedWidgets[idea.widgetBrief];
     // Written as the model is told to write a Widget beside its words.
     return widget

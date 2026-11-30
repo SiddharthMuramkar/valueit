@@ -16,6 +16,7 @@ import {
   longestMessage,
   type StudentDid,
 } from "@/lesson-attempts/exchange";
+import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -116,7 +117,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
                 {did.kind === "said" && <StudentWords words={did.words} />}
                 <li className="whitespace-pre-wrap">
                   <span className="sr-only">Chatbot: </span>
-                  {reply}
+                  <LinkedWords words={reply} />
                 </li>
               </Fragment>
             ))}

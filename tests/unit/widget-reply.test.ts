@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { buildingBlocksId } from "@/widgets/building-blocks";
+import { scriptedWidgets } from "@/ai-services/scripted-widgets";
+import { buildingBlocksId, readWords } from "@/widgets/building-blocks";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 
 /** A reply as the model is told to write one: words, then a Widget. */
@@ -85,4 +86,93 @@ test("the description of the Building blocks names every block and finance rule"
   ]) {
     expect(description).toContain(`"${name}"`);
   }
+});
+
+/** A reply carrying a Widget the stand-in builds, after some words. */
+const replyBuilding = (words: string, widget: unknown[]) =>
+  `${words}\n<a2ui-json>\n${JSON.stringify(widget)}\n</a2ui-json>`;
+
+for (const brief of ["W1", "W3"]) {
+  test(`${brief}, built from the payment-order split or the step-down to profit, passes the Widget check`, () => {
+    const { words, widget } = readReply(
+      replyBuilding("Here it is.", scriptedWidgets[brief]),
+    );
+
+    expect(words).toBe("Here it is.");
+    expect(widget).toEqual(scriptedWidgets[brief]);
+  });
+}
+
+type Component = Record<string, unknown> & { id: string };
+
+/** W1 or W3, with one of its components changed. */
+function changed(
+  brief: string,
+  id: string,
+  change: (component: Component) => void,
+) {
+  const widget = structuredClone(scriptedWidgets[brief]);
+  for (const message of widget) {
+    if (!("updateComponents" in message)) continue;
+    const component = message.updateComponents.components.find(
+      (each) => each.id === id,
+    );
+    if (component) change(component as Component);
+  }
+  return widget;
+}
+
+test("a payment-order split with only one to pay fails the Widget check", () => {
+  const onlyTheBank = changed("W1", "split", (split) => {
+    split.claims = (split.claims as unknown[]).slice(0, 1);
+  });
+
+  expect(() => readReply(replyBuilding("", onlyTheBank))).toThrow(
+    "claims: Array must contain at least 2 element(s)",
+  );
+});
+
+test("a step-down line that is neither a start, a cost nor a profit fails the Widget check", () => {
+  const withABonus = changed("W3", "year", (year) => {
+    (year.lines as Component[])[1].kind = "bonus";
+  });
+
+  expect(() => readReply(replyBuilding("", withABonus))).toThrow(
+    "lines.1.kind: Invalid enum value",
+  );
+});
+
+test("the Chatbot's words about an amount pass through with the Widget, pointing at it", () => {
+  const pointing =
+    "[Gross profit](amount:Gross profit) is what is left of [sales](amount:Sales).";
+
+  const { words, widget } = readReply(
+    replyBuilding(pointing, scriptedWidgets.W3),
+  );
+
+  expect(words).toBe(pointing);
+  expect(widget).toBeDefined();
+});
+
+test("the Chatbot's words come apart into plain words and words about an amount", () => {
+  expect(
+    readWords(
+      "So [what is left for Maya](amount:Left for Maya ) does not move, [see](https://example.test).",
+    ),
+  ).toEqual([
+    "So ",
+    { words: "what is left for Maya", about: "Left for Maya" },
+    " does not move, [see](https://example.test).",
+  ]);
+  expect(readWords("No amount here.")).toEqual(["No amount here."]);
+});
+
+test("the description of the Building blocks names the new blocks and says how words point at an amount", () => {
+  const description = describeBuildingBlocks();
+
+  expect(description).toContain('"PaymentSplit"');
+  expect(description).toContain('"StepDown"');
+  expect(description).toContain(
+    "[what is left for Maya](amount:Left for Maya)",
+  );
 });

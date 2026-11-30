@@ -12,6 +12,7 @@ import {
 import type { StudentDid } from "@/lesson-attempts/exchange";
 import { buildingBlockViews } from "@/widgets/building-block-views";
 import type { WidgetMessages } from "@/widgets/building-blocks";
+import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn. */
 type Turns = {
@@ -31,7 +32,8 @@ export const useTurns = () => useContext(TurnsContext);
 
 /**
  * Holds what the Widget pane shows while the Lesson screen is open: the
- * Widget, or the outline of one being built.
+ * Widget, or the outline of one being built. The conversation and the Widget
+ * share what is lit, for linked highlighting.
  */
 export function WidgetStage({ children }: { children: ReactNode }) {
   const [building, setBuilding] = useState(false);
@@ -55,7 +57,9 @@ export function WidgetStage({ children }: { children: ReactNode }) {
   );
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, shown }}>{children}</PaneContext>
+      <PaneContext value={{ building, shown }}>
+        <LinkedHighlighting>{children}</LinkedHighlighting>
+      </PaneContext>
     </TurnsContext>
   );
 }
@@ -87,7 +91,7 @@ export function WidgetPane() {
     return (
       <div
         key={shown.arrival}
-        className="widget-arrives flex min-h-0 flex-1 flex-col"
+        className="widget-arrives lamp-room flex min-h-0 flex-1 flex-col"
       >
         <A2uiSurface surface={shown.surface} />
       </div>

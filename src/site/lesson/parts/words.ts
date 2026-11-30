@@ -24,6 +24,11 @@ export const lessonWords = {
   ownLine: "Your own line",
   pause: "Pause",
   play: "Play",
+  // When something fails: the Lesson's fault, never the Student's.
+  widgetFailed: "This Widget could not be built.",
+  tryAgain: "Try again",
+  replyFailed: "The reply did not arrive.",
+  askAgain: "Ask again",
 } as const;
 
 export type LessonWord = keyof typeof lessonWords;

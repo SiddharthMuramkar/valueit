@@ -19,7 +19,7 @@
   text-align: inherit;
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-color: var(--color-ink-quiet);
+  text-decoration-color: var(--tint);
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.24em;
   white-space: nowrap;

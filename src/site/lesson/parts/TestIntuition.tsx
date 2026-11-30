@@ -134,7 +134,7 @@ export function TestIntuition({
       {hint && state.hintOpen && !state.done ? (
         <p className={styles.hint}>
           <span className={styles.hintLabel}>{lessonWords.hint}</span>
-          {hint}
+          <span className={styles.hintWords}>{hint}</span>
         </p>
       ) : null}
 

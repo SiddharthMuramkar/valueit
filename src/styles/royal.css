@@ -233,8 +233,8 @@
   --s8: 4rem;
   --s9: 6rem;
   --s10: 8rem;
-  /* Between two sections: 8rem in two columns, 6rem at 820, 4rem at 390. */
-  --section-space: var(--s8);
+  /* Between two sections: 6rem in two columns, 4rem at 820, 3rem at 390. */
+  --section-space: var(--s7);
 
   /* The page edge: 1rem at 320, 1.25rem at 390, 1.5rem at 820, 2rem at 1180,
      2.5rem at 1470. The steps are at the end of this file. */
@@ -265,6 +265,10 @@
   --split-columns: [text-start]
     calc(var(--split-x) - var(--inset) - var(--split-gap)) [text-end]
     var(--split-gap) [second-start] minmax(0, 1fr) [second-end];
+  /* Where a column that stays in view beside its stage stops: --s5 under the
+     header. One offset for every page; a page with a bar of its own under
+     the header adds the bar's height to it there. */
+  --sticky-top: calc(var(--header-height) + var(--s5));
 
   /* Depth: how far a block reaches back, and the same seen from the front */
   --depth: 0.75rem;
@@ -313,7 +317,7 @@
 @media (width >= 40rem) {
   :root {
     --gutter: 1.5rem;
-    --section-space: var(--s9);
+    --section-space: var(--s8);
     --text-note: var(--text-ui);
   }
 }
@@ -321,7 +325,7 @@
 @media (width >= 64rem) {
   :root {
     --gutter: 2rem;
-    --section-space: var(--s10);
+    --section-space: var(--s9);
     --header-height: 4rem;
   }
 }

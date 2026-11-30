@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { TextLink } from "@/site/ui/TextLink";
 import a11y from "./a11y.module.css";
-import { Icon } from "./icons";
 import styles from "./Speech.module.css";
 import { lessonWords } from "./words";
 
@@ -13,9 +13,11 @@ export interface OutsideLink {
 }
 
 /**
- * One turn of the conversation. The Chatbot's words are reading text on the
- * canvas; the Student's sit in a raised block on the right. Screen readers
- * always hear who is speaking, even when the name is not shown.
+ * One turn of the conversation, a document and not a chat app. The Chatbot's
+ * words are reading text in the serif under a quiet name; the Student's sit
+ * in a sunken block on the right. Screen readers always hear who is speaking,
+ * even when the name is not shown. An answer about today ends with its
+ * sources, each a link out of the site.
  */
 export function Speech({
   who,
@@ -47,10 +49,9 @@ export function Speech({
           <ul className={styles.links}>
             {links.map((link) => (
               <li key={link.href}>
-                <a className={styles.link} href={link.href}>
-                  <span>{link.label}</span>
-                  <Icon name="outside" className={styles.linkIcon} />
-                </a>
+                <TextLink href={link.href} className={styles.link}>
+                  {link.label}
+                </TextLink>
               </li>
             ))}
           </ul>

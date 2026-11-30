@@ -94,7 +94,7 @@ export function WaitLive() {
             {clock(seconds)}
           </span>
           {running ? (
-            <ThinkingMark words={home.wait.waitingLine} />
+            <ThinkingMark words={home.wait.waitingLine} clock={false} />
           ) : (
             <div className={styles.still}>
               <span

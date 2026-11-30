@@ -1,18 +1,26 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { chrome } from "@/site/content/chrome";
 import { shared } from "@/site/content/shared";
 import {
+  FailedReply,
+  FailedWidget,
   KeepList,
   LessonButton,
   LessonFrame,
+  MessageBox,
   NoteCard,
   RecordingLabel,
   Speech,
+  StudentAct,
   TestIntuition,
   type TestIntuitionAnswers,
   ThinkingMark,
+  WidgetLink,
   WidgetTabs,
 } from "@/site/lesson/parts";
+import { clockOf } from "@/site/lesson/parts/clock";
+import { keyEffect } from "@/site/lesson/parts/message-box";
 
 // Made-up words, about Maya's coffee cart; none is one of the Plan's questions.
 const question = "Maya puts in 500 more of her own money. What happens?";
@@ -76,7 +84,88 @@ describe("Speech", () => {
     expect(html).toContain("From the web");
     expect(html).toContain('href="https://www.sec.gov/"');
     expect(html).toContain("An annual report");
+    // the north-east arrow is drawn for the eye; the ear hears the words
     expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain(chrome.outsideLink);
+  });
+});
+
+describe("StudentAct", () => {
+  test("says what the Student did as the product logs it, as a tag and not a bubble", () => {
+    const html = renderToStaticMarkup(
+      <StudentAct>You picked 6,000</StudentAct>,
+    );
+    expect(html).toContain("You picked 6,000");
+    expect(html).toMatch(/^<p /);
+    expect(html).not.toContain("data-who");
+  });
+});
+
+describe("WidgetLink", () => {
+  test("is a link in words that brings a Widget's tab forward, with no arrow", () => {
+    const html = renderToStaticMarkup(
+      <WidgetLink onShow={() => undefined}>
+        The Widget: Who gets paid first
+      </WidgetLink>,
+    );
+    expect(html).toContain('type="button"');
+    expect(html).toContain("The Widget: Who gets paid first");
+    expect(html).not.toContain("<svg");
+  });
+});
+
+describe("FailedWidget and FailedReply", () => {
+  test("a Widget that could not be built keeps its dashed plan, says so, and offers Try again", () => {
+    const html = renderToStaticMarkup(
+      <FailedWidget onRetry={() => undefined} />,
+    );
+    expect(html).toContain("data-plan");
+    expect(html).toContain("This Widget could not be built.");
+    expect(html).toContain("Try again");
+    expect(html).toContain('data-look="secondary"');
+    expect(html.indexOf("data-plan")).toBeLessThan(
+      html.indexOf("This Widget could not be built."),
+    );
+    expect(html.indexOf("This Widget could not be built.")).toBeLessThan(
+      html.indexOf("Try again"),
+    );
+  });
+
+  test("the plan the pane showed while building stays in place of the stand-in outline", () => {
+    const plan = '<figure data-build="plan">Who gets paid first</figure>';
+    const kept = renderToStaticMarkup(
+      <FailedWidget>
+        <figure data-build="plan">Who gets paid first</figure>
+      </FailedWidget>,
+    );
+    const outline = renderToStaticMarkup(<FailedWidget />);
+    expect(kept).toContain(plan);
+    expect(kept.indexOf("data-plan")).toBeLessThan(kept.indexOf(plan));
+    expect(kept.indexOf(plan)).toBeLessThan(
+      kept.indexOf("This Widget could not be built."),
+    );
+    // only the stand-in outline is hidden from the ear; the kept plan is not
+    expect(kept).not.toContain('aria-hidden="true"');
+    expect(outline).toContain('aria-hidden="true"');
+  });
+
+  test("a reply that did not arrive says so where it would be, and offers Ask again", () => {
+    const html = renderToStaticMarkup(
+      <FailedReply onAskAgain={() => undefined} />,
+    );
+    expect(html).toContain("The reply did not arrive.");
+    expect(html).toContain("Ask again");
+    expect(html).toContain('data-look="secondary"');
+  });
+
+  test("neither blames the Student or warns", () => {
+    for (const html of [
+      renderToStaticMarkup(<FailedWidget />),
+      renderToStaticMarkup(<FailedReply />),
+    ]) {
+      expect(html).not.toMatch(/error|warning|you /i);
+      expect(html).not.toContain('role="alert"');
+    }
   });
 });
 
@@ -178,14 +267,109 @@ describe("TestIntuition", () => {
 });
 
 describe("ThinkingMark", () => {
-  test("shows the honest words, a still mark for the ear, and Pause", () => {
-    const words = "Thinking. A reply takes half a minute or more.";
+  const words = "Thinking. A reply takes half a minute or more.";
+
+  test("one row: the time since it began, a still mark for the ear, the honest words, and Pause", () => {
     const html = renderToStaticMarkup(<ThinkingMark words={words} />);
-    expect(html).toContain(`<output`);
-    expect(html).toContain(words);
+    const at = (part: string) => html.indexOf(part);
+    expect(html).toContain('role="timer"');
+    expect(html).toContain(">0:00<");
+    expect(html).toContain("data-thinking");
     expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<output");
+    expect(html).toContain(words);
     expect(html).toContain("Pause");
     expect(html).not.toContain("aria-pressed");
+    expect(at('role="timer"')).toBeLessThan(at("data-thinking"));
+    expect(at("data-thinking")).toBeLessThan(at(words));
+    expect(at(words)).toBeLessThan(at("Pause"));
+  });
+
+  test("leaves its own time out where the caller shows a clock beside it", () => {
+    const html = renderToStaticMarkup(
+      <ThinkingMark words={words} clock={false} />,
+    );
+    expect(html).not.toContain('role="timer"');
+    expect(html).toContain(words);
+    expect(html).toContain("Pause");
+  });
+});
+
+describe("clockOf", () => {
+  test("reads whole seconds as minutes and two-figure seconds", () => {
+    expect(clockOf(0)).toBe("0:00");
+    expect(clockOf(14)).toBe("0:14");
+    expect(clockOf(14.9)).toBe("0:14");
+    expect(clockOf(65)).toBe("1:05");
+    expect(clockOf(600)).toBe("10:00");
+  });
+});
+
+describe("MessageBox", () => {
+  // Made-up words; the pages pass their own from their content files.
+  const label = "Ask the Chatbot";
+  const closed = "This box is closed here.";
+  const idOf = (html: string, attribute: string) =>
+    html.match(new RegExp(`${attribute}="([^"]+)"`))?.[1];
+
+  test("in a recording the box is closed, and the sentence under it says why, to the field and to Send", () => {
+    const html = renderToStaticMarkup(
+      <MessageBox label={label} closed={closed} />,
+    );
+    expect(html).toContain("<textarea");
+    expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
+    expect(html).toContain(`aria-label="${label}"`);
+    expect(html).toContain(`placeholder="${label}"`);
+    expect(html).toContain(closed);
+    const why = idOf(html, "<p id");
+    expect(why).toBeTruthy();
+    expect(count(html, `aria-describedby="${why}"`)).toBe(2);
+    expect(html).toContain("Send");
+    expect(html).toContain('aria-disabled="true"');
+  });
+
+  test("open, Send is unavailable while the box is empty, and nothing says the box is closed", () => {
+    const html = renderToStaticMarkup(
+      <MessageBox label={label} onSend={() => undefined} />,
+    );
+    expect(html).not.toMatch(/<textarea[^>]*\sdisabled/);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('type="submit"');
+    expect(html).not.toContain(closed);
+    expect(html).not.toContain("aria-describedby");
+  });
+
+  test("while a reply is being written, Send is busy", () => {
+    const html = renderToStaticMarkup(
+      <MessageBox label={label} busy onSend={() => undefined} />,
+    );
+    expect(html).toContain("data-thinking");
+    expect(html).toContain('aria-disabled="true"');
+  });
+});
+
+describe("keyEffect", () => {
+  const press = (
+    key: string,
+    more: Partial<Parameters<typeof keyEffect>[0]> = {},
+  ) =>
+    keyEffect({
+      key,
+      shiftKey: false,
+      isComposing: false,
+      keyCode: 0,
+      ...more,
+    });
+
+  test("Enter sends; Shift and Enter, like any other key, are typing", () => {
+    expect(press("Enter", { keyCode: 13 })).toBe("send");
+    expect(press("Enter", { keyCode: 13, shiftKey: true })).toBe("type");
+    expect(press("a", { keyCode: 65 })).toBe("type");
+  });
+
+  test("an Enter that picks a word in an input method neither sends nor makes a new line", () => {
+    expect(press("Enter", { isComposing: true, keyCode: 13 })).toBe("nothing");
+    expect(press("Enter", { keyCode: 229 })).toBe("nothing");
   });
 });
 
@@ -197,6 +381,10 @@ describe("LessonButton", () => {
       saveNote: "Save as Note",
       send: "Send",
       notes: "Notes",
+      pause: "Pause",
+      play: "Play",
+      tryAgain: "Try again",
+      askAgain: "Ask again",
     } as const;
     for (const [kind, label] of Object.entries(labels)) {
       const html = renderToStaticMarkup(
@@ -207,9 +395,78 @@ describe("LessonButton", () => {
     }
   });
 
-  test("Save as Note, pressed, reads Saved to Notes and says so in words", () => {
-    const html = renderToStaticMarkup(<LessonButton kind="saveNote" pressed />);
+  test("one look in three strengths: Go on and Send primary, the failures' buttons secondary, the rest quiet", () => {
+    const looks = {
+      goOn: "primary",
+      send: "primary",
+      tryAgain: "secondary",
+      askAgain: "secondary",
+      stuck: "quiet",
+      saveNote: "quiet",
+      notes: "quiet",
+      pause: "quiet",
+      play: "quiet",
+    } as const;
+    for (const [kind, look] of Object.entries(looks)) {
+      expect(
+        renderToStaticMarkup(
+          <LessonButton kind={kind as keyof typeof looks} />,
+        ),
+      ).toContain(`data-look="${look}"`);
+    }
+  });
+
+  test("Notes, Pause and Play are compact; the others are the regular size", () => {
+    for (const kind of ["notes", "pause", "play"] as const) {
+      expect(renderToStaticMarkup(<LessonButton kind={kind} />)).toContain(
+        'data-size="compact"',
+      );
+    }
+    for (const kind of [
+      "goOn",
+      "send",
+      "stuck",
+      "saveNote",
+      "tryAgain",
+    ] as const) {
+      expect(renderToStaticMarkup(<LessonButton kind={kind} />)).toContain(
+        'data-size="regular"',
+      );
+    }
+  });
+
+  test("an arrow follows the words only on Go on, which moves the Lesson forward", () => {
+    expect(renderToStaticMarkup(<LessonButton kind="goOn" />)).toContain(
+      "<svg",
+    );
+    expect(renderToStaticMarkup(<LessonButton kind="send" />)).not.toContain(
+      "<svg",
+    );
+  });
+
+  test("an unavailable button stays in the tab order and points to why", () => {
+    const html = renderToStaticMarkup(
+      <LessonButton kind="send" unavailable describedBy="why-not" />,
+    );
+    expect(html).toContain('aria-disabled="true"');
+    // aria-disabled, never the disabled attribute, which takes it out of the tab order
+    expect(html).not.toMatch(/\sdisabled[=\s>]/);
+    expect(html).toContain('aria-describedby="why-not"');
+  });
+
+  test("a busy button keeps its words, is unavailable, and shows the thinking mark, building, before them", () => {
+    const html = renderToStaticMarkup(<LessonButton kind="send" busy />);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain("data-thinking");
+    expect(html).toContain("data-moving");
+    expect(html.indexOf("data-thinking")).toBeLessThan(html.indexOf("Send"));
+  });
+
+  test("Save as Note, once saved, reads Saved to Notes and is unavailable", () => {
+    const html = renderToStaticMarkup(<LessonButton kind="saveNote" saved />);
     expect(html).toContain("Saved to Notes");
+    expect(html).not.toContain("Save as Note");
+    expect(html).toContain('aria-disabled="true"');
     expect(html).not.toContain("aria-pressed");
   });
 
@@ -247,6 +504,18 @@ describe("WidgetTabs", () => {
     expect(count(html, 'tabindex="-1"')).toBe(1);
     expect(html).toContain("Built for you");
     expect(count(html, "hidden")).toBe(1);
+  });
+
+  test("only a tab that arrives later is marked to flash; those there from the start are not", () => {
+    const html = renderToStaticMarkup(
+      <WidgetTabs
+        tabs={[
+          { id: "sheet", label: "The cart's balance sheet", panel: "one" },
+          { id: "wear", label: "The machine wears out", panel: "two" },
+        ]}
+      />,
+    );
+    expect(html).not.toContain("data-arrived");
   });
 });
 

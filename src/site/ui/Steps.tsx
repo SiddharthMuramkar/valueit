@@ -18,7 +18,7 @@ type Props = {
   className?: string;
 };
 
-/** Numbered steps with hairlines between; each numeral at the total size. */
+/** Numbered steps with hairlines between; each numeral small and quiet. */
 export function Steps({
   steps,
   ruleAbove = false,

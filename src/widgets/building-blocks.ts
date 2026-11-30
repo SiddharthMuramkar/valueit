@@ -12,8 +12,29 @@ import { financeRules } from "./finance-rules";
 /** The A2UI messages that build one Widget. */
 export type WidgetMessages = AgentToRendererMessage[];
 
+/**
+ * Every name the Building block set has had, oldest first. Each version has
+ * its own name, and a saved Widget carries the name it was built under. A
+ * version only adds to the one before: a block or finance rule a saved Widget
+ * may use is never changed or taken away, so a Widget saved under an older
+ * name opens with today's set. A change that would alter one is a new block.
+ *
+ * 2 tells the Chatbot how to set an amount on a Widget on screen.
+ * 3 adds PaymentSplit, StepDown and linked highlighting.
+ * 5 adds Bridge, SideBySide, Links and TwoWaySwitch.
+ * personal-widgets adds the AskChatbot control and checked piece updates.
+ */
+export const buildingBlockSetNames = [
+  "https://value-it.xyz/building-blocks/1",
+  "https://value-it.xyz/building-blocks/2",
+  "https://value-it.xyz/building-blocks/3",
+  "https://value-it.xyz/building-blocks/personal-widgets",
+  "https://value-it.xyz/building-blocks/5",
+] as const;
+
 /** The name of this version of the Building block set. */
-export const buildingBlocksId = "https://value-it.xyz/building-blocks/1";
+export const buildingBlocksId =
+  buildingBlockSetNames[buildingBlockSetNames.length - 1];
 
 const amount = CommonSchemas.DynamicNumber;
 
@@ -57,12 +78,19 @@ export const WidgetFrameApi = {
     "Links",
     "TwoWaySwitch",
     "AmountSlider",
+    "AskChatbot",
   ],
   schema: z
     .object({
       title: z
         .string()
         .describe("The Widget's title, as its Widget brief names it."),
+      pairedWithNext: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "Children to place in the left column beside the following child, in two equally wide columns. Pair short controls, or a bridge and its links, to fit the pane.",
+        ),
       children: CommonSchemas.ChildList.describe(
         "Its Building blocks, top to bottom: what the Student must see, then a slider for each amount they can change.",
       ),
@@ -75,6 +103,7 @@ export const WidgetFrameApi = {
 
 export const BlockStacksApi = {
   name: "BlockStacks",
+  rows: 4,
   allowedParents: ["Widget", "SideBySide", "TwoWaySwitch"],
   schema: z
     .object({
@@ -142,6 +171,7 @@ export const BlockStacksApi = {
 
 export const PaymentSplitApi = {
   name: "PaymentSplit",
+  rows: 4,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -193,6 +223,7 @@ export const PaymentSplitApi = {
 
 export const StepDownApi = {
   name: "StepDown",
+  rows: 6,
   allowedParents: ["Widget", "SideBySide"],
   schema: z
     .object({
@@ -251,6 +282,7 @@ export const StepDownApi = {
 
 export const BridgeApi = {
   name: "Bridge",
+  rows: 4,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -334,6 +366,7 @@ export const BridgeApi = {
 
 export const SideBySideApi = {
   name: "SideBySide",
+  rows: 0,
   allowedParents: ["Widget"],
   allowedChildren: ["BlockStacks", "StepDown"],
   schema: z
@@ -379,6 +412,7 @@ export const SideBySideApi = {
 
 export const LinksApi = {
   name: "Links",
+  rows: 3,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -419,6 +453,7 @@ export const LinksApi = {
 
 export const TwoWaySwitchApi = {
   name: "TwoWaySwitch",
+  rows: 1,
   allowedParents: ["Widget"],
   allowedChildren: ["BlockStacks"],
   schema: z
@@ -458,6 +493,7 @@ export const TwoWaySwitchApi = {
 
 export const AmountSliderApi = {
   name: "AmountSlider",
+  rows: 1,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -480,7 +516,29 @@ export const AmountSliderApi = {
     ),
 };
 
+export const AskChatbotApi = {
+  name: "AskChatbot",
+  rows: 1,
+  allowedParents: ["Widget"],
+  schema: z
+    .object({
+      label: z
+        .string()
+        .trim()
+        .min(1)
+        .max(200)
+        .describe(
+          "The question or instruction the Student can send by pressing the button.",
+        ),
+    })
+    .strict()
+    .describe(
+      "A button that starts a Lesson turn when the Student presses it.",
+    ),
+};
+
 export const buildingBlockApis = [
+  AskChatbotApi,
   WidgetFrameApi,
   BlockStacksApi,
   PaymentSplitApi,
@@ -491,6 +549,36 @@ export const buildingBlockApis = [
   TwoWaySwitchApi,
   AmountSliderApi,
 ];
+
+/**
+ * How many rows the Widget pane holds under a Widget's title, at the smallest
+ * screen ValueIt supports, about 1366 × 650. Each Building block in a Widget
+ * takes its `rows`: a slider one, the stacks four, so that they can be read.
+ */
+export const widgetPaneRows = 10;
+
+/** The rows of the Widget pane a Building block takes. The frame takes none. */
+export function rowsTakenBy(block: string) {
+  const api = buildingBlockApis.find(({ name }) => name === block);
+  return api && "rows" in api ? api.rows : 0;
+}
+
+/** The frame's visual rows, in reading order. Paired children share one row. */
+export function childRows<T extends string | { id: string }>(
+  children: T[],
+  pairedWithNext: string[] = [],
+) {
+  const rows: T[][] = [];
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    const id = typeof child === "string" ? child : child.id;
+    const row = [child];
+    if (pairedWithNext.includes(id) && i + 1 < children.length)
+      row.push(children[++i]);
+    rows.push(row);
+  }
+  return rows;
+}
 
 /** Each finance rule, as a function a Widget calls by name. */
 export const financeRuleApis = financeRules.map(
@@ -551,4 +639,7 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Write a fixed figure as a plain number.
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call, at most five calls deep. Where that would go deeper, put the amounts of a sum straight into one add or subtract, which take any number of amounts, rather than calling add or subtract inside it. A percent is given in points: 10 means 10%.
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
-- Linked highlighting: in your words, point at an amount on screen by writing [your words](amount:Label), with the label the Widget shows for it: [what is left for Maya](amount:Left for Maya). The words take the amount's colour, and touching them lights it in the Widget.`;
+- Linked highlighting: in your words, point at an amount on screen by writing [your words](amount:Label), with the label the Widget shows for it: [what is left for Maya](amount:Left for Maya). The words take the amount's colour, and touching them lights it in the Widget.
+- Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, AskChatbot one, and an AmountSlider ${AmountSliderApi.rows}. Bridge takes four and Links three. SideBySide takes the larger of its cases, and TwoWaySwitch takes one plus its larger side. A pair of children in a frame takes the larger child’s rows.
+
+To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Never set a fixed or worked-out figure. Change a Widget the cheapest way that works. If setting an amount cannot do it, send updateComponents for its existing surfaceId: replace a piece by id, or add a new piece and include its id in its parent's children. Preserve the other pieces and amounts. Include an AskChatbot button only when the Student should be able to ask about this view. When the Student asks for a separate example, or the existing Widget cannot show it, create a whole new surface with its own unique id. ValueIt puts it in a tab tagged "Built for you".`;

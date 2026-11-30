@@ -368,7 +368,11 @@ test("a link lights whenever its number changes: with wear made changeable, the 
         idea: 1,
         did: { kind: "opened" },
         reply: "Here is wear that moves.",
-        widget: wearThatMoves(),
+        widget: {
+          surfaceId: "made-up",
+          messages: wearThatMoves(),
+          amounts: { wearOnEach: 1000 },
+        },
       },
     }),
   );
@@ -496,7 +500,19 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
   await expect(owns).toContainText("Total 17,500");
   await expect(owes).toContainText("Total 17,500");
 
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/amounts") &&
+      response.request().postDataJSON()?.amounts?.W5?.estimate === 1000 &&
+      response.request().postDataJSON()?.amounts?.W5?.recordedAt ===
+        "Today's estimate",
+  );
   await sliderOn(page, "Estimate").fill("1000");
+  expect((await saved).status()).toBe(204);
+  await page.reload();
+  await expect(
+    recordedAt.getByRole("radio", { name: "Today's estimate" }),
+  ).toBeChecked();
   await expect(blockIn(owns, "Coffee machine")).toHaveText(
     "Coffee machine 1,000",
   );

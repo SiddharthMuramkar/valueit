@@ -3,13 +3,15 @@
   row-gap: var(--s5);
 }
 
+/* A Topic's name is what the Course scale links to (#statistics-for-finance
+   and on): a jump lands it --s5 under the header, as Accounting 101's. */
+.heading {
+  scroll-margin-block-start: var(--s5);
+}
+
+/* What a Topic is about, said under its name as Accounting 101's sentences are. */
 .about {
-  margin: var(--s2) 0 0;
-  max-inline-size: var(--measure);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
-  color: var(--color-ink-quiet);
+  margin-block-start: var(--s4);
 }
 
 /* Dashed means not real yet: a Topic's Lessons are a plan, not a list. */
@@ -29,11 +31,18 @@
   color: var(--color-ink-quiet);
 }
 
+/* The count, then its dashed "provisional" tag, on one baseline. */
 .count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* The sum of the five Topics, on the split line under the last plan. */
+/* The sum of the five Topics, on the split line under the last plan: the
+   total of a ledger, a 1px rule in the edge colour, then the line said in
+   the serif at the title size. */
 .totalRow {
   margin-block-start: var(--s5);
 }
@@ -42,11 +51,11 @@
   margin: 0;
   padding-block-start: var(--s4);
   border-block-start: 1px solid var(--color-edge);
-  font-size: var(--text-total);
-  line-height: var(--text-total--line-height);
-  letter-spacing: var(--text-total--letter-spacing);
-  font-weight: var(--font-weight-focus);
-  font-variant-numeric: tabular-nums lining-nums;
+  font-family: var(--font-serif);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--font-weight-heading);
   color: var(--color-ink);
 }
 

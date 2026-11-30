@@ -1,13 +1,19 @@
+/* The words of the opening. The Course scale under them runs gutter to
+   gutter, clear of them: the space is kept here, not on the Widget, whose own
+   margin rule would win or lose by the order the stylesheets load in. */
 .head {
   display: grid;
   justify-items: start;
   row-gap: var(--s5);
+  margin-block-end: var(--s8);
 }
 
+/* The dated status line: a sentence set small, at the ui size, and never
+   under 16px on a phone (--text-note). */
 .status {
   margin: 0;
   max-inline-size: 40em;
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
@@ -17,20 +23,6 @@
   text-wrap: pretty;
 }
 
-/* On a phone the status line is reading text, not a caption: body size. */
-@container page (width < 40rem) {
-  .status {
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    letter-spacing: var(--text-body--letter-spacing);
-  }
-}
-
 .date {
   color: var(--color-ink);
-}
-
-/* The lit object runs gutter to gutter, clear of the words above it. */
-.scale {
-  margin-block-start: var(--s8);
 }

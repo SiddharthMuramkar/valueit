@@ -30,7 +30,6 @@ export function CourseOpening() {
         headingLevel={2}
         showTitle={false}
         arrival="in-view"
-        className={styles.scale}
       />
     </Section>
   );

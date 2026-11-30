@@ -7,7 +7,10 @@ import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
 import styles from "./CourseFollows.module.css";
 
-/** What the Course follows and the way on to a sample Lesson. */
+/**
+ * The foot: two paragraphs, what the Course follows and what a Lesson needs,
+ * then the way on to a sample Lesson, the page's one primary button.
+ */
 export function CourseFollows() {
   return (
     <Section divided>
@@ -17,10 +20,10 @@ export function CourseFollows() {
             {/* No independence line here: the footer below carries it whole
                 on every page, and the order sentence beside this says what
                 the Course follows. */}
-            <ButtonLink href={route("sampleLesson").path} variant="outline">
+            <p className={styles.device}>{shared.needsLaptop}</p>
+            <ButtonLink href={route("sampleLesson").path}>
               {coursePage.sampleLink}
             </ButtonLink>
-            <p className={styles.device}>{shared.needsLaptop}</p>
           </div>
         }
       >

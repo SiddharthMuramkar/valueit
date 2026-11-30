@@ -3,29 +3,29 @@
   row-gap: var(--s4);
 }
 
-/* In two columns the Topic's name stays in view while its Lessons scroll. */
-@container page (width >= 64rem) {
-  .split > :first-child {
-    position: sticky;
-    inset-block-start: calc(var(--header-height) + var(--s5));
-    align-self: start;
-  }
+/* The Topic's name is what the Course scale links to (#accounting-101): a
+   jump lands it --s5 under the header, where it then stays in view. */
+.heading {
+  scroll-margin-block-start: var(--s5);
 }
 
-/* The state is a ui-size word on the title's baseline, never a badge. */
+/* A Lesson's state: its tags side by side at the row's end, on the title's
+   first baseline. */
 .state {
-  display: inline-block;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  white-space: nowrap;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: baseline;
+  gap: var(--s2);
 }
 
+/* Lesson 1 opens to its 25-minute bar under its title: from the title's
+   edge (past the number's 3ch and the 1ch after it) to the row's end. */
 .minutes {
   display: grid;
   row-gap: var(--s2);
   margin-block: var(--s4) var(--s2);
+  margin-inline-start: 4ch;
 }
 
 .caption {
@@ -38,32 +38,12 @@
   color: var(--color-ink-quiet);
 }
 
-/* Lesson 1's row: its title and state on one line, and its minutes bar on
-   a line of its own under the title, as wide as the title and state
-   together. The label's boxes step aside (display: contents) so their parts
-   sit on the row's grid: number, title, state; then the bar. */
-.lessons > li:first-child {
-  grid-template-columns: 3ch minmax(0, 1fr) auto;
-  column-gap: 1ch;
-}
-
-.lessons > li:first-child > span:last-of-type {
-  grid-column: 3;
-  grid-row: 1;
-  padding-inline-start: calc(var(--s5) - 1ch);
-}
-
-.lessons > li:first-child > div {
-  grid-column: 2 / -1;
-  grid-row: 2;
-}
-
-/* On a phone the title takes the full width and its state goes under it,
-   on the title's left edge, so nothing is squeezed into a narrow column. */
+/* On a phone the title takes the row's width and its tags go under it, on
+   the title's edge, so nothing is squeezed into a narrow column. */
 @container page (width < 40rem) {
   .lessons > li {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
+    row-gap: var(--s2);
   }
 
   .lessons > li > span:last-of-type {
@@ -71,28 +51,7 @@
     text-align: start;
   }
 
-  .lessons > li:first-child {
-    grid-template-columns: 3ch minmax(0, 1fr);
+  .state {
+    justify-content: start;
   }
-
-  .lessons > li:first-child > span:last-of-type {
-    grid-column: 2;
-    grid-row: 2;
-    padding-inline-start: 0;
-  }
-
-  .lessons > li:first-child > div {
-    grid-column: 2;
-    grid-row: 3;
-  }
-}
-
-.lessons > li:first-child > span:first-child,
-.lessons > li:first-child > span:first-child > span:last-of-type {
-  display: contents;
-}
-
-.lessons > li:first-child > span:first-child > span:first-child {
-  grid-column: 1;
-  grid-row: 1;
 }

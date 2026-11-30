@@ -1,8 +1,10 @@
 import { topics } from "@/site/content/course";
 import { coursePage } from "@/site/content/course-page";
 import { Heading } from "@/site/ui/Heading";
+import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
+import { Tag } from "@/site/ui/Tag";
 import styles from "./ProvisionalTopics.module.css";
 
 const about: Readonly<Record<string, string>> = coursePage.topicAbout;
@@ -13,39 +15,38 @@ export function ProvisionalTopics() {
   return (
     <Section>
       <div className={styles.topics}>
-        {provisional.map((topic) => {
-          const headingId = `topic-${topic.key}`;
-          return (
-            <section
-              key={topic.key}
-              aria-labelledby={headingId}
-              className={styles.topic}
+        {provisional.map((topic) => (
+          <section key={topic.key} aria-labelledby={topic.key}>
+            <Split
+              second={
+                <p className={styles.plan}>
+                  <span>{coursePage.provisional.note}</span>
+                  <span className={styles.count}>
+                    {coursePage.provisional.count.replace(
+                      "{n}",
+                      String(topic.lessonCount),
+                    )}
+                    <Tag dashed>{coursePage.provisional.tag}</Tag>
+                  </span>
+                </p>
+              }
             >
-              <Split
-                second={
-                  <p className={styles.plan}>
-                    <span className={styles.note}>
-                      {coursePage.provisional.note}
-                    </span>
-                    <span className={styles.count}>
-                      {coursePage.provisional.count.replace(
-                        "{n}",
-                        String(topic.lessonCount),
-                      )}
-                    </span>
-                  </p>
-                }
+              <Heading
+                level={2}
+                size="title"
+                id={topic.key}
+                className={styles.heading}
               >
-                <Heading level={2} size="title" id={headingId}>
-                  {topic.name}
-                </Heading>
-                {about[topic.key] ? (
-                  <p className={styles.about}>{about[topic.key]}</p>
-                ) : null}
-              </Split>
-            </section>
-          );
-        })}
+                {topic.name}
+              </Heading>
+              {about[topic.key] ? (
+                <Prose quiet className={styles.about}>
+                  <p>{about[topic.key]}</p>
+                </Prose>
+              ) : null}
+            </Split>
+          </section>
+        ))}
       </div>
       <div className={styles.totalRow}>
         <p className={styles.total}>{coursePage.total}</p>

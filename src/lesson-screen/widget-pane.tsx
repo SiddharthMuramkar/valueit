@@ -16,6 +16,7 @@ import type {
   StudentDid,
   TurnAsked,
 } from "@/lesson-attempts/exchange";
+import { attemptHeader } from "@/lesson-attempts/exchange";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
@@ -77,12 +78,14 @@ export const usePaneTurns = () => useContext(PaneTurnsContext);
 export function WidgetStage({
   saved,
   amountsAddress,
+  attemptNumber,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
   saved?: SavedWidget;
   /** Where the amounts the Student leaves are saved. */
   amountsAddress: string;
+  attemptNumber: number;
   children: ReactNode;
 }) {
   const [building, setBuilding] = useState(false);
@@ -169,7 +172,10 @@ export function WidgetStage({
         try {
           await fetch(amountsAddress, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              [attemptHeader]: String(attemptNumber),
+            },
             body,
             keepalive: true,
           });
@@ -192,7 +198,7 @@ export function WidgetStage({
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [shown, amountsAddress]);
+  }, [shown, amountsAddress, attemptNumber]);
 
   return (
     <TurnsContext value={turns}>

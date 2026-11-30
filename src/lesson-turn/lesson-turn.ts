@@ -48,8 +48,11 @@ export async function takeTurn(
   lesson: number,
   asked: TurnAsked,
   amounts: AmountsOnScreen = {},
+  expectedNumber?: string | null,
 ): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
+  if (expectedNumber && String(attempt.number) !== expectedNumber)
+    return undefined;
   // Code marks a pick right or wrong. The Chatbot is told, and explains it.
   const did = asRecorded(attempt, asked);
   if (!did || (did.kind === "opened") === hasOpenedIdea(attempt)) {

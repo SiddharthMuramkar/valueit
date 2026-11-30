@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  attemptHeader,
   type Exchange,
   hasOpened,
   longestMessage,
@@ -28,6 +29,8 @@ import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
+  archived: boolean;
+  attemptNumber: number;
   /** Where a Lesson turn is sent. */
   turnAddress: string;
   /** The conversation as saved. */
@@ -47,6 +50,8 @@ type Props = {
  * stuck beside it, and Go on once the Student may move on.
  */
 export function ChatbotPane({
+  archived,
+  attemptNumber,
   turnAddress,
   saved,
   toOpen,
@@ -73,7 +78,7 @@ export function ChatbotPane({
       setAnswering(did);
       const amounts = turns.amounts();
       await turns.started(did);
-      const outcome = await sendTurn(turnAddress, did, amounts);
+      const outcome = await sendTurn(turnAddress, did, amounts, attemptNumber);
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
@@ -85,7 +90,7 @@ export function ChatbotPane({
       setAnswering(undefined);
       turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
-    [turnAddress, turns],
+    [turnAddress, turns, attemptNumber],
   );
 
   // A pick in the Widget pane is a turn like any other.
@@ -182,7 +187,7 @@ export function ChatbotPane({
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
-            <GoOn address={goOnAddress} />
+            <GoOn address={goOnAddress} attemptNumber={attemptNumber} />
           )}
           {answering && <Thinking />}
           {failed && (
@@ -195,35 +200,37 @@ export function ChatbotPane({
           )}
         </div>
       </div>
-      <form
-        onSubmit={send}
-        className="flex flex-col gap-2 border-t border-border px-8 py-4"
-      >
-        <label htmlFor={messageBox} className="text-sm text-muted-foreground">
-          Ask the Chatbot
-        </label>
-        <div className="flex items-end gap-3">
-          <textarea
-            id={messageBox}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={sendOnEnter}
-            rows={1}
-            maxLength={longestMessage}
-            className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          />
-          <Button disabled={!!answering || !draft.trim()}>Send</Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="shrink-0"
-            disabled={!!answering || !opened}
-            onClick={() => void take({ kind: "stuck" })}
-          >
-            I&rsquo;m stuck
-          </Button>
-        </div>
-      </form>
+      {!archived && (
+        <form
+          onSubmit={send}
+          className="flex flex-col gap-2 border-t border-border px-8 py-4"
+        >
+          <label htmlFor={messageBox} className="text-sm text-muted-foreground">
+            Ask the Chatbot
+          </label>
+          <div className="flex items-end gap-3">
+            <textarea
+              id={messageBox}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={sendOnEnter}
+              rows={1}
+              maxLength={longestMessage}
+              className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <Button disabled={!!answering || !draft.trim()}>Send</Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0"
+              disabled={!!answering || !opened}
+              onClick={() => void take({ kind: "stuck" })}
+            >
+              I&rsquo;m stuck
+            </Button>
+          </div>
+        </form>
+      )}
     </>
   );
 }
@@ -244,7 +251,13 @@ function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
  * Go on: moves the Student to the next idea, which the Chatbot then opens, or
  * to "What to keep". The page then shows where things stand.
  */
-function GoOn({ address }: { address: string }) {
+function GoOn({
+  address,
+  attemptNumber,
+}: {
+  address: string;
+  attemptNumber: number;
+}) {
   const router = useRouter();
   const [going, startGoing] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -253,6 +266,7 @@ function GoOn({ address }: { address: string }) {
     setFailed(false);
     startGoing(async () => {
       const response = await fetch(address, {
+        headers: { [attemptHeader]: String(attemptNumber) },
         method: "POST",
         redirect: "manual",
       }).catch(() => undefined);
@@ -327,11 +341,15 @@ async function sendTurn(
   turnAddress: string,
   did: TurnAsked,
   amounts: AmountsOnScreen,
+  attemptNumber: number,
 ): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
   try {
     const response = await fetch(turnAddress, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        [attemptHeader]: String(attemptNumber),
+      },
       // The Chatbot sees what the Student has set on the Widget.
       body: JSON.stringify({ did, amounts }),
       redirect: "manual",

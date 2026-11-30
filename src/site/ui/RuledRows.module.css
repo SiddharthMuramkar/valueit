@@ -65,9 +65,11 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* The figure: ink at 640, tabular, on the right edge. */
 .value {
   margin: 0;
   text-align: end;
+  font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -77,6 +79,8 @@
   min-inline-size: 0;
 }
 
+/* A quiet value is a state, not a figure: it keeps the row's weight. */
 .quietValues .value {
   color: var(--color-ink-quiet);
+  font-weight: inherit;
 }

@@ -1,34 +1,60 @@
 "use client";
 
-import { useState } from "react";
-import { Icon } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import { clockOf } from "./clock";
+import { LessonButton } from "./LessonButton";
+import { ThinkingBars } from "./ThinkingBars";
 import styles from "./ThinkingMark.module.css";
-import { lessonWords } from "./words";
 
 /**
- * The calm mark shown while the Chatbot thinks, the one thing allowed to
- * loop, with honest words beside it. It can be paused, and it stands still by
- * itself when the reader asks for reduced motion. The words sit in a polite
- * status that never changes, so a screen reader hears them once at most.
+ * The thinking row, shown while the Chatbot writes a reply, which can take
+ * half a minute: the time since it began, the mark, honest words, and Pause.
+ * The time counts even with reduced motion, when the mark stands still.
+ * Pause holds both the mark and the time on screen; Play shows the time as it
+ * really is. The words sit in a polite status that never changes, so a screen
+ * reader hears them once at most; the time is a timer it can read and is
+ * never announced.
  */
-export function ThinkingMark({ words }: { words: string }) {
+export function ThinkingMark({
+  words,
+  clock = true,
+}: {
+  words: string;
+  /** False where the caller shows its own clock beside the mark. */
+  clock?: boolean;
+}) {
   const [paused, setPaused] = useState(false);
+  const seconds = useSecondsShown(paused || !clock);
   return (
-    <div className={styles.thinking} data-paused={paused || undefined}>
-      <span className={styles.mark} aria-hidden="true">
-        <span className={styles.block} />
-        <span className={styles.block} />
-        <span className={styles.block} />
-      </span>
+    <div className={styles.thinking}>
+      {clock ? (
+        <span className={styles.time} role="timer">
+          {clockOf(seconds)}
+        </span>
+      ) : null}
+      <ThinkingBars moving={!paused} />
       <output className={styles.words}>{words}</output>
-      <button
-        type="button"
-        className={styles.toggle}
+      <LessonButton
+        kind={paused ? "play" : "pause"}
         onClick={() => setPaused((was) => !was)}
-      >
-        <Icon name={paused ? "play" : "pause"} className={styles.icon} />
-        <span>{paused ? lessonWords.play : lessonWords.pause}</span>
-      </button>
+      />
     </div>
   );
+}
+
+/** Whole seconds since the row first showed, held still while `held`. */
+function useSecondsShown(held: boolean): number {
+  const shown = useRef<number | null>(null);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    shown.current ??= performance.now();
+    if (held) return;
+    const since = shown.current;
+    const tick = () =>
+      setSeconds(Math.floor((performance.now() - since) / 1000));
+    tick();
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [held]);
+  return seconds;
 }

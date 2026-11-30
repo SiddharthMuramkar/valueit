@@ -40,8 +40,10 @@ export const buildingBlocksId =
 
 const amount = CommonSchemas.DynamicNumber;
 
-const tones = ["royal", "green", "plum", "rust", "grey"] as const;
+export const tones = ["royal", "green", "plum", "rust", "grey"] as const;
 export type Tone = (typeof tones)[number];
+export const isTone = (value: unknown): value is Tone =>
+  tones.some((tone) => tone === value);
 
 const tone = z
   .enum(tones)

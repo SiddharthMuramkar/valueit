@@ -111,18 +111,21 @@ export function LessonScreen({
                   ? "Lesson finished"
                   : `Idea ${idea.number} of ${plan.ideas.length}`}
               </p>
-              <h2 className="text-3xl font-bold tracking-tight text-balance">
+              {/* What is said, the heading included, is set in the serif. */}
+              <h2 className="font-serif text-3xl font-heading tracking-tight text-balance">
                 {finished ? "What to keep" : idea.title}
               </h2>
             </div>
             {finished && attempt.corrections.length > 0 && (
               <section
                 aria-label="Lesson Plan corrections"
-                className="px-8 py-3"
+                className="px-8 py-3 font-serif"
               >
-                <h3 className="font-semibold">Correction to this Lesson</h3>
+                <h3 className="font-heading">Correction to this Lesson</h3>
                 {attempt.corrections.map(({ number, sentence }) => (
-                  <p key={number}>{sentence}</p>
+                  <p key={number} className="font-prose">
+                    {sentence}
+                  </p>
                 ))}
               </section>
             )}

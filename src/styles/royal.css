@@ -281,14 +281,39 @@
     0 24px 48px -16px light-dark(rgb(21 31 50 / 0.22), rgb(0 0 0 / 0.65));
   --shadow-thumb: 0 1px 3px rgb(0 0 0 / 0.25);
 
-  /* The live Lesson's royal blue, for the pin in src/styles/theme.css that
-     keeps the live Lesson on Slate as it looked before Ledger. Its own ticket
-     (#103) gives it Ledger's colours and removes these with the pin. */
-  --color-lesson-accent: #3d63db;
-  --color-lesson-accent-hi: #4d73ea;
-  --color-lesson-accent-lo: #3152c0;
-  --color-lesson-accent-text: #9bb6ff;
-  --color-lesson-on-accent: #f6f8fd;
+  /* The live Lesson's Building blocks name each amount's colour by a tone,
+     and its Chatbot can put any two tones side by side. Each tone is drawn
+     as a Ledger series: its face, its 1px edge, the words on its face and
+     its tint for words or an underline on a page. Royal is equity, plum the
+     machine, rust what is owed and grey the cart. Green takes profit's light
+     face, as the live Lesson's green was its light tone: drawn as cash it
+     would come within 7.4 of the machine on Paper and 7.7 of what is owed on
+     Slate under simulated colour blindness (OKLab ×100), short of Appendix
+     B's 8. As drawn, every two tones are at least 15.4 apart as they are and
+     8.9 under simulation, in both themes (tests/unit/site/colour-pairs.test.ts). */
+  --tone-royal: var(--color-equity);
+  --tone-royal-edge: var(--color-equity-edge);
+  --tone-royal-ink: var(--color-on-data);
+  --tone-royal-words: var(--color-equity-text);
+  --tone-green: var(--color-profit);
+  --tone-green-edge: var(--color-profit-edge);
+  --tone-green-ink: var(--color-on-profit);
+  --tone-green-words: var(--color-profit-text);
+  --tone-plum: var(--color-machine);
+  --tone-plum-edge: var(--color-machine-edge);
+  --tone-plum-ink: var(--color-on-data);
+  --tone-plum-words: var(--color-machine-text);
+  --tone-rust: var(--color-owes);
+  --tone-rust-edge: var(--color-owes-edge);
+  --tone-rust-ink: var(--color-on-data);
+  --tone-rust-words: var(--color-owes-text);
+  --tone-grey: var(--color-cart);
+  --tone-grey-edge: var(--color-cart-edge);
+  --tone-grey-ink: var(--color-on-data);
+  --tone-grey-words: var(--color-cart-text);
+  /* A loss in the live Lesson is a hole in quiet ink, as the kit draws one:
+     never the colour of an amount, and never red. */
+  --loss: var(--color-ink-quiet);
 
   /* Motion: times */
   --t-press: 90ms;

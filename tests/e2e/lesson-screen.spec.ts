@@ -143,7 +143,7 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
         await wrong.click();
         await expect(page.getByRole("log")).toContainText("which is wrong");
         await openChoices();
-        await expect(wrong).toHaveText(/✗ Wrong/);
+        await expect(wrong).toHaveText(/Wrong$/);
         await expect(
           pane.getByRole("heading", { name: idea.explanation }),
         ).toBeVisible();
@@ -156,7 +156,7 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
         .getByRole("button")
         .nth(idea.right);
       await answer.click();
-      await expect(answer).toHaveText(/✓ Right/);
+      await expect(answer).toHaveText(/Right$/);
       if (await back.isVisible()) await back.click();
     }
     await fits(page);

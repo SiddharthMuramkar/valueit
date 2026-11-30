@@ -28,6 +28,7 @@ import { writeFigure } from "@/lesson-plans/figures";
 import { SaveNote } from "@/notes/save-note";
 import type { AmountsOnScreen } from "@/widgets/amounts";
 import { LinkedWords } from "@/widgets/linked-highlighting";
+import { ThinkingMark } from "./thinking-mark";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -164,19 +165,20 @@ export function ChatbotPane({
                   {did.kind !== "opened" && (
                     <StudentWords words={whatTheStudentDid(did)} />
                   )}
+                  {/* The Chatbot's words are said, so they are set in the serif. */}
                   {ended === "declined" ? (
-                    <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
+                    <li className="border-l-2 border-muted-foreground pl-4 font-serif text-prose font-prose whitespace-pre-wrap text-muted-foreground">
                       <span className="sr-only">Chatbot: </span>
                       {did.correctionBeforeRefusal && (
                         <p>{did.correctionBeforeRefusal}</p>
                       )}
-                      <strong className="font-semibold text-foreground">
+                      <strong className="font-prose-strong text-foreground">
                         Declined.
                       </strong>{" "}
                       {reply}
                     </li>
                   ) : (
-                    <li className="whitespace-pre-wrap">
+                    <li className="font-serif text-prose font-prose whitespace-pre-wrap">
                       <span className="sr-only">Chatbot: </span>
                       <WithSources reply={reply} citations={citations} />
                       <SaveNote
@@ -208,7 +210,7 @@ export function ChatbotPane({
               aria-label="What to keep"
               className="rounded-xl border border-border bg-card px-6 py-5"
             >
-              <ol className="flex list-decimal flex-col gap-2 pl-6">
+              <ol className="flex list-decimal flex-col gap-2 pl-6 font-serif font-prose">
                 {whatToKeep.map((kept) => (
                   <li key={kept}>{kept}</li>
                 ))}
@@ -249,7 +251,7 @@ export function ChatbotPane({
               onKeyDown={sendOnEnter}
               rows={1}
               maxLength={longestMessage}
-              className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-edge bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             />
             <Button disabled={!!answering || !draft.trim()}>Send</Button>
             <Button
@@ -330,12 +332,20 @@ function Thinking() {
   }, []);
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+  // One row: the mark, the sentence in quiet ink, and the time it has taken,
+  // in ink and in figures that hold still as they count.
   return (
-    <p className="text-muted-foreground">
-      The Chatbot is thinking…{" "}
-      <time dateTime={`PT${seconds}S`} className="tabular-nums">
-        {clock}
-      </time>
+    <p className="flex items-center gap-3 text-ui text-muted-foreground">
+      <ThinkingMark />
+      <span>
+        The Chatbot is thinking…{" "}
+        <time
+          dateTime={`PT${seconds}S`}
+          className="font-strong text-foreground tabular-nums"
+        >
+          {clock}
+        </time>
+      </span>
     </p>
   );
 }
@@ -407,11 +417,12 @@ export function WithSources({
         return (
           <Fragment key={`${start}-${end}-${address}`}>
             <LinkedWords words={before} />
+            {/* A source is a control among the Chatbot's words, so it stays in Inter. */}
             <a
               href={address}
               target="_blank"
               rel="noreferrer"
-              className="mx-0.5 inline-block rounded-full border border-border px-2 align-baseline text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mx-0.5 inline-block rounded-full border border-border px-2 align-baseline font-sans text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {title || new URL(address).hostname}
             </a>
@@ -423,9 +434,10 @@ export function WithSources({
   );
 }
 
+/** The Student's own words, in Inter, on the sunken surface Ledger gives them. */
 function StudentWords({ words }: { words: string }) {
   return (
-    <li className="self-end rounded-xl bg-card px-4 py-2 whitespace-pre-wrap">
+    <li className="self-end rounded-xl bg-sunken px-4 py-2 whitespace-pre-wrap">
       <span className="sr-only">You: </span>
       {words}
     </li>

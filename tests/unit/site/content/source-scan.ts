@@ -26,26 +26,21 @@ export const allowedInlineText: readonly {
   why: string;
 }[] = [];
 
-/**
- * Files at the top of src/app that the scan leaves out for now. globals.css
- * still writes the live Lesson's own tones; the live Lesson's ticket (#103)
- * moves them into royal.css and brings the file into the scan.
- */
-const notYetScanned: ReadonlySet<string> = new Set(["src/app/globals.css"]);
+/** Adds every .ts, .tsx and .css file under a folder, at any depth, to `files`. */
+function walk(folder: string, files: string[]) {
+  if (!existsSync(folder)) return;
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) walk(path, files);
+    else if (/\.(?:tsx?|css)$/.test(entry.name)) files.push(path);
+  }
+}
 
 /** Every source file of the public site. */
 export function siteSourceFiles(): string[] {
   const files: string[] = [];
-  const walk = (folder: string) => {
-    if (!existsSync(folder)) return;
-    for (const entry of readdirSync(folder, { withFileTypes: true })) {
-      const path = join(folder, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.(?:tsx?|css)$/.test(entry.name)) files.push(path);
-    }
-  };
-  walk(join(repoRoot, "src/site"));
-  walk(join(repoRoot, "src/app/(site)"));
+  walk(join(repoRoot, "src/site"), files);
+  walk(join(repoRoot, "src/app/(site)"), files);
   for (const entry of readdirSync(join(repoRoot, "src/app"), {
     withFileTypes: true,
   })) {
@@ -53,10 +48,19 @@ export function siteSourceFiles(): string[] {
       files.push(join(repoRoot, "src/app", entry.name));
     }
   }
-  return files
-    .map((path) => relative(repoRoot, path))
-    .filter((file) => !notYetScanned.has(file))
-    .sort();
+  return files.map((path) => relative(repoRoot, path)).sort();
+}
+
+/**
+ * Every source file of the live Lesson: its screen and the Building blocks it
+ * draws. Their words are the live Lesson's own, so only the colour rules read
+ * them.
+ */
+export function lessonSourceFiles(): string[] {
+  const files: string[] = [];
+  walk(join(repoRoot, "src/lesson-screen"), files);
+  walk(join(repoRoot, "src/widgets"), files);
+  return files.map((path) => relative(repoRoot, path)).sort();
 }
 
 export function readSource(file: string): string {
@@ -67,21 +71,24 @@ function lineAt(text: string, offset: number): number {
   return text.slice(0, offset).split("\n").length;
 }
 
+// A colour may follow "_", which a Tailwind arbitrary value writes for a
+// space, as in shadow-[inset_0_2px_0_rgb(255_255_255/0.25)].
 const hexColour =
-  /(?<![\w&#])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/giu;
+  /(?<![\p{L}\p{N}&#])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/giu;
 const colourFunction =
-  /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|light-dark)\(/giu;
+  /(?<![\p{L}\p{N}-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|light-dark)\(/giu;
 
 /**
  * Hex colours and colour functions. A run of digits alone, such as an issue
- * number written "(#100)", counts only in CSS or straight after a quote.
+ * number written "(#100)", counts only in CSS, straight after a quote, or
+ * inside a Tailwind arbitrary value.
  */
 export function rawColours(file: string, text: string): SourceProblem[] {
   const problems: SourceProblem[] = [];
   for (const match of text.matchAll(hexColour)) {
     const digitsOnly = /^#\d+$/.test(match[0]);
     const before = text.slice(0, match.index).trimEnd().at(-1) ?? "";
-    if (digitsOnly && !file.endsWith(".css") && !/["'`]/.test(before)) {
+    if (digitsOnly && !file.endsWith(".css") && !/["'`[_]/.test(before)) {
       continue;
     }
     problems.push({ file, line: lineAt(text, match.index), found: match[0] });

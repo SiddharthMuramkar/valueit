@@ -68,7 +68,7 @@ export function TestIntuition({
         {expanded ? "Close answers" : "Test intuition"}
       </button>
       <div id={choices} className="lesson-choices">
-        <p className="font-semibold leading-tight">{question}</p>
+        <p className="font-serif font-question leading-tight">{question}</p>
         {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
         <ul role="list" className="grid grid-cols-2 gap-2">
           {answers.map(({ letter, text }) => {
@@ -89,21 +89,24 @@ export function TestIntuition({
                   disabled={!!answering || right || !!pick}
                   aria-busy={asked || undefined}
                   className={cn(
-                    "flex w-full cursor-pointer items-start gap-3 rounded-lg border-2 border-border px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-default",
-                    pick?.right && "border-(--tone-green)",
-                    pick && !pick.right && "border-(--tone-rust)",
+                    "flex w-full cursor-pointer items-start gap-3 rounded-3 border border-edge px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary enabled:hover:ring-3 enabled:hover:ring-wash disabled:cursor-default",
+                    // Right: a green edge on its wash. Wrong: a broken edge,
+                    // never red. The rest, once it is over: a hairline and
+                    // quiet ink.
+                    pick?.right && "border-correct-edge bg-correct-wash",
+                    pick && !pick.right && "border-dashed",
                     asked && "border-primary",
                     !pick && !asked && answering && "opacity-60",
-                    !pick && right && "opacity-60",
+                    !pick && right && "border-border text-muted-foreground",
                   )}
                 >
-                  <span className="font-medium">{letter}</span>
+                  <Letter letter={letter} pick={pick} />
                   <span className="flex-1">
                     {text}
                     {pick && (
                       <>
                         {" "}
-                        <Mark right={pick.right} />
+                        <Verdict right={pick.right} />
                       </>
                     )}
                   </span>
@@ -117,15 +120,66 @@ export function TestIntuition({
   );
 }
 
-/** A pick's mark: a tick and a word, or a cross and a word. Never colour alone. */
+/**
+ * An answer's letter, in its box. A pick puts its tick or its cross in the box
+ * in place of the letter, which a screen reader still hears.
+ */
+function Letter({ letter, pick }: { letter: string; pick?: Picked }) {
+  const look = !pick
+    ? "bg-wash-strong text-muted-foreground"
+    : pick.right
+      ? "bg-correct-edge text-on-correct"
+      : "border border-dashed border-edge text-foreground";
+  return (
+    <span
+      className={`grid size-[1.125rem] shrink-0 place-items-center rounded-1 text-micro font-strong ${look}`}
+    >
+      {pick ? (
+        <>
+          <Mark right={pick.right} />
+          <span className="sr-only">{letter}</span>
+        </>
+      ) : (
+        letter
+      )}
+    </span>
+  );
+}
+
+/** A pick's mark, a line icon: a tick, or a cross. It fades in with its word. */
 function Mark({ right }: { right: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className="verdict-arrives size-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d={
+          right
+            ? "M4.5 12.5 9.5 17.5 19.5 6.5"
+            : "M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"
+        }
+      />
+    </svg>
+  );
+}
+
+/** A pick's word, beside its mark: never colour alone. */
+function Verdict({ right }: { right: boolean }) {
   return right ? (
-    <span className="shrink-0 font-semibold whitespace-nowrap text-[#6fe3b0]">
-      <span aria-hidden="true">✓</span> Right
+    <span className="verdict-arrives text-micro font-strong whitespace-nowrap text-correct">
+      Right
     </span>
   ) : (
-    <span className="shrink-0 font-semibold whitespace-nowrap text-[#ff9f85]">
-      <span aria-hidden="true">✗</span> Wrong
+    <span className="verdict-arrives text-micro font-strong whitespace-nowrap text-foreground">
+      Wrong
     </span>
   );
 }

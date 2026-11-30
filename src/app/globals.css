@@ -57,13 +57,16 @@
   gap: 0.25rem;
   padding-inline-start: calc(var(--bar-width) + 0.4rem);
 }
+/* Each block's line in the list is keyed in its tone's edge, which stands at
+   least 3:1 off the stage where a light face would not. */
 .stack-plot li {
   order: var(--legend-order);
-  border-inline-start: 3px solid var(--segment-tone);
+  border-inline-start: 3px solid var(--segment-edge);
   padding-inline-start: 0.25rem;
   font-size: 0.8125rem;
   line-height: 1.2;
 }
+/* A block's face, flat, with its tone's 1px edge inside it. */
 .stack-plot [data-bar] {
   position: absolute;
   bottom: var(--segment-start);
@@ -71,6 +74,7 @@
   left: 0;
   width: var(--bar-width);
   background: var(--segment-tone);
+  box-shadow: inset 0 0 0 1px var(--segment-edge);
   transition:
     bottom 200ms,
     top 200ms,
@@ -83,6 +87,8 @@
 .stack-plot [data-adjustable]:active {
   cursor: grabbing;
 }
+/* Each block of a stack has its own spacing of lines, so blocks stay apart
+   without their colour. The lines are in the colour of the words on its face. */
 .stack-plot [data-bar]::after {
   content: "";
   position: absolute;
@@ -91,7 +97,7 @@
   background: repeating-linear-gradient(
     0deg,
     transparent 0 var(--pattern-gap),
-    #111 0 calc(var(--pattern-gap) + 1px)
+    var(--segment-ink) 0 calc(var(--pattern-gap) + 1px)
   );
 }
 .stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
@@ -113,34 +119,6 @@
   --primary-foreground: var(--color-on-accent);
   --muted-foreground: var(--color-ink-quiet);
   --border: var(--color-line);
-
-  /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
-  --original-tone-green: #0f7c55;
-  --original-tone-plum: #a8408f;
-  --original-tone-rust: #b73c1c;
-  --original-tone-grey: #5e6a79;
-  --tone-royal: #3d63db;
-  --tone-green: #97edb6;
-  --tone-plum: #b28ce1;
-  --tone-rust: #cd782e;
-  --tone-grey: #515766;
-
-  --tone-royal-ink: #fff;
-  --tone-grey-ink: #fff;
-  --tone-plum-ink: var(--background);
-  --tone-green-ink: var(--background);
-  --tone-rust-ink: var(--background);
-
-  /* Each tone's lighter tint, for the Chatbot's words about an amount. */
-  --tone-royal-words: #9bb6ff;
-  --tone-green-words: #97edb6;
-  --tone-plum-words: #d9baff;
-  --tone-rust-words: #f8b882;
-  --tone-grey-words: #b9c5d5;
-  --link: #9bb6ff;
-
-  /* A loss is never drawn in the colour of a profit, or of any amount. */
-  --loss: #ff7b8a;
 }
 
 @theme inline {
@@ -153,7 +131,6 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --color-loss: var(--loss);
 }
 
 /* A2UI wraps each Building block in a host element of its own. It takes no room. */
@@ -213,25 +190,28 @@ article:has(> .widget-pair)
   padding-block: 0.125rem;
 }
 
-/* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */
+/* A loss is a hole: sunken, hatched and dashed in the colour of a loss,
+   never in its line's tone. */
 .loss-bar {
-  border: 1px solid var(--loss);
+  border: 1px dashed var(--loss);
+  background-color: var(--color-sunken);
   background-image: repeating-linear-gradient(
     135deg,
-    var(--loss) 0 3px,
-    transparent 3px 7px
+    color-mix(in oklab, var(--loss) 45%, transparent) 0 1.5px,
+    transparent 1.5px 6px
   );
 }
 
 /*
  * Linked highlighting. The Chatbot's words about an amount carry its colour:
- * underlined in it and written in its tint. Touching them puts the lamp on the
- * amount, and the rest of the Widget falls into shade.
+ * written and underlined in its tint, the shade of it made for words on a page.
+ * Touching them puts the lamp on the amount, and the rest of the Widget falls
+ * into shade.
  */
 .words-about-an-amount {
   color: var(--words-tint);
   font-weight: 600;
-  text-decoration: underline 2px var(--words-tone);
+  text-decoration: underline 2px var(--words-tint);
   text-underline-offset: 0.2em;
   border-radius: 0.25rem;
   cursor: pointer;
@@ -241,8 +221,9 @@ article:has(> .widget-pair)
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+/* Lit, as anything chosen or lit is: the words keep their tint on it. */
 .words-about-an-amount[data-lit] {
-  background-color: color-mix(in srgb, var(--words-tone) 30%, transparent);
+  background-color: var(--color-wash-strong);
 }
 [data-amount] {
   transition: opacity 140ms;
@@ -272,35 +253,85 @@ article:has(> .widget-pair)
   animation: widget-arrives 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-/* The Chatbot's thinking mark: three small bars that stack and clear. */
-@keyframes thinking-bar {
-  0%,
-  100% {
-    opacity: 0.25;
-    scale: 0.6 1;
-  }
-  50% {
-    opacity: 1;
-    scale: 1 1;
+/* A Test intuition's verdict, its mark and its word, fades in. It does not pop. */
+@keyframes verdict-arrives {
+  from {
+    opacity: 0;
   }
 }
+.verdict-arrives {
+  animation: verdict-arrives 140ms ease-out both;
+}
+
+/* The Chatbot's thinking mark: a small stack being built, as the Chatbot is
+   building its reply. Three flat bars in quiet ink, 4px tall and 1px apart,
+   16, 12 and 8px wide from the bottom up. Drawn as borders, so forced colours
+   keep them. */
 .thinking-mark {
   display: inline-grid;
-  gap: 0.25rem;
+  justify-items: center;
+  gap: 1px;
+  color: var(--color-ink-quiet);
 }
 .thinking-mark > span {
   display: block;
-  width: 2rem;
-  height: 0.25rem;
-  border-radius: 9999px;
-  background: var(--primary);
-  animation: thinking-bar 1.2s ease-in-out infinite;
+  height: 0;
+  border-top: 0.25rem solid currentColor;
+}
+.thinking-mark > span:nth-child(1) {
+  width: 0.5rem;
 }
 .thinking-mark > span:nth-child(2) {
-  animation-delay: 0.2s;
+  width: 0.75rem;
 }
 .thinking-mark > span:nth-child(3) {
-  animation-delay: 0.4s;
+  width: 1rem;
+}
+
+/* They appear one every 400ms from the bottom, then clear together. With
+   reduced motion they stand still, all three shown. */
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-mark > span {
+    animation-duration: 1.6s;
+    animation-timing-function: step-end;
+    animation-iteration-count: infinite;
+  }
+  .thinking-mark > span:nth-child(1) {
+    animation-name: thinking-top;
+  }
+  .thinking-mark > span:nth-child(2) {
+    animation-name: thinking-middle;
+  }
+  .thinking-mark > span:nth-child(3) {
+    animation-name: thinking-bottom;
+  }
+}
+@keyframes thinking-bottom {
+  0% {
+    opacity: 0;
+  }
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes thinking-middle {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes thinking-top {
+  0% {
+    opacity: 0;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -309,7 +340,7 @@ article:has(> .widget-pair)
     transition: none;
   }
   .widget-arrives,
-  .thinking-mark > span {
+  .verdict-arrives {
     animation: none;
   }
 }

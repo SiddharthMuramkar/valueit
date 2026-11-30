@@ -21,17 +21,3 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
-
-/* The live Lesson (the Lesson page, and a Note's replayed Widgets) stays on
-   Slate with its royal-blue accent, so it looks as it did before Ledger,
-   until its own ticket (#103) gives it Ledger's colours and removes this.
-   Its pages carry data-theme-pin="dark". */
-:root:has([data-theme-pin="dark"]) {
-  /* biome-ignore lint/complexity/noImportantStyles: the pin outranks a visitor's choice, wherever a later rule sets one */
-  color-scheme: dark !important;
-  --color-accent: var(--color-lesson-accent);
-  --color-accent-hi: var(--color-lesson-accent-hi);
-  --color-accent-lo: var(--color-lesson-accent-lo);
-  --color-accent-text: var(--color-lesson-accent-text);
-  --color-on-accent: var(--color-lesson-on-accent);
-}

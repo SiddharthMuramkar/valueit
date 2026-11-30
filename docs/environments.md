@@ -6,12 +6,13 @@ ValueIt uses one Neon project in the owner's organization, in an Object Storage 
 
 Configure the integration to use this mapping:
 
-| Environment                   | Neon branch                                                    |
-| ----------------------------- | -------------------------------------------------------------- |
-| Production                    | `production`, protected and separate from the default          |
-| Test parent and GitHub checks | `main`, protected and the project default                      |
-| Local development             | `vercel-dev`, created from `main` by the integration           |
-| Preview                       | `preview/<git-branch>`, created from `main` by the integration |
+| Environment                   | Neon branch                                           |
+| ----------------------------- | ----------------------------------------------------- |
+| Production                    | `production`, protected and separate from the default |
+| Test parent and GitHub checks | `main`, protected and the project default             |
+| Local development             | `vercel-dev`, created from `main` by the integration  |
+
+Vercel builds Production only, from the Git branch `main`. Preview deployments are switched off in the Vercel project (`previewDeploymentsDisabled`) because their builds cost money, so pushing a branch or opening a pull request builds nothing on Vercel and the integration makes no `preview/<git-branch>` copy. GitHub Actions checks every branch and pull request instead, free for this public repository.
 
 The default branch was forked from empty Production before any made-up data was added. Never refresh it from Production. Keeping the test branch below Production also ensures that [Neon Object Storage credentials issued on the test branch](https://neon.com/docs/storage/authentication#how-branch-binding-works) cannot access Production. Protected branches generate fresh database passwords for their children.
 
@@ -25,7 +26,7 @@ A Lesson Plan is not published while its Topic's current material lacks a passag
 | -------------------------------- | -------------------------------------------------------------------- |
 | `DATABASE_URL`                   | Neon integration; pooled, branch-specific connection                 |
 | `DATABASE_URL_UNPOOLED`          | Neon integration; direct, branch-specific connection                 |
-| `NEON_AUTH_BASE_URL`             | Neon integration; Production and each preview, once selected         |
+| `NEON_AUTH_BASE_URL`             | Neon integration; Production, once selected                          |
 | `NEON_AUTH_COOKIE_SECRET`        | Independent Vercel values for Production, Preview and Development    |
 | `VALUEIT_OWNER_EMAIL`            | Set by hand in Vercel: the owner's Google address, for Production    |
 | `OPENAI_API_KEY`                 | ValueIt's OpenAI project; separate Production and Preview Secrets    |
@@ -37,17 +38,22 @@ A Lesson Plan is not published while its Topic's current material lacks a passag
 
 Production credentials must be write-only Secrets scoped to Production. The integration's own names are the exception: it stores them as readable Config values, and [Vercel does not let an integration's variables be changed to Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Use the [Atlas Embedding and Reranking API](https://www.mongodb.com/docs/voyageai/api-reference/overview/) with an Atlas model key, not the legacy Voyage endpoint. Never copy any Production credential into local files, a preview or GitHub Actions.
 
-Google OAuth client credentials belong to the managed auth service on `production`, not to ValueIt's app. [Each Neon branch keeps its own sign-in providers and copies them to its children](https://neon.com/docs/auth/branching-authentication), and the Neon Console opens on the default branch: select `production` before saving the client. Its only redirect URI is `production`'s sign-in callback. Keep `main` on Neon's shared Google credentials, so that previews inherit those and never the client secret. Production disables email/password sign-in.
+Google OAuth client credentials belong to the managed auth service on `production`, not to ValueIt's app. [Each Neon branch keeps its own sign-in providers and copies them to its children](https://neon.com/docs/auth/branching-authentication), and the Neon Console opens on the default branch: select `production` before saving the client. Its only redirect URI is `production`'s sign-in callback. Keep `main` on Neon's shared Google credentials, so that its children inherit those and never the client secret. Production disables email/password sign-in.
 
-The integration gives each preview its own sign-in service and `NEON_AUTH_BASE_URL`. It does not do this for `vercel-dev`, so Development has no `NEON_AUTH_BASE_URL`.
+The integration sets `NEON_AUTH_BASE_URL` for Production but not for `vercel-dev`, so Development has no `NEON_AUTH_BASE_URL`.
 
 ## Signing in, and who the owner is
 
 Every deployed build signs people in with Google through Neon's managed sign-in. Signing in lets nobody in: a new person is awaiting until the owner approves them on `/admin`.
 
-The owner is named in `VALUEIT_OWNER_EMAIL`. The person for whom the sign-in service has verified that address is marked as the owner, and approved, the first time ValueIt sees them. Nothing in the app can mark an owner, and nothing takes the mark away: changing the variable later adds an owner, and the earlier one keeps the mark until their record is changed in the database. Set the variable for Production. Leave it unset for Preview unless a preview needs an owner, because the test copy still accepts email and password sign-up.
+The owner is named in `VALUEIT_OWNER_EMAIL`. The person for whom the sign-in service has verified that address is marked as the owner, and approved, the first time ValueIt sees them. Nothing in the app can mark an owner, and nothing takes the mark away: changing the variable later adds an owner, and the earlier one keeps the mark until their record is changed in the database. Set the variable for Production only, because the test copy still accepts email and password sign-up.
 
 Google being the only way in on Production rests on the setting above: Production's sign-in service has email and password switched off.
+
+Production's sign-in service also keeps its own list of trusted domains, and the list must hold every address the site answers on: `https://www.value-it.xyz`, `https://value-it.xyz` and `https://valueit.vercel.app`. Add an address there whenever the site gains one. Localhost is switched off on Production. Two failures point back at these settings:
+
+- The Google button shows an error page and never reaches Google: the site's address is missing from the trusted domains, and the sign-in service answers `INVALID_ORIGIN`.
+- Google sends the person back to `/sign-in?error=invalid_code`: the client secret saved on `production` matches none on the Google client. Save a fresh one in the Neon Console, on `production`.
 
 Local work and GitHub checks do not use the managed service. Development has no sign-in service, GitHub checks hold only a database login, and the five made-up identities have no passwords. They use a stand-in for sign-in instead:
 
@@ -55,7 +61,7 @@ Local work and GitHub checks do not use the managed service. Development has no 
 - Its sign-in page lists the made-up identities and can invent a new `@example.test` person. It trusts whoever asks, so it must never be reachable from another machine: `pnpm dev:test` and the browser tests serve it on this computer only.
 - A build on Vercel that asks for it fails, and no other build contains it. `pnpm check` proves both: it tries the Production build with the stand-in, then runs a Production build and shows that the stand-in's cookie lets nobody in.
 
-Checked by hand on 30 November 2026, against a disposable branch of the test copy: the Google button reaches Google, and a person signed in by the managed service lands on the awaiting page and can sign out. Signing in with Google on a real preview stays with the preview check.
+Checked by hand on 30 November 2026, against a disposable branch of the test copy: the Google button reaches Google, and a person signed in by the managed service lands on the awaiting page and can sign out. Checked on Production the same day: the owner signs in with Google, lands on Accounting 101 and sees the Admin link.
 
 Object Storage credentials for the later import must be scoped to the correct branch. Do not pull or reuse a credential anchored on Production while working with the test branch.
 
@@ -97,11 +103,19 @@ To click through the app as a made-up account, run `vercel env run --environment
 
 Each environment's tables are changed by `pnpm db:migrate`, with that environment's own pooled `DATABASE_URL`:
 
-- Production and every preview: the Vercel build runs it before `next build` (`vercel.json`). A preview starts as a copy of the test parent and then applies what its Git branch adds.
+- Production: the Vercel build runs it before `next build` (`vercel.json`).
 - Development: `vercel env run --environment development -- pnpm db:migrate`.
 - The test parent, `main`: the GitHub login can read and write rows but cannot change tables. A coding agent applies the committed migration there as the database owner, through the Neon tools, when the migration is ready to merge. GitHub checks run against `main`, so they fail until this is done.
 
 GitHub Actions has one separately issued test-only database login (`valueit_ci`) stored in the Actions secret `VALUEIT_CI_DATABASE_URL`. The role was created only on the default test branch, after Production was separated. This is a CI credential, not a duplicate of an app key or a Neon/Vercel management token. The workflow requires the pooled test connection for trusted runs, and keeps external pull requests and Dependabot checks credential-free.
+
+## Where the server code runs
+
+Neon keeps the project in AWS `ap-southeast-1`, Singapore. Vercel runs ValueIt's server code in `sin1`, the same AWS region, so each database query stays inside Singapore. Vercel's default, `iad1` in Washington, D.C., put every query across the Pacific: on 30 November 2026 a session check took 0.53–0.58 s there.
+
+`"regions": ["sin1"]` in `vercel.json` sets this and takes precedence over **Function Region** in the project settings, which is set to `sin1` as well. If the Neon project ever moves, move this with it in the same change.
+
+To confirm, request a page that runs server code, such as `/api/auth/get-session` on the production address. The `x-vercel-id` response header names the edge first and the function second: `bom1::sin1::…` means a visitor near Mumbai was served by code in Singapore. A static page shows only the edge.
 
 ## Verify the hosting connection
 
@@ -109,6 +123,6 @@ In the Neon Console, open **Integrations**, **Manage** next to Vercel, then **Br
 
 Neon refuses to delete the branch that feeds Vercel Production and gives that as the reason, so listing the branches confirms the choice without reading a key. Confirm that the credentials are scoped to the intended environments by name and type, without revealing their values.
 
-Push a disposable Git branch, wait for its Vercel preview to build, and verify its Neon branch is a child of the default test branch, not of Production. Delete the disposable Git branch. The Neon-managed integration runs [obsolete branch cleanup](https://neon.com/docs/guides/neon-managed-vercel-integration#branch-cleanup) on the next preview deployment. Verify that the deleted branch's database copy is gone.
+A pushed branch gets a GitHub check and nothing from Vercel: its commit shows no Vercel deployment, and Neon lists no `preview/` branch for it.
 
 Before real AI calls, the owner must check that the OpenAI project's monthly spend limit is enforced and that **Help Improve Voyage AI Models** is off in the relevant Atlas organization. Record the confirmed states on the setup issue, not the amounts or identifiers.

@@ -72,9 +72,9 @@ export function hasOpenedIdea({ idea, conversation }: Attempt) {
 export async function saveExchange(
   attempt: Attempt,
   did: StudentDid,
-  reply: string,
+  { ended, reply }: Pick<Exchange, "ended" | "reply">,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply };
+  const exchange = { idea: attempt.idea.number, did, ended, reply };
   const saved = await database()
     .insert(exchanges)
     .values({
@@ -121,6 +121,7 @@ async function findAttempt(
     .select({
       idea: exchanges.idea,
       did: exchanges.did,
+      ended: exchanges.ended,
       reply: exchanges.reply,
     })
     .from(exchanges)

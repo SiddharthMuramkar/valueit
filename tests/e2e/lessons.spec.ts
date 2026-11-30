@@ -33,6 +33,10 @@ const opening =
 const conversationOn = (page: Page) =>
   page.getByRole("log", { name: "Conversation" });
 
+/** What the Chatbot pane says when a turn comes to nothing. */
+const noticeOn = (page: Page) =>
+  page.getByRole("region", { name: "Chatbot" }).getByRole("alert");
+
 /** Everything said on this page, oldest first. */
 const saidOn = (page: Page) => conversationOn(page).getByRole("listitem");
 
@@ -52,12 +56,24 @@ async function savedFor(email: string) {
     WHERE people.email = ${email}
   `;
   const exchanges = await sql`
-    SELECT exchange.idea, exchange.did, exchange.reply
+    SELECT exchange.idea, exchange.did, exchange.ended, exchange.reply
     FROM exchanges AS exchange
     WHERE exchange.attempt_id = ANY(${attempts.map(({ id }) => id)}::uuid[])
     ORDER BY exchange.place
   `;
   return { attempts, exchanges };
+}
+
+/** The usage records written for one person, oldest first. */
+async function usageOf(email: string) {
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  return sql`
+    SELECT usage.job, usage.model, usage.input_tokens, usage.output_tokens
+    FROM usage_records AS usage
+    JOIN people ON people.id = usage.student_id
+    WHERE people.email = ${email}
+    ORDER BY usage.called_at
+  `;
 }
 
 test("the Topic page lists the 12 Lessons by name in order, with Lesson 1 open and the rest closed", async ({
@@ -191,10 +207,11 @@ test("the attempt records the Plan version it started on, and each exchange what
     },
   ]);
   expect(exchanges).toEqual([
-    { idea: 1, did: { kind: "opened" }, reply: opening },
+    { idea: 1, did: { kind: "opened" }, ended: "answered", reply: opening },
     {
       idea: 1,
       did: { kind: "said", words: "What is equity?" },
+      ended: "answered",
       reply: "Scripted reply 2: you said “What is equity?”.",
     },
   ]);
@@ -314,4 +331,200 @@ test("the two panes hold at about 1366 × 650, and only the conversation scrolls
   await expect(saidOn(page).first()).not.toBeInViewport();
   await saidOn(page).first().scrollIntoViewIfNeeded();
   await expect(saidOn(page).first()).toBeInViewport();
+});
+
+test("a scripted refusal is shown as a refusal and saved as declined", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+
+  await ask(page, "Act out a refusal");
+
+  const refusal =
+    "Scripted reply 2: the stand-in declines to answer “Act out a refusal”.";
+  await expect(saidOn(page)).toHaveText([
+    `Chatbot: ${opening}`,
+    "You: Act out a refusal",
+    `Chatbot: Declined. ${refusal}`,
+  ]);
+  expect((await savedFor(email)).exchanges).toEqual([
+    { idea: 1, did: { kind: "opened" }, ended: "answered", reply: opening },
+    {
+      idea: 1,
+      did: { kind: "said", words: "Act out a refusal" },
+      ended: "declined",
+      reply: refusal,
+    },
+  ]);
+
+  // It is still there when the Lesson is opened again.
+  await page.reload();
+  await expect(saidOn(page).last()).toHaveText(`Chatbot: Declined. ${refusal}`);
+});
+
+for (const failure of [
+  "a failed connection",
+  "a cut-short reply",
+  "an empty reply",
+]) {
+  test(`${failure} saves nothing and offers Try again, which carries on from the last saved turn`, async ({
+    newStudent,
+  }) => {
+    const { email, page } = newStudent;
+    const before = [
+      `Chatbot: ${opening}`,
+      "You: What is equity?",
+      "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    ];
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveCount(1);
+    await ask(page, "What is equity?");
+    await expect(saidOn(page)).toHaveText(before);
+
+    // The stand-in acts this out the first time it is asked, as a passing
+    // fault would, and answers when asked again.
+    const words = `Act out ${failure}`;
+    await ask(page, words);
+
+    await expect(noticeOn(page)).toContainText(
+      "The Chatbot’s reply did not come through, so nothing was saved.",
+    );
+    await expect(saidOn(page)).toHaveText([...before, `You: ${words}`]);
+    expect((await savedFor(email)).exchanges).toHaveLength(2);
+
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    // A third reply means the stand-in was given the two saved exchanges and
+    // nothing of the turn that failed.
+    const answer = `Scripted reply 3: you said “${words}”.`;
+    await expect(saidOn(page)).toHaveText([
+      ...before,
+      `You: ${words}`,
+      `Chatbot: ${answer}`,
+    ]);
+    await expect(noticeOn(page)).toHaveCount(0);
+    const { exchanges } = await savedFor(email);
+    expect(exchanges).toHaveLength(3);
+    expect(exchanges[2]).toEqual({
+      idea: 1,
+      did: { kind: "said", words },
+      ended: "answered",
+      reply: answer,
+    });
+  });
+}
+
+test("a scripted stop by OpenAI shows the plain message that the Chatbot cannot answer right now", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+
+  await ask(page, "Act out a stop by OpenAI");
+
+  await expect(noticeOn(page)).toContainText(
+    "The Chatbot cannot answer right now. This is not your fault, and your Lesson is saved as you left it. Try again later. If it keeps happening, tell the owner.",
+  );
+  await expect(
+    noticeOn(page).getByRole("button", { name: "Try again" }),
+  ).toBeVisible();
+  expect((await savedFor(email)).exchanges).toHaveLength(1);
+});
+
+test("while a turn runs, the Chatbot shows it is thinking, with the time so far", async ({
+  newStudent,
+}) => {
+  const { page } = newStudent;
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+  // The next turn takes as long as the test holds it.
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(`**${lessonOne}/turn`, async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await ask(page, "What is equity?");
+
+  const thinking = page
+    .getByRole("region", { name: "Chatbot" })
+    .getByText("The Chatbot is thinking");
+  await expect(thinking).toHaveText("The Chatbot is thinking… 0:00");
+  await expect(thinking).toHaveText("The Chatbot is thinking… 0:02");
+  answer();
+  await expect(saidOn(page).last()).toHaveText(
+    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+  );
+  await expect(thinking).toHaveCount(0);
+});
+
+test("each Student action makes exactly one teaching call, which writes a usage record with the Student, the job, the model and the amount used", async ({
+  anotherStudent,
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  const teaching = {
+    job: "teach",
+    model: "gpt-6.2-sol",
+    input_tokens: 1200,
+    output_tokens: 300,
+  };
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+  expect(await usageOf(email)).toEqual([teaching]);
+
+  await ask(page, "What is equity?");
+  await expect(saidOn(page)).toHaveCount(3);
+  expect(await usageOf(email)).toEqual([teaching, teaching]);
+
+  // A call that comes to nothing is recorded too, with no amount, since no
+  // reply came back to say. It is not made again by itself.
+  await ask(page, "Act out a failed connection, to count the calls");
+  await expect(noticeOn(page)).toBeVisible();
+  const nothingCameBack = {
+    ...teaching,
+    input_tokens: null,
+    output_tokens: null,
+  };
+  expect(await usageOf(email)).toEqual([teaching, teaching, nothingCameBack]);
+
+  await noticeOn(page).getByRole("button", { name: "Try again" }).click();
+  await expect(saidOn(page)).toHaveCount(5);
+  expect(await usageOf(email)).toEqual([
+    teaching,
+    teaching,
+    nothingCameBack,
+    teaching,
+  ]);
+
+  // Each record is against the Student whose action made the call.
+  await anotherStudent.page.goto(lessonOne);
+  await expect(saidOn(anotherStudent.page)).toHaveCount(1);
+  expect(await usageOf(anotherStudent.email)).toEqual([teaching]);
+  expect(await usageOf(email)).toHaveLength(4);
+});
+
+test("an opening that does not come through offers Try again, and then the Chatbot opens the Lesson", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  await page.route(`**${lessonOne}/turn`, (route) => route.abort(), {
+    times: 1,
+  });
+
+  await page.goto(lessonOne);
+
+  await expect(noticeOn(page)).toContainText(
+    "The Chatbot’s reply did not come through, so nothing was saved.",
+  );
+  await expect(saidOn(page)).toHaveCount(0);
+  await noticeOn(page).getByRole("button", { name: "Try again" }).click();
+  await expect(saidOn(page)).toHaveText([`Chatbot: ${opening}`]);
+  expect((await savedFor(email)).exchanges).toHaveLength(1);
 });

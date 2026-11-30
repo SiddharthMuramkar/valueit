@@ -10,8 +10,16 @@ export type Exchange = {
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;
+  /** Answered, or declined: the model refused, and the reply is its refusal. */
+  ended: "answered" | "declined";
   reply: string;
 };
+
+/**
+ * Why a turn ended in Try again, with nothing saved: the call failed, was cut
+ * short, came back empty, or OpenAI stopped it.
+ */
+export type TryAgain = "failed" | "cut short" | "empty" | "stopped";
 
 /** The longest message a Student can send, in characters. */
 export const longestMessage = 2000;

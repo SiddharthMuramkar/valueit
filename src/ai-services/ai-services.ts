@@ -1,14 +1,22 @@
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type { Person } from "@/access/access";
+import { database } from "@/db/database";
+import { usageRecords } from "@/db/schema";
+import type {
+  Exchange,
+  StudentDid,
+  TryAgain,
+} from "@/lesson-attempts/exchange";
+import { type ModelJob, model } from "./model-jobs";
 import { openAi } from "./openai";
 import { standIn } from "./stand-in";
 
 /**
  * The AI services boundary: the single place that talks to OpenAI. Everything
- * else asks through `aiServices()`, one function for each model job.
+ * else asks through `aiServicesFor()`, one function for each model job.
  */
 export type AiServices = {
   /** Teaches one turn: the Chatbot's reply to what the Student did. */
-  teach(turn: TeachingTurn): Promise<string>;
+  teach(turn: TeachingTurn): Promise<Taught>;
 };
 
 /** What the server puts together for the model on a Lesson turn. */
@@ -24,11 +32,59 @@ export type TeachingTurn = {
   did: StudentDid;
 };
 
+/** How a teaching call ended. */
+export type Taught =
+  | { ended: "answered" | "declined"; reply: string }
+  | { ended: "try again"; because: TryAgain };
+
+/** What one call used, as the service reported it. */
+export type Used = { inputTokens: number; outputTokens: number };
+
+/**
+ * One call to a model, as the way to it reports the call. `used` is missing
+ * when no reply came back to say.
+ */
+export type Call<Result> = { result: Result; used?: Used };
+
+/** A way to the model: OpenAI, or the scripted stand-in for it. */
+export type ModelPath = {
+  teach(turn: TeachingTurn): Promise<Call<Taught>>;
+};
+
+/**
+ * The AI services, for calls made on the Student's behalf. Each call writes a
+ * usage record against the Student, whatever it comes to.
+ */
+export function aiServicesFor(student: Person): AiServices {
+  const path = modelPath();
+  return {
+    teach: (turn) => recorded(student, "teach", () => path.teach(turn)),
+  };
+}
+
+/** Makes one call, and records it against the Student. */
+async function recorded<Result>(
+  student: Person,
+  job: ModelJob,
+  call: () => Promise<Call<Result>>,
+): Promise<Result> {
+  let used: Used | undefined;
+  try {
+    const made = await call();
+    used = made.used;
+    return made.result;
+  } finally {
+    await database()
+      .insert(usageRecords)
+      .values({ studentId: student.id, job, model, ...used });
+  }
+}
+
 /**
  * OpenAI, unless `VALUEIT_AI_SERVICES=stand-in` asks for the scripted stand-in.
  * The stand-in can be chosen only outside Production.
  */
-export function aiServices(): AiServices {
+export function modelPath(): ModelPath {
   const chosen = process.env.VALUEIT_AI_SERVICES;
   if (!chosen) return openAi;
   if (chosen !== "stand-in") {

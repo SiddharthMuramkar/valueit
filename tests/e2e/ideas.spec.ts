@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
@@ -482,10 +482,14 @@ test("finishing opens the next published Lesson, and taking it again preserves t
   test.setTimeout(90_000);
   const { page, email } = newStudent;
   // Publish a made-up second Lesson in the test copy for this walk.
-  const digest = createHash("sha256").update(email).digest("hex");
+  const secondPlan = `${madeUpLesson.replace(
+    "Made-up Topic, Lesson 1",
+    "Accounting 101, Lesson 2",
+  )}\n<!-- ${randomUUID()} -->\n`;
+  const digest = createHash("sha256").update(secondPlan).digest("hex");
   const [version] = await sql()`
     INSERT INTO lesson_plan_versions (topic, lesson, digest, markdown)
-    VALUES ('accounting-101', 2, ${digest}, ${madeUpLesson}) RETURNING id
+    VALUES ('accounting-101', 2, ${digest}, ${secondPlan}) RETURNING id
   `;
   const topic = "/accounting-101";
   const lessonTwo = `${topic}/2`;
@@ -514,7 +518,9 @@ test("finishing opens the next published Lesson, and taking it again preserves t
         response.url().endsWith("/amounts") && response.status() === 204,
     );
     await loan.fill("8000");
-    await amountsSaved;
+    const oldAttemptId = (await amountsSaved).request().headers()[
+      "x-lesson-attempt"
+    ];
     const conversation = await saidOn(page).allTextContents();
     await page.goto(topic);
     const lessons = page
@@ -545,6 +551,15 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await page.getByRole("button", { name: "Take again" }).click();
     await expect(page.getByText("Idea 1 of 5")).toBeVisible();
     await expect(saidOn(page)).toHaveCount(1);
+    // A message from the still-open earlier tab cannot enter the new conversation.
+    const stale = await page.request.post(turnAddress, {
+      headers: { "X-Lesson-Attempt": oldAttemptId },
+      data: {
+        did: { kind: "said", words: "A question from my earlier attempt" },
+      },
+    });
+    expect(stale.status()).toBe(409);
+    const beforeArchive = turns.length;
     await page.getByText("Earlier attempts", { exact: true }).click();
     await page.getByRole("link", { name: "Attempt 1", exact: true }).click();
     await expect(saidOn(page)).toHaveText(conversation);
@@ -557,6 +572,7 @@ test("finishing opens the next published Lesson, and taking it again preserves t
       }),
     ).toBeVisible();
     await expect(loan).toHaveValue("8000");
+    expect(turns.length).toBe(beforeArchive);
     const archivedURL = page.url();
     await anotherStudent.page.goto(archivedURL);
     await expect(saidOn(anotherStudent.page)).toHaveCount(0);

@@ -57,6 +57,8 @@ export async function latestPlanVersion(topic: string, lesson: number) {
   return published.id;
 }
 
+class InvalidPlan extends Error {}
+
 /** Reads a Plan as written. One that fails the Plan check is an error. */
 export function readPlan(markdown: string): LessonPlan {
   const reading = readLessonPlan(markdown);
@@ -64,7 +66,9 @@ export function readPlan(markdown: string): LessonPlan {
   const problems = reading.problems.map(
     ({ line, where, problem }) => `line ${line}, ${where}: ${problem}`,
   );
-  throw new Error(`The Plan fails the Plan check:\n${problems.join("\n")}`);
+  throw new InvalidPlan(
+    `The Plan fails the Plan check:\n${problems.join("\n")}`,
+  );
 }
 
 /** The repo's Plan for a Lesson, as written: `<topic>/<NN>-<slug>.md`. */
@@ -78,7 +82,8 @@ function planInRepo(topic: string, lesson: number) {
   return readFileSync(path.join(folder, file), "utf8");
 }
 
-/** The Lessons with an approved Plan in this deployment or one already published. */
+/** The Lessons whose Plan has been published. A new file must pass publication
+ * before this deployment offers its Lesson for the first time. */
 export async function lessonsWithPlans(topic: string) {
   const published = await database()
     .selectDistinct({ lesson: lessonPlanVersions.lesson })
@@ -89,7 +94,15 @@ export async function lessonsWithPlans(topic: string) {
     path.join(process.cwd(), "docs/lesson-plans", topic),
   )) {
     const numbered = /^(\d{2})-.+\.md$/.exec(file);
-    if (numbered) ready.add(Number(numbered[1]));
+    if (!numbered) continue;
+    const lesson = Number(numbered[1]);
+    if (ready.has(lesson)) continue;
+    try {
+      await latestPlanVersion(topic, lesson);
+      ready.add(lesson);
+    } catch (error) {
+      if (!(error instanceof InvalidPlan)) throw error;
+    }
   }
   return ready;
 }

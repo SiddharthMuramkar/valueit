@@ -327,9 +327,9 @@ article:has(> .widget-pair)
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    letter-spacing: var(--text-body--letter-spacing);
+    font-size: var(--text-page);
+    line-height: var(--text-page--line-height);
+    letter-spacing: var(--text-page--letter-spacing);
     font-weight: var(--font-weight-text);
     font-optical-sizing: auto;
     font-synthesis-style: none;
@@ -347,6 +347,13 @@ article:has(> .widget-pair)
 
   :where(p, li, dd) {
     text-wrap: pretty;
+  }
+
+  /* Emphasis is weight, and nothing is heavier than 680: left to the browser,
+     a strong is "bolder", 700 or more. Text in the serif sets its own. */
+  b,
+  strong {
+    font-weight: var(--font-weight-strong);
   }
 
   ::selection {

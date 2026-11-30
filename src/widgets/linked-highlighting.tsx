@@ -16,7 +16,8 @@ import {
   useMemo,
   useState,
 } from "react";
-import { amountNamed, readWords, type Tone } from "./building-blocks";
+import type { Tone } from "./blocks/shared-schema";
+import { amountNamed, readWords } from "./words-about-amounts";
 
 type Shown = { amount: string; tone?: Tone };
 

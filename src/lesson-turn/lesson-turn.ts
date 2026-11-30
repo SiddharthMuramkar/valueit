@@ -147,7 +147,7 @@ export async function takeTurn(
     testIntuition,
     finished: attempt.finished,
     passages: await passagesForIdea({ plan, materialVersionId }, idea.number),
-    buildingBlocks: describeBuildingBlocks(),
+    buildingBlocks: describeBuildingBlocks(plan),
     onScreen: widgets,
     conversation: attempt.conversation,
     did: recorded,

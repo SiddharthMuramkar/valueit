@@ -2,12 +2,29 @@
 // components, the finance rules it may call by name to work out figures, and
 // how its words point at an amount. This is the set's description only. The browser draws it in
 // `building-block-views.tsx`; the server reads replies against it in
-// `widget-reply.ts`.
+// `widget-reply.ts`. A new block goes in a folder of its own, listed in
+// `blocks/index.ts`, which every list here reads.
 
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 import { CommonSchemas } from "@a2ui/web_core/v1_0";
 import { z } from "zod";
+import { registeredBlocks } from "./blocks";
+import {
+  amount,
+  type BlockApi,
+  type BlockSample,
+  belowZero,
+  named,
+  tone,
+} from "./blocks/shared-schema";
 import { financeRules } from "./finance-rules";
+
+export type { Tone } from "./blocks/shared-schema";
+export {
+  amountNamed,
+  readWords,
+  type WordsPart,
+} from "./words-about-amounts";
 
 /** The A2UI messages that build one Widget. */
 export type WidgetMessages = AgentToRendererMessage[];
@@ -24,6 +41,8 @@ export type WidgetMessages = AgentToRendererMessage[];
  * 5 adds Bridge, SideBySide, Links and TwoWaySwitch.
  * readable-charts adds LedgerStacks, ItemisedBridge and MarkedSwitch for new Widgets.
  * personal-widgets adds the AskChatbot control and checked piece updates.
+ * statistics-and-fundamentals adds the blocks in folders of their own, listed
+ * in `blocks/index.ts`, for Statistics for Finance and Fundamentals of Finance.
  */
 export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/1",
@@ -32,41 +51,12 @@ export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/personal-widgets",
   "https://value-it.xyz/building-blocks/5",
   "https://value-it.xyz/building-blocks/readable-charts",
+  "https://value-it.xyz/building-blocks/statistics-and-fundamentals",
 ] as const;
 
 /** The name of this version of the Building block set. */
 export const buildingBlocksId =
   buildingBlockSetNames[buildingBlockSetNames.length - 1];
-
-const amount = CommonSchemas.DynamicNumber;
-
-const tones = ["royal", "green", "plum", "rust", "grey"] as const;
-export type Tone = (typeof tones)[number];
-
-const tone = z
-  .enum(tones)
-  .describe(
-    "Its colour. An amount keeps its tone wherever it appears, and amounts that belong together share a pair: royal and green for the owners' money, plum and rust for borrowed money, grey for what never changes.",
-  );
-
-/** An amount the Widget shows, with its name. */
-const named = (example: string) =>
-  z
-    .object({
-      label: z
-        .string()
-        .describe(`The amount's name, as the Widget brief has it: ${example}.`),
-      amount,
-    })
-    .strict();
-
-/** What an amount says when it falls below zero, where the brief words it. */
-const belowZero = z
-  .string()
-  .optional()
-  .describe(
-    "What it says when it falls below zero, where the Widget brief words it: Overdrawn: the cart would have to borrow. Without it, it says below zero.",
-  );
 
 export const WidgetFrameApi = {
   name: "Widget",
@@ -84,6 +74,7 @@ export const WidgetFrameApi = {
     "MarkedSwitch",
     "AmountSlider",
     "AskChatbot",
+    ...registeredBlocks.map(({ api }) => api.name),
   ],
   schema: z
     .object({
@@ -566,6 +557,7 @@ export const buildingBlockApis = [
   TwoWaySwitchApi,
   MarkedSwitchApi,
   AmountSliderApi,
+  ...registeredBlocks.map(({ api }) => api),
 ];
 
 /**
@@ -575,10 +567,61 @@ export const buildingBlockApis = [
  */
 export const widgetPaneRows = 10;
 
-/** The rows of the Widget pane a Building block takes. The frame takes none. */
-export function rowsTakenBy(block: string) {
+/**
+ * The keys A2UI allows on every piece beside its own properties, in v1.0's
+ * spelling and the older bare one. A2UI checks them itself, and keeps a
+ * piece's accessibility among its properties as `@accessibility`.
+ */
+const keysOfEveryPiece = ["accessibility", "metadata", "catalogId"].flatMap(
+  (key) => [key, `@${key}`],
+);
+
+/** A piece of a block in a folder of its own, as its block reads it. */
+export type ReadPiece =
+  | { api: BlockApi; props: Record<string, unknown>; refused?: never }
+  | { api: BlockApi; props?: never; refused: string };
+
+/**
+ * A piece of a block in a folder of its own, read with its block's schema:
+ * its properties without the keys A2UI allows on every piece, unless the
+ * schema declares one as its own. A piece the schema still refuses is wrong
+ * in the reply, and comes back with why, never as a piece with no check and
+ * no rows. Gives nothing for a piece of any other block.
+ */
+export function readRegisteredPiece(
+  type: unknown,
+  properties: unknown,
+): ReadPiece | undefined {
+  const api = registeredBlocks.find((block) => block.api.name === type)?.api;
+  if (!api) return undefined;
+  const own =
+    typeof properties === "object" && properties !== null
+      ? Object.fromEntries(
+          Object.entries(properties).filter(
+            ([key]) =>
+              !keysOfEveryPiece.includes(key) || key in api.schema.shape,
+          ),
+        )
+      : properties;
+  const read = api.schema.safeParse(own);
+  if (read.success) return { api, props: read.data };
+  const why = read.error.issues.map(({ path, message }) =>
+    path.length > 0 ? `${path.join(".")}: ${message}` : message,
+  );
+  return { api, refused: why.join("; ") };
+}
+
+/**
+ * The rows of the Widget pane a Building block takes. The frame takes none. A
+ * block in a folder of its own says from its properties; a piece its schema
+ * refuses fits no pane.
+ */
+export function rowsTakenBy(block: string, properties?: unknown) {
+  const read = readRegisteredPiece(block, properties);
+  if (read?.refused !== undefined) return Number.POSITIVE_INFINITY;
+  if (read) return read.api.rows(read.props);
   const api = buildingBlockApis.find(({ name }) => name === block);
-  return api && "rows" in api ? api.rows : 0;
+  return api && "rows" in api && typeof api.rows === "number" ? api.rows : 0;
 }
 
 /** The frame's visual rows, in reading order. Paired children share one row. */
@@ -617,34 +660,23 @@ export const financeRuleApis = financeRules.map(
   },
 );
 
-/** One part of the Chatbot's words: plain words, or words about an amount. */
-export type WordsPart = string | { words: string; about: string };
-
-/**
- * Linked highlighting: the Chatbot points at an amount by writing its words as
- * [its words](amount:Label), with the label the Widget shows for the amount.
- */
-const pointer = /\[([^\]\n]+)\]\(amount:([^)\n]+)\)/g;
-
-/** Reads the Chatbot's words into plain words and words about an amount. */
-export function readWords(words: string): WordsPart[] {
-  const parts: WordsPart[] = [];
-  let after = 0;
-  for (const found of words.matchAll(pointer)) {
-    if (found.index > after) parts.push(words.slice(after, found.index));
-    parts.push({ words: found[1], about: found[2].trim() });
-    after = found.index + found[0].length;
-  }
-  if (after < words.length) parts.push(words.slice(after));
-  return parts;
+/** The A2UI messages that build a block's sample Widget, under today's name of the set. */
+export function sampleWidget(
+  { components, startsAt }: BlockSample,
+  surfaceId = "W1",
+): WidgetMessages {
+  return [
+    {
+      version: "1.0",
+      createSurface: { surfaceId, catalogId: buildingBlocksId },
+    },
+    { version: "1.0", updateComponents: { surfaceId, components } },
+    {
+      version: "1.0",
+      updateDataModel: { surfaceId, path: "/", value: startsAt },
+    },
+  ] as WidgetMessages;
 }
-
-/**
- * The amount a label names, so that words point at it however the Chatbot
- * capitalised or spaced its label.
- */
-export const amountNamed = (label: string) =>
-  label.trim().replaceAll("’", "'").replace(/\s+/g, " ").toLowerCase();
 
 /** How the Chatbot builds a Widget from the set. */
 export const buildingBlockInstructions = `Build each Widget as one new surface with this catalog. Its root is a Widget holding the Building blocks its Widget brief needs.
@@ -654,7 +686,7 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call, at most five calls deep. Where that would go deeper, put the amounts of a sum straight into one add or subtract, which take any number of amounts, rather than calling add or subtract inside it. A percent is given in points: 10 means 10%.
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
 - Linked highlighting: in your words, point at an amount on screen by writing [your words](amount:Label), with the label the Widget shows for it: [what is left for Maya](amount:Left for Maya). The words take the amount's colour, and touching them lights it in the Widget.
-- Build new balance sheets with LedgerStacks, cash bridges with ItemisedBridge and two-way choices with MarkedSwitch. Keep the original block names when editing a saved Widget.
-- Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, AskChatbot one, and an AmountSlider ${AmountSliderApi.rows}. Bridge takes four and Links three. SideBySide takes the larger of its cases, and TwoWaySwitch takes one plus its larger side. A pair of children in a frame takes the larger child’s rows.
+- Build new balance sheets with LedgerStacks, cash bridges with ItemisedBridge and two-way choices with MarkedSwitch. Keep the original block names when editing a saved Widget.${registeredBlocks.map(({ api }) => `\n- ${api.name}: ${api.usage}`).join("")}
+- Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, AskChatbot one, and an AmountSlider ${AmountSliderApi.rows}. Bridge takes four and Links three. SideBySide takes the larger of its cases, and TwoWaySwitch takes one plus its larger side.${registeredBlocks.map(({ api }) => ` ${api.rowsNote}`).join("")} A pair of children in a frame takes the larger child’s rows.
 
 To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Never set a fixed or worked-out figure. Change a Widget the cheapest way that works. If setting an amount cannot do it, send updateComponents for its existing surfaceId: replace a piece by id, or add a new piece and include its id in its parent's children. Preserve the other pieces and amounts. Include an AskChatbot button only when the Student should be able to ask about this view. When the Student asks for a separate example, or the existing Widget cannot show it, create a whole new surface with its own unique id. ValueIt puts it in a tab tagged "Built for you".`;

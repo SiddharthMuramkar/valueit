@@ -17,6 +17,7 @@ import {
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 import type { z } from "zod";
 import type { Citation } from "@/lesson-attempts/exchange";
+import type { LessonPlan } from "@/lesson-plans/read-lesson-plan";
 import {
   type AmountSet,
   amountAt,
@@ -38,36 +39,75 @@ import {
   financeRuleApis,
   isStackBlock,
   isSwitchBlock,
+  readRegisteredPiece,
   rowsTakenBy,
   type WidgetMessages,
   widgetPaneRows,
 } from "./building-blocks";
+import type { FinanceRuleName } from "./finance-rules";
 
-const buildingBlocks = new Catalog(
-  buildingBlocksId,
-  "1.0",
-  buildingBlockApis,
-  financeRuleApis,
-  { instructions: buildingBlockInstructions },
-);
+/** The Building blocks with these finance rules, for a reply's check or for the model. */
+const catalogWith = (rules: typeof financeRuleApis) =>
+  new Catalog(buildingBlocksId, "1.0", buildingBlockApis, rules, {
+    instructions: buildingBlockInstructions,
+  });
+
+const processorFor = (catalog: ReturnType<typeof catalogWith>) =>
+  new A2uiGenerator(
+    [new CatalogConfig(catalog)],
+    undefined,
+    new DirectJsonFormatFactory(),
+  ).createProcessor({ supportedCatalogIds: [buildingBlocksId] });
+
+/** Every block and every finance rule: the set a reply is read against. */
+const buildingBlocks = catalogWith(financeRuleApis);
 
 let processor: A2uiRequestProcessor | undefined;
 
 function widgetProcessor() {
-  processor ??= new A2uiGenerator(
-    [new CatalogConfig(buildingBlocks)],
-    undefined,
-    new DirectJsonFormatFactory(),
-  ).createProcessor({ supportedCatalogIds: [buildingBlocksId] });
+  processor ??= processorFor(buildingBlocks);
   return processor;
 }
 
 /**
- * The description of the Building blocks that goes to the Chatbot with each
- * turn: every block and finance rule, and how a reply carries a Widget.
+ * The finance rules every turn is told of, whatever its Lesson Plan names.
+ * The rest are told only to a turn whose Plan's tables name them, so a rule
+ * added for one Lesson costs no other Lesson's turns anything.
  */
-export function describeBuildingBlocks() {
-  return widgetProcessor().promptSnippet;
+const baseFinanceRules: readonly FinanceRuleName[] = [
+  "add",
+  "subtract",
+  "smaller",
+  "percentage",
+  "tax",
+  "presentValue",
+  "presentValueOfPayments",
+];
+
+/** The description for each set of finance rules, by their names. */
+const descriptions = new Map<string, string>();
+
+/**
+ * The description of the Building blocks that goes to the Chatbot with each
+ * turn: every block, the base finance rules and those the turn's Lesson Plan
+ * names in its tables, and how a reply carries a Widget. A reply is still read
+ * against every finance rule.
+ */
+export function describeBuildingBlocks(plan: Pick<LessonPlan, "widgetBriefs">) {
+  const named = new Set<string>(baseFinanceRules);
+  for (const brief of plan.widgetBriefs) {
+    for (const worked of brief.amounts) {
+      if (worked.kind === "rule") named.add(worked.rule);
+    }
+  }
+  const rules = financeRuleApis.filter(({ name }) => named.has(name));
+  const key = rules.map(({ name }) => name).join(" ");
+  let description = descriptions.get(key);
+  if (description === undefined) {
+    description = processorFor(catalogWith(rules)).promptSnippet;
+    descriptions.set(key, description);
+  }
+  return description;
 }
 
 /** What a reply that has passed the Widget check comes to. */
@@ -474,6 +514,10 @@ function brokenRules(surface: SurfaceModel): string[] {
     }
   }
 
+  // What a block in a folder of its own checks of itself.
+  for (const { id, type, properties } of components)
+    broken.push(...checkRegisteredPiece(id, type, properties));
+
   // The Widget is not too big for its pane.
   const byId = new Map(components.map((c) => [c.id, c]));
   const rowsFor = (id: string): number => {
@@ -487,11 +531,11 @@ function brokenRules(surface: SurfaceModel): string[] {
           ? properties.sides
           : [];
     return (
-      rowsTakenBy(type) +
+      rowsTakenBy(type, properties) +
       Math.max(
         0,
         ...sides.map(({ child }: { child: string }) =>
-          rowsTakenBy(byId.get(child)?.type ?? ""),
+          rowsTakenBy(byId.get(child)?.type ?? "", byId.get(child)?.properties),
         ),
       )
     );
@@ -506,7 +550,8 @@ function brokenRules(surface: SurfaceModel): string[] {
       Math.max(...row.map((c) => rowsFor(typeof c === "string" ? c : c.id))),
     0,
   );
-  if (rows > widgetPaneRows) {
+  // A piece its schema refuses takes rows past counting, and is wrong above.
+  if (rows > widgetPaneRows && Number.isFinite(rows)) {
     broken.push(
       `The Widget is too big for the Widget pane: its Building blocks take ${rows} rows, and the pane holds ${widgetPaneRows}. Show fewer amounts or blocks.`,
     );
@@ -525,6 +570,25 @@ function brokenRules(surface: SurfaceModel): string[] {
     }
   }
   return broken;
+}
+
+/**
+ * What is wrong with a piece of a block in a folder of its own, one line
+ * each: what its block's own check finds, or, where its schema refuses it
+ * even without the keys A2UI allows on every piece, why. Such a piece is
+ * wrong in itself, so it never passes with its check skipped. Nothing for a
+ * piece of any other block.
+ */
+export function checkRegisteredPiece(
+  id: string,
+  type: string,
+  properties: unknown,
+): string[] {
+  const read = readRegisteredPiece(type, properties);
+  if (!read) return [];
+  if (read.refused !== undefined)
+    return [`The ${type} "${id}" does not read as a ${type}: ${read.refused}.`];
+  return read.api.check?.(id, read.props) ?? [];
 }
 
 /** Every path a block reads, in its own properties and in the finance rules it calls. */

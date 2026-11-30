@@ -21,8 +21,15 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
-import { writeFigure } from "@/lesson-plans/figures";
 import { asControl, type Control } from "./amounts";
+import { registeredBlocks } from "./blocks";
+import type { Tone } from "./blocks/shared-schema";
+import {
+  asFigure,
+  litTop,
+  useWhatChanged,
+  written,
+} from "./blocks/shared-view";
 import {
   AmountSliderApi,
   AskChatbotApi,
@@ -38,23 +45,11 @@ import {
   PaymentSplitApi,
   SideBySideApi,
   StepDownApi,
-  type Tone,
   TwoWaySwitchApi,
   WidgetFrameApi,
 } from "./building-blocks";
 import { runFinanceRule } from "./finance-rules";
 import { useLightLinks, useLinkedAmount } from "./linked-highlighting";
-
-const asFigure = (value: unknown) =>
-  typeof value === "number" && Number.isFinite(value) ? value : undefined;
-
-/** A solid block's lit top edge, in the Royal blocks look. */
-const litTop = "shadow-[inset_0_2px_0_rgb(255_255_255/0.25)]";
-
-const written = (value: unknown) => {
-  const figure = asFigure(value);
-  return figure === undefined ? "—" : writeFigure(figure);
-};
 
 type Scale = { lowest: number; highest: number };
 
@@ -99,10 +94,22 @@ function useOneScale(own: Scale, reach: Scale): Scale {
 /** The Lesson pane can offer actions for the Widget currently on screen. */
 export const WidgetFrameAction = createContext<ReactNode>(null);
 
+/**
+ * A2UI wraps each Building block in a host element of its own, which takes no
+ * room. The older blocks' hosts are listed in `globals.css`; those of the
+ * blocks in folders of their own come from the registry, here.
+ */
+const registeredHosts = `:is(${registeredBlocks
+  .map(({ api }) => `a2ui-react-${api.name.toLowerCase()}`)
+  .join(", ")}) { display: contents; }`;
+
 const WidgetFrame = createComponentImplementation(
   WidgetFrameApi,
   ({ props, buildChild }) => (
     <article className="flex min-h-0 flex-1 flex-col gap-4 px-8 pt-6 pb-6">
+      <style href="registered-building-block-hosts" precedence="default">
+        {registeredHosts}
+      </style>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="widget-title text-2xl font-medium tracking-tight text-balance">
           {props.title}
@@ -739,23 +746,6 @@ function reachOfLines(lines: Line[]): Scale {
 }
 
 /**
- * Which lines changed when the amounts last moved: undefined until they first
- * move, then whether each line's amount differs from what it was just before.
- */
-function useWhatChanged(amounts: (number | undefined)[]) {
-  const [before, setBefore] = useState(amounts);
-  const [changed, setChanged] = useState<boolean[]>();
-  const moved =
-    amounts.length !== before.length ||
-    amounts.some((amount, place) => amount !== before[place]);
-  if (moved) {
-    setBefore(amounts);
-    setChanged(amounts.map((amount, place) => amount !== before[place]));
-  }
-  return changed;
-}
-
-/**
  * One line of a step-down. `changed` says whether it changed when the amounts
  * last moved, and is undefined until they first move.
  */
@@ -1343,6 +1333,7 @@ export const buildingBlockViews = new Catalog(
     switchView(MarkedSwitchApi),
     AmountSlider,
     AskChatbot,
+    ...registeredBlocks.map(({ view }) => view),
   ],
   financeRuleFunctions,
 );

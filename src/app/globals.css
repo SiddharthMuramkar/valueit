@@ -151,7 +151,11 @@
   --color-loss: var(--loss);
 }
 
-/* A2UI wraps each Building block in a host element of its own. It takes no room. */
+/*
+ * A2UI wraps each Building block in a host element of its own. It takes no room.
+ * The blocks in folders of their own, listed in src/widgets/blocks/index.ts,
+ * get the same rule from that list, in building-block-views.tsx.
+ */
 :is(
   a2ui-react-widget,
   :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks),

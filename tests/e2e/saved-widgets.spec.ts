@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { buildingBlocksId } from "@/widgets/building-blocks";
 import { enterAs, test } from "./made-up-people";
 
 test.skip(
@@ -11,7 +12,7 @@ test.skip(
 const lessonOne = "/accounting-101/1";
 const turnAddress = `${lessonOne}/turn`;
 const amountsAddress = `${lessonOne}/amounts`;
-const currentSet = "https://value-it.xyz/building-blocks/readable-charts";
+const currentSet = buildingBlocksId;
 const olderSet = "https://value-it.xyz/building-blocks/1";
 
 const sql = () => neon(process.env.DATABASE_URL ?? "");

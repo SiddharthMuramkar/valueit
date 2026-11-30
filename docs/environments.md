@@ -63,6 +63,7 @@ Local work and GitHub checks do not sign in with Google. Development holds no Go
 
 - `VALUEIT_SIGN_IN=stand-in` swaps in the `*.standin.ts(x)` files when the app is built or run. `pnpm dev:test` and the browser tests set it.
 - Its sign-in page lists the made-up identities and can invent a new `@example.test` person. It trusts whoever asks, so it must never be reachable from another machine: `pnpm dev:test` and the browser tests serve it on this computer only.
+- It also draws a gallery of Building blocks at `/blocks`, `src/app/blocks/gallery.standin.tsx`: each block in a folder of its own, from its sample, so a browser test can try one without a Lesson or a database. In any other build there is no `/blocks`: a signed-out visitor is sent to sign in, as everywhere, and a signed-in one is answered 404, which `pnpm check` shows on a Production build.
 - A build on Vercel that asks for it fails, and no other build contains it. `pnpm check` proves both: it tries the Production build with the stand-in, then runs a Production build and shows that the stand-in's cookie lets nobody in.
 
 `pnpm check` also shows that a Production build's Google button goes straight to Google, with the build's own address as the callback, and that the browser asks for no other site. It also shows that an answer from Google that does not check out ends on the sign-in page.

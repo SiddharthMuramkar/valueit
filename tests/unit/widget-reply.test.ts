@@ -330,8 +330,11 @@ for (const standardPiece of [
   });
 }
 
+/** A Lesson Plan whose tables name no finance rule: the base rules alone. */
+const namingNoRules = { widgetBriefs: [] };
+
 test("the description of the Building blocks names every block and finance rule", () => {
-  const description = describeBuildingBlocks();
+  const description = describeBuildingBlocks(namingNoRules);
 
   for (const name of [
     "Widget",
@@ -432,7 +435,7 @@ test("the Chatbot's words come apart into plain words and words about an amount"
 });
 
 test("the description of the Building blocks names the new blocks and says how words point at an amount", () => {
-  const description = describeBuildingBlocks();
+  const description = describeBuildingBlocks(namingNoRules);
 
   expect(description).toContain('"PaymentSplit"');
   expect(description).toContain('"StepDown"');
@@ -568,7 +571,7 @@ test("a figure worked out more than five calls deep fails the Widget check", () 
 });
 
 test("the description of the Building blocks names the new blocks, and says how deep a figure's calls can go and where a switch starts", () => {
-  const description = describeBuildingBlocks();
+  const description = describeBuildingBlocks(namingNoRules);
 
   for (const name of ["Bridge", "SideBySide", "TwoWaySwitch", "Links"]) {
     expect(description).toContain(`"${name}"`);

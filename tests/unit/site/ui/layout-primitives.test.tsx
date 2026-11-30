@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { Frame } from "@/site/ui/Frame";
-import { ResultSentence } from "@/site/ui/ResultSentence";
 import { RuledRows } from "@/site/ui/RuledRows";
 import { Split } from "@/site/ui/Split";
 import { Stage } from "@/site/ui/Stage";
@@ -63,16 +62,6 @@ test("steps are numbered in order", () => {
 
   expect(html).toMatch(/^<ol /);
   expect(textOf(html)).toBe("|1|Ask|2|Wait|The owner decides.|3|Open|");
-});
-
-test("a result sentence is a status region that keeps its lines", () => {
-  const html = renderToStaticMarkup(
-    <ResultSentence lines={3}>Both sides grow.</ResultSentence>,
-  );
-
-  expect(html).toMatch(/^<p role="status"/);
-  expect(html).toContain('style="--lines:3"');
-  expect(html).toContain(">Both sides grow.</p>");
 });
 
 test("a split puts the text before the second column", () => {

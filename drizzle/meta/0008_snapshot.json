@@ -1,6 +1,6 @@
 {
-  "id": "c719e2ff-9177-405c-a36c-eae8dde6513c",
-  "prevId": "f99d69e1-0f16-47df-aa70-6ae2ac90bc61",
+  "id": "3ea7a3f5-e1fe-4dfb-831a-c4c290289a82",
+  "prevId": "a54ffe2c-c5f2-4fa8-8204-79bc7bfe4d3d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -93,26 +93,26 @@
         "exchanges_attempt_id_lesson_attempts_id_fk": {
           "name": "exchanges_attempt_id_lesson_attempts_id_fk",
           "tableFrom": "exchanges",
+          "tableTo": "lesson_attempts",
           "columnsFrom": [
             "attempt_id"
           ],
-          "tableTo": "lesson_attempts",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "exchanges_attempt_id_place_unique": {
           "name": "exchanges_attempt_id_place_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "attempt_id",
             "place"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -167,6 +167,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -174,40 +180,40 @@
         "lesson_attempts_student_id_people_id_fk": {
           "name": "lesson_attempts_student_id_people_id_fk",
           "tableFrom": "lesson_attempts",
+          "tableTo": "people",
           "columnsFrom": [
             "student_id"
           ],
-          "tableTo": "people",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lesson_attempts_plan_version_id_lesson_plan_versions_id_fk": {
           "name": "lesson_attempts_plan_version_id_lesson_plan_versions_id_fk",
           "tableFrom": "lesson_attempts",
+          "tableTo": "lesson_plan_versions",
           "columnsFrom": [
             "plan_version_id"
           ],
-          "tableTo": "lesson_plan_versions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lesson_attempts_student_id_topic_lesson_unique": {
           "name": "lesson_attempts_student_id_topic_lesson_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "student_id",
             "topic",
             "lesson"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -268,27 +274,27 @@
         "lesson_plan_versions_material_version_id_material_versions_id_fk": {
           "name": "lesson_plan_versions_material_version_id_material_versions_id_fk",
           "tableFrom": "lesson_plan_versions",
+          "tableTo": "material_versions",
           "columnsFrom": [
             "material_version_id"
           ],
-          "tableTo": "material_versions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lesson_plan_versions_topic_lesson_digest_unique": {
           "name": "lesson_plan_versions_topic_lesson_digest_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "topic",
             "lesson",
             "digest"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -323,28 +329,28 @@
         "material_passages_version_id_material_versions_id_fk": {
           "name": "material_passages_version_id_material_versions_id_fk",
           "tableFrom": "material_passages",
+          "tableTo": "material_versions",
           "columnsFrom": [
             "version_id"
           ],
-          "tableTo": "material_versions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "material_passages_passage_id_passages_id_fk": {
           "name": "material_passages_passage_id_passages_id_fk",
           "tableFrom": "material_passages",
+          "tableTo": "passages",
           "columnsFrom": [
             "passage_id"
           ],
-          "tableTo": "passages",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -409,25 +415,25 @@
         "material_versions_list_file_id_source_files_id_fk": {
           "name": "material_versions_list_file_id_source_files_id_fk",
           "tableFrom": "material_versions",
+          "tableTo": "source_files",
           "columnsFrom": [
             "list_file_id"
           ],
-          "tableTo": "source_files",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "material_versions_list_file_id_unique": {
           "name": "material_versions_list_file_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "list_file_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -512,25 +518,25 @@
         "passages_source_file_id_source_files_id_fk": {
           "name": "passages_source_file_id_source_files_id_fk",
           "tableFrom": "passages",
+          "tableTo": "source_files",
           "columnsFrom": [
             "source_file_id"
           ],
-          "tableTo": "source_files",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "passages_digest_unique": {
           "name": "passages_digest_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "digest"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -639,17 +645,17 @@
       "uniqueConstraints": {
         "source_files_digest_unique": {
           "name": "source_files_digest_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "digest"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "source_files_key_unique": {
           "name": "source_files_key_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "key"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -716,15 +722,15 @@
         "usage_records_student_id_people_id_fk": {
           "name": "usage_records_student_id_people_id_fk",
           "tableFrom": "usage_records",
+          "tableTo": "people",
           "columnsFrom": [
             "student_id"
           ],
-          "tableTo": "people",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -781,26 +787,26 @@
         "widgets_attempt_id_lesson_attempts_id_fk": {
           "name": "widgets_attempt_id_lesson_attempts_id_fk",
           "tableFrom": "widgets",
+          "tableTo": "lesson_attempts",
           "columnsFrom": [
             "attempt_id"
           ],
-          "tableTo": "lesson_attempts",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "widgets_attempt_id_surface_id_unique": {
           "name": "widgets_attempt_id_surface_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "attempt_id",
             "surface_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -838,10 +844,10 @@
     }
   },
   "schemas": {},
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

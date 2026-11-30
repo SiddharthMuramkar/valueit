@@ -2,7 +2,17 @@ import type { Citation, TryAgain } from "@/lesson-attempts/exchange";
 import type { AboutToday, Call, ModelPath, Taught } from "./ai-services";
 import { passageSetting, searchPhraseSetting } from "./embedding-settings";
 import { amountsGiven, changesAskedFor } from "./scripted-changes";
-import { scriptedWidgets } from "./scripted-widgets";
+import {
+  builtUnlessOnScreen,
+  pickExplained,
+  stuckHelped,
+  withWidget,
+} from "./scripted-picks";
+import {
+  type Flaw,
+  scriptedPointing,
+  theCartsBalanceSheet,
+} from "./scripted-widgets";
 import type { Search } from "./searching";
 import { madeUpVector } from "./stand-in-vectors";
 
@@ -44,18 +54,32 @@ export const standIn: ModelPath = {
     };
   },
 
-  async teach({ idea, conversation, onScreen, did, aboutToday, search }) {
+  async teach(teachingTurn) {
+    const { idea, conversation, onScreen, did, aboutToday, search, repair } =
+      teachingTurn;
     const reply = `Scripted reply ${conversation.length + 1}`;
-    if (did.kind === "opened") {
-      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
-      const widget = scriptedWidgets[idea.widgetBrief];
-      // Written as the model is told to write a Widget beside its words.
+    if (did.kind === "picked") {
       return answered({
         ended: "answered",
-        reply: widget
-          ? `${words}\n<a2ui-json>\n${JSON.stringify(widget)}\n</a2ui-json>`
-          : words,
         citations: [],
+        reply: pickExplained(reply, did, teachingTurn),
+      });
+    }
+    if (did.kind === "stuck") {
+      return answered({
+        ended: "answered",
+        citations: [],
+        reply: stuckHelped(reply, teachingTurn),
+      });
+    }
+    if (did.kind === "opened") {
+      const pointing = scriptedPointing[idea.widgetBrief];
+      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}`;
+      const widget = builtUnlessOnScreen(idea.widgetBrief, onScreen);
+      return answered({
+        ended: "answered",
+        citations: [],
+        reply: withWidget(words, widget),
       });
     }
     if (did.words.startsWith("Act out a refusal")) {
@@ -95,10 +119,34 @@ export const standIn: ModelPath = {
         citations: [],
       });
     }
+    const words = `${reply}: you said “${did.words}”.${amountsGiven(onScreen)}`;
+    const script = Object.entries(widgetScripts).find(([acted]) =>
+      did.words.startsWith(`Act out ${acted}`),
+    )?.[1];
+    if (!script) {
+      return answered({
+        ended: "answered",
+        citations: [],
+        reply: `${words}${changesAskedFor(did.words, onScreen)}`,
+      });
+    }
+
+    const call = repair ? callThatBuilt(repair.reply) + 1 : 1;
+    const built = script[call - 1];
+    if (built === "cut short") return answered(tryAgain("cut short"));
+    const widget = writtenOut(
+      theCartsBalanceSheet(
+        `The cart's balance sheet (call ${call})`,
+        built === "whole" ? undefined : built,
+        // A new surface: A2UI builds none under the name of one on screen.
+        `W2-${conversation.length + 1}`,
+      ),
+    );
+    // A repair sends the Widget alone, as the model is asked to.
     return answered({
       ended: "answered",
-      reply: `${reply}: you said “${did.words}”.${amountsGiven(onScreen)}${changesAskedFor(did.words, onScreen)}`,
       citations: [],
+      reply: repair ? widget : `${words}\n${widget}`,
     });
   },
 
@@ -114,6 +162,29 @@ export const standIn: ModelPath = {
     return madeUpVector(phrase, searchPhraseSetting);
   },
 };
+
+/** A Widget, written as the model is told to write one beside its words. */
+const writtenOut = (widget: unknown) =>
+  `<a2ui-json>\n${JSON.stringify(widget)}\n</a2ui-json>`;
+
+/** What each call of a turn builds, by what the Student's message acts out. */
+const widgetScripts: Record<string, (Flaw | "whole" | "cut short")[]> = {
+  "a Widget that fails its check once": ["cash stored as an input", "whole"],
+  "a Widget that fails its check twice": [
+    "cash stored as an input",
+    "loan outside its range",
+    "whole",
+  ],
+  "a Widget whose repair is cut short": [
+    "cash stored as an input",
+    "cut short",
+  ],
+};
+
+/** Which call of the turn built a scripted Widget, read from its title. */
+function callThatBuilt(reply: string) {
+  return Number(/\(call (\d+)\)/.exec(reply)?.[1] ?? 0);
+}
 
 function judged(words: string): AboutToday {
   if (words.startsWith("Act out an unclear question")) return "unclear";

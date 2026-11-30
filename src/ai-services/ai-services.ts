@@ -5,9 +5,11 @@ import { usageRecords } from "@/db/schema";
 import type {
   Citation,
   Exchange,
+  Picked,
   StudentDid,
   TryAgain,
 } from "@/lesson-attempts/exchange";
+import type { TestIntuition } from "@/lesson-plans/read-lesson-plan";
 import type { SavedWidget } from "@/widgets/amounts";
 import { type ModelJob, model } from "./model-jobs";
 import { openAi } from "./openai";
@@ -60,6 +62,17 @@ export type TeachingTurn = {
   /** The idea the Student is on, and the Widget brief it opens beside. */
   idea: { number: number; of: number; title: string; widgetBrief: string };
   /**
+   * The idea's Test intuition, where it has one, as the Plan gives it, and the
+   * picks made on it before this turn. Code holds the picks, and shows the
+   * question and its answers; the Chatbot is told them.
+   */
+  testIntuition?: { asked: TestIntuition; picks: Picked[] };
+  /**
+   * Whether the Student has reached "What to keep", which finished the
+   * Lesson. They stay on its last idea.
+   */
+  finished?: boolean;
+  /**
    * The passages of Damodaran's material the Plan names for that idea, in the
    * Plan's order: for the Chatbot to teach from, never to show as a source.
    */
@@ -84,6 +97,11 @@ export type TeachingTurn = {
    * own Lesson or Topic, and within the turn's limit.
    */
   search: Search;
+  /**
+   * Set when the Widget in the model's reply failed the Widget check: that
+   * reply, and why its Widget failed. The model is asked for the Widget again.
+   */
+  repair?: { reply: string; reason: string };
 };
 
 /** How a teaching call ended. */

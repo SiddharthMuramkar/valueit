@@ -47,29 +47,36 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1796032608884,
-      "tag": "0006_web_citations",
+      "when": 1796033667756,
+      "tag": "0006_finished_attempts",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "7",
-      "when": 1796032618627,
-      "tag": "0007_web_searches",
+      "when": 1796034334723,
+      "tag": "0007_web_citations",
       "breakpoints": true
     },
     {
       "idx": 8,
       "version": "7",
-      "when": 1796033252812,
-      "tag": "0008_pgvector",
+      "when": 1796034336017,
+      "tag": "0008_web_searches",
       "breakpoints": true
     },
     {
       "idx": 9,
       "version": "7",
-      "when": 1796033258833,
-      "tag": "0009_course_material_search",
+      "when": 1796034337030,
+      "tag": "0009_pgvector",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796034337992,
+      "tag": "0010_course_material_search",
       "breakpoints": true
     }
   ]

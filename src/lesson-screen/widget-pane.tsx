@@ -11,33 +11,61 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type {
+  Exchange,
+  StudentDid,
+  TurnAsked,
+} from "@/lesson-attempts/exchange";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
+import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
-  started(did: StudentDid): void;
+  started(did: TurnAsked): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
   /** The turn ended, with the exchange it saved, or came to nothing. */
-  ended(exchange?: Pick<Exchange, "widget" | "amountsSet">): void;
+  ended(exchange?: Pick<Exchange, "did" | "widget" | "amountsSet">): void;
+  /**
+   * How the conversation takes a turn, handed to the Widget pane so that a
+   * Test intuition pick there is a turn like any other.
+   */
+  takeWith(take: (did: TurnAsked) => void): void;
+};
+
+/** What the Widget pane knows of the turns, for a Test intuition. */
+type PaneTurns = {
+  /** What the Student did that the Chatbot is answering now. */
+  answering?: TurnAsked;
+  /** What the Student did in each turn that ended on this page, oldest first. */
+  endedHere: StudentDid[];
+  /** Takes a turn, as the conversation does. */
+  ask(did: TurnAsked): void;
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
 type Shown = { surface: Surface; arrival: number };
 
 const TurnsContext = createContext<Turns>({
-  started() {},
+  async started() {},
   amounts: () => ({}),
   ended() {},
+  takeWith() {},
 });
 const PaneContext = createContext<{ building: boolean; shown?: Shown }>({
   building: false,
 });
+const PaneTurnsContext = createContext<PaneTurns>({
+  endedHere: [],
+  ask() {},
+});
 
 /** Lets the conversation tell the Widget pane when turns start and end. */
 export const useTurns = () => useContext(TurnsContext);
+
+/** Lets the Widget pane follow the turns, and take one for a pick. */
+export const usePaneTurns = () => useContext(PaneTurnsContext);
 
 /**
  * Holds what the Widget pane shows while the Lesson screen is open: the
@@ -59,8 +87,15 @@ export function WidgetStage({
 }) {
   const [building, setBuilding] = useState(false);
   const [shown, setShown] = useState<Shown>();
+  const [answering, setAnswering] = useState<TurnAsked>();
+  const [endedHere, setEndedHere] = useState<StudentDid[]>([]);
   // The Widget on screen, for the turns to read and change between renders.
   const onScreen = useRef<Surface>(undefined);
+  const takeTurn = useRef<(did: TurnAsked) => void>(undefined);
+
+  const saving = useRef(Promise.resolve());
+  const flush = useRef<() => void>(undefined);
+  const turnInProgress = useRef(false);
 
   const turns = useMemo<Turns>(() => {
     const show = (surface: Surface) => {
@@ -72,13 +107,22 @@ export function WidgetStage({
     };
     return {
       // Opening an idea is the turn that builds the idea's Widget.
-      started: (did) => setBuilding(did.kind === "opened"),
+      started: async (did) => {
+        setBuilding(did.kind === "opened");
+        setAnswering(did);
+        flush.current?.();
+        turnInProgress.current = true;
+        await saving.current;
+      },
       amounts: () => {
         const surface = onScreen.current;
         return surface ? { [surface.id]: amountsOn(surface) } : {};
       },
       ended: (exchange) => {
         setBuilding(false);
+        setAnswering(undefined);
+        if (exchange) setEndedHere((before) => [...before, exchange.did]);
+        turnInProgress.current = false;
         const surface = exchange?.widget && drawn(exchange.widget);
         if (surface) show(surface);
         // The blocks move by themselves to the amounts the Chatbot set.
@@ -87,9 +131,17 @@ export function WidgetStage({
             onScreen.current.dataModel.set(`/${amount}`, to);
           }
         }
+        flush.current?.();
+      },
+      takeWith: (take) => {
+        takeTurn.current = take;
       },
     };
   }, []);
+  const paneTurns = useMemo<PaneTurns>(
+    () => ({ answering, endedHere, ask: (did) => takeTurn.current?.(did) }),
+    [answering, endedHere],
+  );
 
   // Replayed in the browser, with no call to the Chatbot.
   useEffect(() => {
@@ -103,30 +155,39 @@ export function WidgetStage({
     const surface = shown?.surface;
     if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
-    const save = () => {
-      waiting = undefined;
-      void fetch(amountsAddress, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
-        keepalive: true,
-      }).catch(() => {
-        // Not saved: the amounts go with the next turn, and save again on the next move.
+    let dirty = false;
+    const saveNow = () => {
+      clearTimeout(waiting);
+      if (!dirty) return;
+      dirty = false;
+      const body = JSON.stringify({
+        amounts: { [surface.id]: amountsOn(surface) },
+      });
+      // Write in order, including the last move before a turn. A slow save
+      // must never overwrite a newer amount set by the Chatbot.
+      saving.current = saving.current.then(async () => {
+        try {
+          await fetch(amountsAddress, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            keepalive: true,
+          });
+        } catch {
+          // The amounts go with the next turn and save again on the next move.
+        }
       });
     };
     const saveSoon = () => {
+      dirty = true;
       clearTimeout(waiting);
-      waiting = setTimeout(save, 300);
+      if (!turnInProgress.current) waiting = setTimeout(saveNow, 300);
     };
-    const saveNow = () => {
-      if (waiting) {
-        clearTimeout(waiting);
-        save();
-      }
-    };
+    flush.current = saveNow;
     const moved = surface.dataModel.subscribe("/", saveSoon);
     window.addEventListener("pagehide", saveNow);
     return () => {
+      flush.current = undefined;
       moved.unsubscribe();
       window.removeEventListener("pagehide", saveNow);
       saveNow();
@@ -135,7 +196,11 @@ export function WidgetStage({
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, shown }}>{children}</PaneContext>
+      <PaneContext value={{ building, shown }}>
+        <PaneTurnsContext value={paneTurns}>
+          <LinkedHighlighting>{children}</LinkedHighlighting>
+        </PaneTurnsContext>
+      </PaneContext>
     </TurnsContext>
   );
 }
@@ -185,7 +250,7 @@ export function WidgetPane() {
     return (
       <div
         key={shown.arrival}
-        className="widget-arrives flex min-h-0 flex-1 flex-col"
+        className="widget-arrives lamp-room flex min-h-0 flex-1 flex-col"
       >
         <A2uiSurface surface={shown.surface} />
       </div>

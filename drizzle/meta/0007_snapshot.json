@@ -1,6 +1,6 @@
 {
-  "id": "f99d69e1-0f16-47df-aa70-6ae2ac90bc61",
-  "prevId": "567a4952-86a1-466c-b679-dec390093030",
+  "id": "a54ffe2c-c5f2-4fa8-8204-79bc7bfe4d3d",
+  "prevId": "846bdcd0-cd77-4b86-91f4-73cc1271dc5e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -167,6 +167,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -693,12 +699,6 @@
         },
         "output_tokens": {
           "name": "output_tokens",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "web_searches": {
-          "name": "web_searches",
           "type": "integer",
           "primaryKey": false,
           "notNull": false

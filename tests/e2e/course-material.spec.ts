@@ -227,24 +227,27 @@ test("no passage reaches a Student's screen as a source", async ({
   await page.getByRole("button", { name: "Send" }).click();
   await expect(conversation).toHaveCount(3);
 
-  // What each turn sends back is the exchange alone: what the Student did, how
-  // the turn ended, the Chatbot's words and the amounts it set, with no passage
-  // beside them and no source among its citations, which only ever name web
-  // pages.
-  for (const response of [await opening, await answer]) {
-    const exchange = await response.json();
-    expect(Object.keys(exchange).sort()).toEqual([
-      "amountsSet",
-      "citations",
-      "did",
-      "ended",
-      "idea",
-      "reply",
-    ]);
-    expect(exchange.citations).toEqual([]);
-  }
-  // Everything the page holds, the words on screen and the data behind them.
-  const shown = (await page.locator("html").textContent()) ?? "";
+  // The opening builds W1. The next turn only answers the question.
+  const exchangeKeys = [
+    "amountsSet",
+    "citations",
+    "did",
+    "ended",
+    "idea",
+    "reply",
+  ];
+  const first = await (await opening).json();
+  const next = await (await answer).json();
+  expect(first.citations).toEqual([]);
+  expect(next.citations).toEqual([]);
+  expect(Object.keys(first).sort()).toEqual([...exchangeKeys, "widget"]);
+  expect(Object.keys(next).sort()).toEqual(exchangeKeys);
+  // Neither the exchanges nor the rendered page carry the private passages.
+  const shown = JSON.stringify([
+    first,
+    next,
+    await page.locator("html").textContent(),
+  ]);
   for (const { reference, text } of madeUpMaterial().passages) {
     expect(shown).not.toContain(reference);
     expect(shown).not.toContain(text);

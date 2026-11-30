@@ -2,10 +2,36 @@ import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
-  /** Opened the Lesson, on its first idea. */
+  /** Opened the idea they are on: the Lesson's first, or the next after Go on. */
   | { kind: "opened" }
   /** Typed a message. */
-  | { kind: "said"; words: string };
+  | { kind: "said"; words: string }
+  /**
+   * Picked an answer to the Test intuition of the idea they are on. Code marks
+   * it right or wrong from the Plan, never the Chatbot.
+   */
+  | {
+      kind: "picked";
+      testIntuition: number;
+      /** The answer's letter in the Plan: a, b, c or d. */
+      answer: string;
+      /** The answer, as the Plan words it. */
+      text: string;
+      right: boolean;
+    }
+  /** Pressed I'm stuck. */
+  | { kind: "stuck" };
+
+/** A pick, as code recorded it. */
+export type Picked = Extract<StudentDid, { kind: "picked" }>;
+
+/**
+ * What the browser asks a turn for. A pick names only its answer: whether it
+ * is right is the server's to say.
+ */
+export type TurnAsked =
+  | Exclude<StudentDid, Picked>
+  | { kind: "picked"; answer: string };
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {
@@ -52,3 +78,38 @@ export type TryAgain = "failed" | "cut short" | "empty" | "stopped";
 
 /** The longest message a Student can send, in characters. */
 export const longestMessage = 2000;
+
+/** Whether the Chatbot has opened an idea: it opens each one once. */
+export function hasOpened(
+  idea: number,
+  conversation: Pick<Exchange, "idea" | "did">[],
+) {
+  return conversation.some(
+    (exchange) => exchange.idea === idea && exchange.did.kind === "opened",
+  );
+}
+
+/** The picks made on one Test intuition, oldest first. */
+export function picksOn(
+  testIntuition: number,
+  conversation: Pick<Exchange, "did">[],
+): Picked[] {
+  return conversation.flatMap(({ did }) =>
+    did.kind === "picked" && did.testIntuition === testIntuition ? [did] : [],
+  );
+}
+
+/**
+ * Whether the Student may go on from the idea they are on: once its Test
+ * intuition is right, or, for an idea with none, once the Chatbot has opened
+ * it. Code decides this, never the Chatbot.
+ */
+export function mayGoOn(
+  idea: { number: number; testIntuition?: number },
+  conversation: Pick<Exchange, "idea" | "did">[],
+) {
+  if (idea.testIntuition !== undefined) {
+    return picksOn(idea.testIntuition, conversation).some(({ right }) => right);
+  }
+  return hasOpened(idea.number, conversation);
+}

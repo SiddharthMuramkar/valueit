@@ -150,7 +150,7 @@ test("an ordinary question makes no search, counted from the route's own record"
   await expect(saidOn(page)).toHaveCount(1);
 
   await expect(await askAndWait(page, "What is equity?")).toHaveText(
-    "Chatbot: Scripted reply 2: you said “What is equity?”.",
+    "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",
   );
 
   expect(await searchesRecordedFor(email)).toEqual([]);

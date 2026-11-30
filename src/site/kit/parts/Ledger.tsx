@@ -1,5 +1,6 @@
+import { Count } from "../motion/Count";
 import { formatIn } from "../sums/format";
-import type { LedgerGroup, Unit } from "../types";
+import type { LedgerGroup, MovedBy, Unit } from "../types";
 import styles from "./Ledger.module.css";
 
 export type LedgerProps = {
@@ -7,10 +8,19 @@ export type LedgerProps = {
   unit: Unit;
   lit: ReadonlySet<string>;
   changed: ReadonlySet<string>;
+  /** Who moved the values last: the Chatbot's moves count the figures. */
+  lastBy?: MovedBy | null;
 };
 
 /** Every name and amount of a picture again, in words and figures. */
-export function Ledger({ groups, unit, lit, changed }: LedgerProps) {
+export function Ledger({
+  groups,
+  unit,
+  lit,
+  changed,
+  lastBy = null,
+}: LedgerProps) {
+  const write = (n: number) => formatIn(unit, n);
   return (
     <div className={styles.ledger} data-count={groups.length}>
       {groups.map((group) => (
@@ -33,18 +43,24 @@ export function Ledger({ groups, unit, lit, changed }: LedgerProps) {
                     <span className={styles.note}> {row.note}</span>
                   ) : null}
                 </span>
-                <span className={styles.amount}>
-                  {formatIn(unit, row.value)}
-                </span>
+                <Count
+                  className={styles.amount}
+                  value={row.value}
+                  by={lastBy}
+                  format={write}
+                />
               </li>
             ))}
           </ul>
           {group.total ? (
             <p className={styles.total}>
               <span>{group.total.name}</span>
-              <span className={styles.amount}>
-                {formatIn(unit, group.total.value)}
-              </span>
+              <Count
+                className={styles.amount}
+                value={group.total.value}
+                by={lastBy}
+                format={write}
+              />
             </p>
           ) : null}
         </div>

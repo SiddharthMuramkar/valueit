@@ -66,6 +66,13 @@ export const words = {
     lessons: (n: number) => plural(n, "Lesson", "Lessons"),
     minutes: (n: number) => plural(n, "minute", "minutes"),
   },
+  /** The shell around every Widget. `{name}` is filled in by the shell. */
+  shell: {
+    reset: "Reset",
+    stepDown: "{control}, down {step}",
+    stepUp: "{control}, up {step}",
+    range: "from {min} to {max}, by {step} at a time",
+  },
 
   "balance-sheet": {
     title: "The cart's balance sheet",

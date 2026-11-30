@@ -1,17 +1,51 @@
 /* The Widget's frame: the one lit object on the page. Kinds below 30rem of
-   room draw their narrow layout from `@container widget`. */
+   room draw their narrow layout from `@container widget`. Inside a Stage the
+   Stage is the surface, so the frame drops its own. */
 
 .widget {
   container: widget / inline-size;
   position: relative;
   display: grid;
-  row-gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s4);
+  row-gap: var(--s5);
   min-inline-size: 0;
   margin: 0;
   padding: clamp(1rem, 0.5rem + 2vw, 1.75rem);
   border-radius: var(--radius-4);
   background: var(--color-raised);
   color: var(--color-ink);
+}
+
+:where([data-stage]) .widget {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.widget > * {
+  grid-column: 1 / -1;
+}
+
+/* The title, and the sample label on its baseline; Reset at the right. */
+.head {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+  min-inline-size: 0;
+}
+
+.head > :last-child:not(:first-child) {
+  flex: 1 1 16em;
+}
+
+.reset {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
 }
 
 .title {
@@ -36,209 +70,10 @@
   }
 }
 
-.hand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-accent-text);
-}
-
-.icon {
-  flex: none;
-  inline-size: 1rem;
-  block-size: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 1rem 2.5rem;
-}
-
-.control {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  column-gap: 0.75rem;
-  min-inline-size: 0;
-}
-
-.controlLabel {
-  padding: 0;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-}
-
-.output {
-  font-size: var(--text-lead);
-  line-height: 1.1;
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-focus);
-  font-variant-numeric: tabular-nums lining-nums;
-  white-space: nowrap;
-}
-
-/* A native range: the keyboard and single-pointer way to every amount. */
-.range {
-  --track: 0.25rem;
-  --thumb: 1.375rem;
-  --stop: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p, 0));
-  grid-column: 1 / -1;
-  display: block;
-  inline-size: 100%;
-  block-size: var(--target);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-  appearance: none;
-}
-
-.range::-webkit-slider-runnable-track {
-  block-size: var(--track);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(
-    to right,
-    var(--color-accent) var(--stop),
-    var(--color-edge) var(--stop)
-  );
-}
-
-.range::-webkit-slider-thumb {
-  inline-size: var(--thumb);
-  block-size: var(--thumb);
-  margin-block-start: calc((var(--track) - var(--thumb)) / 2);
-  border: 2px solid var(--color-ink);
-  border-radius: 50%;
-  background: var(--color-accent);
-  appearance: none;
-}
-
-.range::-moz-range-track {
-  block-size: var(--track);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-edge);
-}
-
-.range::-moz-range-progress {
-  block-size: var(--track);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-}
-
-.range::-moz-range-thumb {
-  box-sizing: border-box;
-  inline-size: var(--thumb);
-  block-size: var(--thumb);
-  border: 2px solid var(--color-ink);
-  border-radius: 50%;
-  background: var(--color-accent);
-}
-
-.range:active::-webkit-slider-thumb {
-  background: var(--color-accent-lo);
-}
-
-.range:active::-moz-range-thumb {
-  background: var(--color-accent-lo);
-}
-
-.range:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-/* The Chatbot has its finger on this control. */
-.pointing {
-  grid-column: 1 / -1;
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-accent-text);
-}
-
-.control[data-pointed]::before,
-.switch[data-pointed]::before {
-  content: "";
-  position: absolute;
-  inset: -0.5rem -0.75rem;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-3);
-  background: var(--color-accent-wash);
-  pointer-events: none;
-}
-
-.switch {
-  position: relative;
-  display: grid;
-  row-gap: 0.5rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: var(--target);
-  padding-inline: 0.875rem 1rem;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  font-weight: var(--font-weight-ui);
-  cursor: pointer;
-}
-
-.option input {
-  inline-size: 1rem;
-  block-size: 1rem;
-  margin: 0;
-  accent-color: var(--color-accent);
-}
-
-.option:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-accent-wash);
-  font-weight: var(--font-weight-strong);
-}
-
-.option:has(input:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.sample {
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  color: var(--color-ink-quiet);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s5) 2.5rem;
 }
 
 .visuallyHidden {
@@ -253,12 +88,303 @@
   border: 0;
 }
 
-@media (forced-colors: active) {
-  .range {
-    appearance: auto;
+/* A block that can be picked up. The kinds say which way it moves; these
+   hold where they do not: a standing block takes the whole gesture, a bar
+   lying down leaves up and down to the page. */
+.box :where([data-grip]) {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.box :where([data-held]) {
+  cursor: grabbing;
+}
+
+.widget[data-lay="flat"] .box :where([data-grip]) {
+  touch-action: pan-y pinch-zoom;
+}
+
+@container widget (width < 30rem) {
+  .box :where([data-grip]) {
+    touch-action: pan-y pinch-zoom;
   }
-  .control[data-pointed]::before,
-  .switch[data-pointed]::before {
-    border-color: Highlight;
+}
+
+/* Being built. "plan": a dashed outline holds every part's place, nothing
+   else shows, so nothing moves the page when the parts arrive. "landing":
+   blocks land floor first, one stagger apart (rows top first); the totals
+   and the equals mark follow, then the controls. "now" lands the blocks
+   alone as the page first paints, with the totals there from the start.
+   The kinds can draw their own plan over this. */
+.widget[data-build="plan"] .title {
+  color: var(--color-ink-quiet);
+}
+
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ) {
+  outline: 1px dashed var(--color-edge);
+  outline-offset: -1px;
+}
+
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )
+  > *,
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )::before,
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )::after,
+.widget[data-build="plan"]
+  .box
+  :where([data-spring^="head:"], [data-spring="equals"]),
+.widget[data-build="plan"] .controls {
+  opacity: 0;
+}
+
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(2) {
+  --build-i: 1;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(3) {
+  --build-i: 2;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(4) {
+  --build-i: 3;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(5) {
+  --build-i: 4;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(6) {
+  --build-i: 5;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(7) {
+  --build-i: 6;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(8) {
+  --build-i: 7;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(9) {
+  --build-i: 8;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(10) {
+  --build-i: 9;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(11) {
+  --build-i: 10;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(12) {
+  --build-i: 11;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .widget[data-build="landing"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ),
+  .widget[data-arrive="now"][data-build="done"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    animation: land 360ms var(--ease-spring) both;
+    animation-delay: calc(var(--build-i, 0) * var(--stagger));
+  }
+
+  .widget[data-build="landing"] .box :where([data-spring^="head:"]) {
+    animation: arrive var(--t-base) var(--ease-out) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
+  }
+
+  .widget[data-build="landing"] .box :where([data-spring="equals"]) {
+    animation: pop 300ms var(--ease-spring) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 190ms);
+  }
+
+  .widget[data-build="landing"] .controls {
+    animation: arrive var(--t-move) var(--ease-spring-soft) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
+  }
+
+  .widget[data-build="plan"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    transition: outline-color var(--t-base) var(--ease-out);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      translate: 0 -1.125rem;
+    }
+    35% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 0.625rem;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .widget[data-build="plan"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    outline-color: CanvasText;
   }
 }

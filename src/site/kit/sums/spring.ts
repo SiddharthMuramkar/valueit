@@ -9,6 +9,9 @@ export const springs: Readonly<Record<MovedBy, SpringConstants>> = {
   chatbot: { stiffness: 250, damping: 24 },
 };
 
+/** The longest single step `advance` takes, in seconds. */
+export const subStep = 1 / 240;
+
 /**
  * One step of a damped spring pulling `state.x` toward `target`, by
  * semi-implicit Euler: the speed is updated first, then the position from the
@@ -26,6 +29,23 @@ export function stepSpring(
   return { x: state.x + v * dt, v };
 }
 
+/** A frame of `dt` seconds, in steps of at most `subStep`. */
+export function advance(
+  state: SpringState,
+  target: number,
+  dt: number,
+  constants: SpringConstants,
+): SpringState {
+  let next = state;
+  let left = Math.max(0, dt);
+  while (left > 1e-9) {
+    const step = Math.min(left, subStep);
+    next = stepSpring(next, target, step, constants);
+    left -= step;
+  }
+  return next;
+}
+
 /** Close enough to rest that the next frame would not show a difference. */
 export function settled(
   state: SpringState,
@@ -36,4 +56,19 @@ export function settled(
     Math.abs(state.x - target) < range * 0.0008 &&
     Math.abs(state.v) < range * 0.01
   );
+}
+
+/**
+ * Seconds a spring takes to come within `within` of the whole move and stay
+ * there, starting still. For timing what waits on a spring, such as how long
+ * the Chatbot's hand stays on a control.
+ */
+export function settleTime(constants: SpringConstants, within = 0.01): number {
+  let state: SpringState = { x: 0, v: 0 };
+  let last = 0;
+  for (let t = 0; t < 3; t += subStep) {
+    state = stepSpring(state, 1, subStep, constants);
+    if (Math.abs(state.x - 1) >= within) last = t + subStep;
+  }
+  return last;
 }

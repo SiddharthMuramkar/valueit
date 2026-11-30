@@ -1,36 +1,61 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { settleTime, springs } from "../sums/spring";
 import type { MovedBy } from "../types";
+import { reducedMotion } from "./reduced";
 
 export type ChatbotHand = {
   /** Move a control to `value` on the Chatbot's behalf. */
   move: (key: string, value: number) => void;
   /** The control the Chatbot's hand is on right now, or null. */
   holding: string | null;
+  /** The Student touched the Widget: the hand lets go at once. */
+  release: () => void;
 };
+
+/** How long the hand stays on a control: until the soft spring is still. */
+export const handHoldMs = Math.round(settleTime(springs.chatbot) * 1000);
 
 /**
  * The Chatbot's hand on a Widget.
  *
  * `commit` is the Widget's own: it snaps the value, stores it, and marks the
- * change as the Chatbot's, which picks the softer spring and puts the line
- * "The Chatbot set … to …" under the picture.
+ * change as the Chatbot's, which picks the softer spring (250 / 24), counts
+ * the figures from the old value to the new and puts the line "The Chatbot
+ * set … to …" over the controls. The final value is committed once; the
+ * picture, the control and the figures travel there on the spring.
  *
- * What the real version must do:
- * - Commit the final value once, by "chatbot", so the picture springs there
- *   at 250 / 24 and the figures count from the old value to the new.
- * - Report `holding` as that control's key from the move until the picture
- *   settles (about half a second), so the control can show whose hand is on
- *   it; then null. A second move replaces the first.
- * - With `prefers-reduced-motion: reduce`, commit at once and hold nothing.
- *
- * This version is instant: it commits at once and holds nothing.
+ * `holding` names the control from the move until the spring is still
+ * (`handHoldMs`), so the control shows whose hand is on it; a second move
+ * replaces the first, and `release` (the Student touching the Widget) ends it
+ * at once. With `prefers-reduced-motion: reduce` the value is committed at
+ * once and nothing is held.
  */
 export function useChatbotHand(
   commit: (key: string, value: number, by: MovedBy) => void,
 ): ChatbotHand {
+  const [holding, setHolding] = useState<string | null>(null);
+  const timer = useRef(0);
+
+  const release = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setHolding(null);
+  }, []);
+
   const move = useCallback(
-    (key: string, value: number) => commit(key, value, "chatbot"),
+    (key: string, value: number) => {
+      window.clearTimeout(timer.current);
+      commit(key, value, "chatbot");
+      if (reducedMotion()) {
+        setHolding(null);
+        return;
+      }
+      setHolding(key);
+      timer.current = window.setTimeout(() => setHolding(null), handHoldMs);
+    },
     [commit],
   );
-  return { move, holding: null };
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return { move, holding, release };
 }

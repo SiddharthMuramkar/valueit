@@ -18,13 +18,17 @@ import { useChatbotHand } from "./motion/useChatbotHand";
 import { Ledger } from "./parts/Ledger";
 import { vars } from "./parts/vars";
 import { registry } from "./registry";
+import { HandIcon } from "./shell/icons";
+import { RangeControl } from "./shell/RangeControl";
+import shell from "./shell/Shell.module.css";
+import { SwitchControl } from "./shell/SwitchControl";
+import { splitLabel } from "./shell/text";
 import { startingValues, startState, widgetReducer } from "./state";
 import { formatControl, formatIn } from "./sums/format";
 import { amountsOf, changedKeys, gripsOf, resolveLit } from "./sums/links";
 import type {
   BuildPhase,
   Change,
-  ControlDef,
   KindModule,
   Lay,
   MovedBy,
@@ -45,13 +49,19 @@ export type WidgetProps = {
   controls?: readonly string[];
   /** Starting values for some controls, snapped onto them. The Plan's by default. */
   start?: Readonly<Record<string, number>>;
-  /** Say under the Widget that it is a sample set up for the page. */
+  /** Say in the Widget's head that it is a sample set up for the page, with Reset beside it. */
   sample?: boolean;
+  /** Offer Reset beside the sample label. On whenever `sample` is. */
+  reset?: boolean;
   /** The level of the title's heading. */
   headingLevel?: 2 | 3 | 4;
   /** Show the title. Hidden, it still names the Widget to a screen reader. */
   showTitle?: boolean;
-  /** When the Widget is built in front of the visitor. */
+  /**
+   * When the Widget is built in front of the visitor: "now" lands its
+   * blocks as the page first paints (CSS only, the totals already there);
+   * "in-view" builds it, plan first, the first time it scrolls into view.
+   */
   arrival?: "never" | "in-view" | "now";
   /**
    * Hold the Widget at one phase of being built, whatever `arrival` says:
@@ -60,11 +70,20 @@ export type WidgetProps = {
   build?: BuildPhase;
   /** Lie the stacks down at any width. They stand where there is room by default. */
   lay?: Lay;
-  /** Called after each committed change. */
+  /** Called after each committed change, and for each control Reset moves. */
   onChange?: (values: Values, change: Change) => void;
   /** For placing the Widget in a page's layout. */
   className?: string;
 };
+
+/** Blocks in the tallest stack: how long the blocks take to land. */
+function blocksOf(picture: Picture): number {
+  const tallest =
+    picture.kind === "stacks"
+      ? Math.max(1, ...picture.stacks.map((stack) => stack.amounts.length))
+      : amountsOf(picture).length;
+  return Math.min(tallest, 12);
+}
 
 /**
  * A sample Widget, drawn from the registry by id. It renders whole on the
@@ -77,6 +96,7 @@ export function Widget({
   controls,
   start,
   sample = false,
+  reset: offerReset = sample,
   headingLevel = 3,
   showTitle = true,
   arrival = "never",
@@ -92,7 +112,15 @@ export function Widget({
   const initial = startingValues(def.controls, start);
   const [state, dispatch] = useReducer(widgetReducer, initial, startState);
   const rootRef = useRef<HTMLElement>(null);
-  const arrived = useArrival(rootRef, { when: arrival });
+  const picture = def.model(state.values);
+  const kind = kinds[def.kind] as unknown as KindModule;
+  const ledger = kind.ledger?.(picture);
+  const blocks = blocksOf(picture);
+  const arrived = useArrival(rootRef, {
+    when: arrival,
+    blocks,
+    rows: ledger?.reduce((n, group) => n + group.rows.length, 0) ?? 0,
+  });
   const build = heldBuild ?? arrived;
   const linked = useLinked();
   const titleId = useId();
@@ -106,6 +134,31 @@ export function Widget({
   );
   const hand = useChatbotHand(commit);
 
+  const onChangeRef = useRef(onChange);
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  const valuesRef = useRef(state.values);
+  useLayoutEffect(() => {
+    valuesRef.current = state.values;
+  });
+  const resetAll = useCallback(() => {
+    const before = valuesRef.current;
+    hand.release();
+    dispatch({ type: "reset", start: initial });
+    for (const control of def.controls) {
+      const value = initial[control.key];
+      if (before[control.key] !== value) {
+        onChangeRef.current?.(initial, {
+          key: control.key,
+          value,
+          by: "student",
+        });
+      }
+    }
+  }, [def, hand, initial]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -113,21 +166,31 @@ export function Widget({
         by === "chatbot" ? hand.move(key, value) : commit(key, value, by),
       point: (key) => dispatch({ type: "point", key }),
       highlight: (keys) => dispatch({ type: "highlight", keys }),
-      reset: () => dispatch({ type: "reset", start: initial }),
+      reset: resetAll,
     }),
-    [commit, hand, initial],
+    [commit, hand, resetAll],
   );
 
-  const picture = def.model(state.values);
+  // The Student touching the Widget takes it back from the Chatbot's hand.
+  const { holding, release } = hand;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || holding === null) return;
+    root.addEventListener("pointerdown", release, true);
+    root.addEventListener("keydown", release, true);
+    return () => {
+      root.removeEventListener("pointerdown", release, true);
+      root.removeEventListener("keydown", release, true);
+    };
+  }, [holding, release]);
+
   const before = state.before ? def.model(state.before) : null;
   const changed = changedKeys(before, picture);
   const lit = resolveLit(def, state.values, [
     ...state.lit,
     ...(linked?.active ? [linked.active] : []),
   ]);
-  const kind = kinds[def.kind] as unknown as KindModule;
   const Drawing = kind.Picture;
-  const ledger = kind.ledger?.(picture);
   const last = state.last;
   const lastControl = last
     ? def.controls.find((control) => control.key === last.key)
@@ -140,10 +203,6 @@ export function Widget({
         )
       : null;
 
-  const onChangeRef = useRef(onChange);
-  useLayoutEffect(() => {
-    onChangeRef.current = onChange;
-  });
   useEffect(() => {
     if (last) onChangeRef.current?.(state.values, last);
   }, [last, state.values]);
@@ -160,6 +219,16 @@ export function Widget({
   }, [announcement]);
 
   const Heading = `h${headingLevel}` as const;
+  const [sampleFirst, sampleRest] = splitLabel(words.sampleLabel);
+  const hasHead = showTitle || sample;
+  const title = (
+    <Heading
+      id={titleId}
+      className={showTitle ? styles.title : styles.visuallyHidden}
+    >
+      {def.title}
+    </Heading>
+  );
   return (
     <figure
       ref={rootRef}
@@ -168,14 +237,23 @@ export function Widget({
       data-widget={id}
       data-kind={def.kind}
       data-build={build}
+      data-arrive={arrival === "now" ? "now" : undefined}
       data-lay={lay}
+      data-head={hasHead || undefined}
+      style={vars({ "--build-n": blocks })}
     >
-      <Heading
-        id={titleId}
-        className={showTitle ? styles.title : styles.visuallyHidden}
-      >
-        {def.title}
-      </Heading>
+      {hasHead ? (
+        <div className={styles.head}>
+          {title}
+          {sample ? (
+            <p className={shell.sample}>
+              <b>{sampleFirst}</b> {sampleRest}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        title
+      )}
       <div
         className={styles.box}
         style={vars({
@@ -200,129 +278,57 @@ export function Widget({
           lay={lay}
         />
       </div>
+      <p
+        className={styles.visuallyHidden}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {heard}
+      </p>
       {ledger ? (
-        <Ledger groups={ledger} unit={def.unit} lit={lit} changed={changed} />
+        <Ledger
+          groups={ledger}
+          unit={def.unit}
+          lit={lit}
+          changed={changed}
+          lastBy={last?.by ?? null}
+        />
       ) : null}
       {handLine ? (
-        <p className={styles.hand}>
+        <p className={shell.hand}>
           <HandIcon />
           {handLine}
         </p>
       ) : null}
       {shown.length > 0 ? (
         <div className={styles.controls} data-count={shown.length}>
-          {shown.map((control) =>
-            control.options ? (
-              <SwitchControl
+          {shown.map((control) => {
+            const Control = control.options ? SwitchControl : RangeControl;
+            return (
+              <Control
                 key={control.key}
                 control={control}
                 value={state.values[control.key]}
+                by={last?.key === control.key ? last.by : null}
                 pointed={state.pointed === control.key}
+                held={hand.holding === control.key}
                 onInput={(value) => commit(control.key, value, "student")}
               />
-            ) : (
-              <RangeControl
-                key={control.key}
-                control={control}
-                value={state.values[control.key]}
-                pointed={state.pointed === control.key}
-                onInput={(value) => commit(control.key, value, "student")}
-              />
-            ),
-          )}
+            );
+          })}
         </div>
       ) : null}
-      {sample ? <p className={styles.sample}>{words.sampleLabel}</p> : null}
-      <p className={styles.visuallyHidden} aria-live="polite">
-        {heard}
-      </p>
+      {sample && offerReset ? (
+        <button
+          type="button"
+          className={`${shell.reset} ${styles.reset}`}
+          onClick={resetAll}
+        >
+          {words.shell.reset}
+        </button>
+      ) : null}
     </figure>
-  );
-}
-
-type ControlProps = {
-  control: ControlDef;
-  value: number;
-  pointed: boolean;
-  onInput: (value: number) => void;
-};
-
-function RangeControl({ control, value, pointed, onInput }: ControlProps) {
-  const inputId = useId();
-  const text = formatControl(control, value);
-  return (
-    <div
-      className={styles.control}
-      data-control={control.key}
-      data-pointed={pointed || undefined}
-    >
-      <label className={styles.controlLabel} htmlFor={inputId}>
-        {control.label}
-      </label>
-      <output className={styles.output} htmlFor={inputId}>
-        {text}
-      </output>
-      <input
-        id={inputId}
-        className={styles.range}
-        type="range"
-        min={control.min}
-        max={control.max}
-        step={control.step}
-        value={value}
-        aria-valuetext={text}
-        onChange={(event) => onInput(Number(event.currentTarget.value))}
-        style={vars({
-          "--p": (value - control.min) / (control.max - control.min),
-        })}
-      />
-      {pointed ? (
-        <p className={styles.pointing}>{words.chatbotPointing}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function SwitchControl({ control, value, pointed, onInput }: ControlProps) {
-  const name = useId();
-  return (
-    <fieldset
-      className={styles.switch}
-      data-control={control.key}
-      data-pointed={pointed || undefined}
-    >
-      <legend className={styles.controlLabel}>{control.label}</legend>
-      <div className={styles.options}>
-        {(control.options ?? []).map((option, index) => (
-          <label key={option} className={styles.option}>
-            <input
-              type="radio"
-              name={name}
-              value={index}
-              checked={value === index}
-              onChange={() => onInput(index)}
-            />
-            {option}
-          </label>
-        ))}
-      </div>
-      {pointed ? (
-        <p className={styles.pointing}>{words.chatbotPointing}</p>
-      ) : null}
-    </fieldset>
-  );
-}
-
-function HandIcon() {
-  return (
-    <svg
-      className={styles.icon}
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M3 3v4.5A2.5 2.5 0 0 0 5.5 10H13M10 7l3 3-3 3" />
-    </svg>
   );
 }
 

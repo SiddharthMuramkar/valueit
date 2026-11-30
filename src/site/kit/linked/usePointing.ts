@@ -5,24 +5,33 @@ import type { Pointed } from "./pointing";
 
 /**
  * The roles a picture part can carry before a share's key and still stand
- * for that share: a split's end label, slot and shortfall. A part with any
- * other role (a stack's head, a tick, the equals mark) names no amount.
+ * for that share. A split's slot and shortfall are its block; its end label
+ * is its row, in the two-row Ledger beside the stacks. A part with any other
+ * role (a stack's head, a tick, the equals mark) names no amount.
  */
-const shareParts = ["end:", "slot:", "hole:"];
+const shareParts: Readonly<Record<string, Pointed["from"]>> = {
+  "slot:": "block",
+  "hole:": "block",
+  "end:": "row",
+};
 
-/** The amount a picture part names by its `data-spring`, or null. */
-function amountOf(spring: string): string | null {
+/** The amount a picture part stands for by its `data-spring`, or null. */
+function partOf(spring: string): Pointed | null {
   const colon = spring.indexOf(":");
-  if (colon < 0) return spring === "" || spring === "equals" ? null : spring;
-  return shareParts.includes(spring.slice(0, colon + 1))
-    ? spring.slice(colon + 1)
-    : null;
+  if (colon < 0) {
+    return spring === "" || spring === "equals"
+      ? null
+      : { from: "block", key: spring };
+  }
+  const from = shareParts[spring.slice(0, colon + 1)];
+  return from ? { from, key: spring.slice(colon + 1) } : null;
 }
 
 /**
  * The part of a Widget an element is in: a control (`data-control`), a
- * Ledger row (`data-ledger-row`), or a block of the picture (`data-spring`
- * naming an amount). Null for anything else, and for anything outside `root`.
+ * Ledger row (`data-ledger-row`, or a split's end label), or a block of the
+ * picture (`data-spring` naming an amount). Null for anything else, and for
+ * anything outside `root`.
  */
 export function pointedAt(
   target: EventTarget | null,
@@ -42,8 +51,8 @@ export function pointedAt(
     part && root.contains(part);
     part = part.parentElement?.closest("[data-spring]") ?? null
   ) {
-    const key = amountOf(part.getAttribute("data-spring") ?? "");
-    if (key) return { from: "block", key };
+    const pointed = partOf(part.getAttribute("data-spring") ?? "");
+    if (pointed) return pointed;
   }
   return null;
 }

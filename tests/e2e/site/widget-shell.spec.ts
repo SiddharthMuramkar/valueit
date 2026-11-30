@@ -277,6 +277,22 @@ test.describe("what lights what", () => {
     );
   });
 
+  test("on a split Widget, pointing at a share's line in the list beside it lights its block and control", async ({
+    page,
+  }) => {
+    await page.goto("/widgets");
+    await settle(page);
+    const region = sampleOn(page, widgetsPage.saleSplit.name);
+    const block = region.locator('[data-spring="maya.gets"]');
+    await expect(block).not.toHaveAttribute("data-lit", lit);
+    await region.locator('[data-spring="end:maya.gets"]').hover();
+    await expect(block).toHaveAttribute("data-lit", lit);
+    await expect(region.locator('[data-control="price"]')).toHaveAttribute(
+      "data-lit",
+      lit,
+    );
+  });
+
   test("a coloured word, pressed, lights its block, its Ledger row and its control", async ({
     page,
   }) => {

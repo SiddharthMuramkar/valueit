@@ -28,7 +28,9 @@ test("on a phone the pages sit behind the menu, which Escape closes", async ({
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
 
-  const widgets = page.getByRole("link", { name: "Widgets" });
+  const widgets = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Widgets" });
   const menu = page.getByRole("button", { name: "Menu" });
   await expect(widgets).toBeHidden();
 

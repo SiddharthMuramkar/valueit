@@ -13,4 +13,16 @@ export const chrome = {
   asOf: "As of",
   /** Read after a link that leads to another site. */
   outsideLink: "(another site)",
+  /**
+   * The theme switch: the group of three in the footer and the menu, and the
+   * header's button, which is named for the theme it will change to.
+   */
+  theme: {
+    groupLabel: "Theme",
+    light: "Light",
+    dark: "Dark",
+    device: "Match the device",
+    toDark: "Use the dark theme",
+    toLight: "Use the light theme",
+  },
 } as const;

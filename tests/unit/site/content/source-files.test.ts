@@ -1,7 +1,10 @@
 // Guard: the public site's source files (src/site/**, src/app/(site)/**, and
 // the top level of src/app) write no raw colour outside the token files, set
 // no colour scheme, and write no emoji and no visitor sentence inline in a
-// component. A failure reads:
+// component. The live Lesson's (its page, src/lesson-screen/**, the Building
+// blocks in src/widgets/** and src/notes/save-note.tsx) write no raw colour
+// and set no colour scheme either.
+// A failure reads:
 //   <file>:<line> "<found>"  under a heading that names the rule.
 
 import { describe, expect, test } from "vitest";
@@ -10,6 +13,7 @@ import {
   colourSchemes,
   emoji,
   inlineSentences,
+  lessonSourceFiles,
   rawColours,
   readSource,
   type SourceProblem,
@@ -17,15 +21,42 @@ import {
 } from "./source-scan";
 
 const files = siteSourceFiles();
+const lessonFiles = lessonSourceFiles();
 
 function listed(problems: SourceProblem[]): string[] {
   return problems.map(({ file, line, found }) => `${file}:${line} "${found}"`);
 }
 
+const rawColourAdvice =
+  "Raw colour: use a token from src/styles/royal.css (var(--color-…) or its Tailwind utility); outside CSS, import palette from src/site/seo/palette.ts";
+const colourSchemeAdvice =
+  "Colour scheme: the tokens are worked out on :root, so a scheme set here changes form controls but not colours. The theme is chosen in src/styles/theme.css only";
+
 test("the guard finds the site's source", () => {
   expect(files).toContain("src/site/content/routes.ts");
   expect(files).toContain("src/app/layout.tsx");
   expect(files).toContain("src/app/not-found.module.css");
+  expect(files).toContain("src/app/globals.css");
+});
+
+test("the guard finds the live Lesson's source", () => {
+  expect(lessonFiles).toContain("src/app/accounting-101/[lesson]/page.tsx");
+  expect(lessonFiles).toContain("src/lesson-screen/lesson-screen.tsx");
+  expect(lessonFiles).toContain("src/lesson-screen/lesson-screen.css");
+  expect(lessonFiles).toContain("src/notes/save-note.tsx");
+  expect(lessonFiles).toContain("src/widgets/building-block-views.tsx");
+});
+
+describe.each(lessonFiles)("%s", (file) => {
+  const text = readSource(file);
+
+  test("uses no raw colour", () => {
+    expect(listed(rawColours(file, text)), rawColourAdvice).toEqual([]);
+  });
+
+  test("sets no colour scheme", () => {
+    expect(listed(colourSchemes(file, text)), colourSchemeAdvice).toEqual([]);
+  });
 });
 
 describe.each(files)("%s", (file) => {
@@ -40,17 +71,11 @@ describe.each(files)("%s", (file) => {
       ).toBeGreaterThan(0);
       return;
     }
-    expect(
-      colours,
-      "Raw colour: use a token from src/styles/royal.css (var(--color-…) or its Tailwind utility); outside CSS, import palette from src/site/seo/palette.ts",
-    ).toEqual([]);
+    expect(colours, rawColourAdvice).toEqual([]);
   });
 
   test("sets no colour scheme", () => {
-    expect(
-      listed(colourSchemes(file, text)),
-      "Colour scheme: the tokens are worked out on :root, so a scheme set here changes form controls but not colours. The theme is chosen in src/styles/theme.css only",
-    ).toEqual([]);
+    expect(listed(colourSchemes(file, text)), colourSchemeAdvice).toEqual([]);
   });
 
   test("has no emoji", () => {
@@ -88,6 +113,16 @@ describe("the scan itself", () => {
         rawColours("x.module.css", ".a { color: light-dark(red, blue); }"),
       ),
     ).toEqual(['x.module.css:1 "light-dark("']);
+  });
+
+  test("finds raw colours inside a Tailwind arbitrary value", () => {
+    const classes =
+      'className="shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] ring-[0_0_0_1px_#111] text-[#123456] shadow-[inset_0_0_0_1px_var(--edge)]"';
+    expect(listed(rawColours("x.tsx", classes))).toEqual([
+      'x.tsx:1 "#111"',
+      'x.tsx:1 "#123456"',
+      'x.tsx:1 "rgb("',
+    ]);
   });
 
   test("finds a colour scheme set in CSS or by a utility, and lets the media query through", () => {

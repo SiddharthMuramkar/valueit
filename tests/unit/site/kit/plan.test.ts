@@ -1,4 +1,4 @@
-// The seven Lesson Widgets read against the merged Lesson 1 Plan itself, so
+// The Lesson Widgets read against the merged Lesson 1 Plan itself, so
 // the public samples cannot drift from it: the same controls, ranges, steps
 // and starts; every setting the Plan states giving its figures; and every
 // figure the Plan's own working gives, across the controls' ranges.
@@ -54,7 +54,7 @@ function figuresByKey(figures: Readonly<Record<string, number>>) {
   );
 }
 
-test("all seven Widget briefs of Lesson 1 have a sample", () => {
+test("every Widget brief of Lesson 1 but W7 has a sample", () => {
   expect(lessonWidgets.map((def) => def.plan.brief).sort()).toEqual([
     "W1",
     "W2",
@@ -62,7 +62,6 @@ test("all seven Widget briefs of Lesson 1 have a sample", () => {
     "W4",
     "W5",
     "W6",
-    "W7",
   ]);
 });
 

@@ -70,14 +70,12 @@ export const words = {
   "balance-sheet": {
     title: "The cart's balance sheet",
     date: "Day one",
+    equals: "The two totals are equal: {total}.",
     ...sheet,
     controls: {
-      loan: control("Bank loan, spent on the coffee machine", "the bank loan"),
+      loan: control("Bank loan", "the bank loan"),
       own: control("Maya's own money", "Maya's own money"),
-      lost: control(
-        "Value lost on the machine in a breakdown",
-        "the value lost on the machine",
-      ),
+      lost: control("Value lost in a breakdown", "the value lost"),
     },
   },
 
@@ -177,31 +175,25 @@ export const words = {
     },
   },
 
-  "two-ways-of-paying": {
-    title: "Two carts, two ways of paying",
-    cartA: "Cart A, no loan",
-    cartB: "Cart B, with a loan",
-    ...year,
-    controls: {
-      loan: control("Loan on cart B", "the loan on cart B"),
-    },
-  },
-
   // The Topic names are the Course's own, in src/site/content/course.ts.
   "course-scale": {
     title: "The Course, to scale",
     course: "The Course",
+    unit: "One block, one Lesson",
+    about: "about",
+    said: "The Course to scale, one block per Lesson. Accounting 101, 12. Statistics for Finance, about 18. Fundamentals of Finance, about 16. Corporate Finance and Valuation, about 49. Portfolio Management, about 42. No Lesson is open yet.",
   },
 
   "lesson-minutes": {
-    title: "About 25 minutes, in one sitting",
+    title: "Lesson 1, about 25 minutes",
     lesson: "Lesson 1",
     ideas: [
       "A company, and who pays for it",
-      "The balance sheet",
-      "The income statement",
-      "The cash flow statement",
+      "What it owns and owes on one day",
+      "What it earned over the year",
+      "Where the cash went",
       "The rules behind the numbers",
     ] as const,
+    said: "Lesson 1 as a 25-minute bar: about 5, 6, 6, 6 and 2 minutes for its five ideas, then What to keep.",
   },
 } as const;

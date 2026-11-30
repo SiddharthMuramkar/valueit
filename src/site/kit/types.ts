@@ -11,7 +11,6 @@ export const widgetIds = [
   "cash-bridge",
   "cost-or-estimate",
   "two-machines",
-  "two-ways-of-paying",
   "course-scale",
   "lesson-minutes",
 ] as const;
@@ -105,6 +104,15 @@ export type Stack = {
   total: number;
   /** A word under the name, such as "provisional". */
   note?: string;
+  /** Not real yet: drawn as a dashed plan, such as a provisional Topic. */
+  plan?: boolean;
+  /**
+   * Drawn as one slab per unit, such as one per Lesson; the first `marked`
+   * slabs from the floor carry an ink top, such as Lessons with a Plan.
+   */
+  slabs?: { marked: number };
+  /** Words before the total, such as "about" for a provisional count. */
+  totalNote?: string;
 };
 
 export type StacksPicture = {
@@ -116,6 +124,10 @@ export type StacksPicture = {
   date?: string;
   /** The stacks together, when that is worth saying. */
   sum?: { name: string; value: number };
+  /** Lie the stacks down as bars at any width, such as one Lesson's minutes. */
+  flat?: boolean;
+  /** The whole picture in words, read where it has no ledger. */
+  said?: string;
 };
 
 /** One claimant's part of a split: what it put in, what it gets, and the result beside it. */

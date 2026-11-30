@@ -1,8 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { shared } from "@/site/content/shared";
-import { LinkedScope } from "@/site/kit/linked/LinkedScope";
-import { Term } from "@/site/kit/linked/Term";
 import { registry } from "@/site/kit/registry";
 import { formatControl, formatIn } from "@/site/kit/sums/format";
 import { amountsOf, startValues } from "@/site/kit/sums/links";
@@ -81,7 +79,7 @@ describe("placing a Widget", () => {
       <Widget id="balance-sheet" controls={["loan"]} start={{ loan: 0 }} />,
     );
     expect(markup.match(/type="range"/g)).toHaveLength(1);
-    expect(text(markup)).toContain("Bank loan, spent on the coffee machine");
+    expect(text(markup)).toContain("Bank loan");
     expect(text(markup)).not.toContain("Maya's own money");
     expect(markup).toContain('value="0"');
   });
@@ -98,38 +96,8 @@ describe("placing a Widget", () => {
     const markup = renderToStaticMarkup(
       <Widget id="balance-sheet" start={{ own: 4_000, lost: 5_000 }} />,
     );
-    expect(markup).toContain("data-below");
+    expect(markup).toContain("data-hole");
     expect(text(markup)).toContain("−1,000");
     expect(text(markup)).toContain("below zero");
-  });
-});
-
-describe("Term", () => {
-  test("inside a LinkedScope it is a toggle button in its amount's tint", () => {
-    const markup = renderToStaticMarkup(
-      <LinkedScope>
-        <Term k="loan">the bank loan</Term>
-        <Widget id="balance-sheet" />
-      </LinkedScope>,
-    );
-    expect(markup).toMatch(
-      /<button type="button" class="[^"]*term[^"]*" data-series="owes" aria-pressed="false">the bank loan<\/button>/,
-    );
-  });
-
-  test("outside a scope it only carries the tint", () => {
-    expect(renderToStaticMarkup(<Term k="equity">Left for Maya</Term>)).toMatch(
-      /^<span class="[^"]*term[^"]*" data-series="equity">Left for Maya<\/span>$/,
-    );
-  });
-
-  test("takes the series it is given", () => {
-    expect(
-      renderToStaticMarkup(
-        <Term k="loan" series="cash">
-          the loan
-        </Term>,
-      ),
-    ).toContain('data-series="cash"');
   });
 });

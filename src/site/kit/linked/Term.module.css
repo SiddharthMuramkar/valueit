@@ -1,20 +1,27 @@
+/* A coloured word: ink at 520 after its block in miniature, a dotted
+   underline. Pressed, the underline turns solid and the word sits on a wash,
+   so the state shows without colour. */
+
 .term {
   --tint: var(--color-cart-text);
   position: relative;
   display: inline;
-  padding: 0;
+  padding: 0 0.125em;
+  margin-inline: -0.125em;
   border: 0;
   border-radius: var(--radius-1);
   background: transparent;
-  color: var(--tint);
+  color: var(--color-ink);
   font: inherit;
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-ui);
   letter-spacing: inherit;
   text-align: inherit;
   text-decoration-line: underline;
   text-decoration-style: dotted;
+  text-decoration-color: var(--color-ink-quiet);
   text-decoration-thickness: 0.09em;
-  text-underline-offset: 0.22em;
+  text-underline-offset: 0.24em;
+  white-space: nowrap;
 }
 
 .term[data-series="equity"] {
@@ -29,6 +36,15 @@
 .term[data-series="owes"] {
   --tint: var(--color-owes-text);
 }
+.term[data-series="grinder"] {
+  --tint: var(--color-grinder-text);
+}
+
+/* Inside a recording, the word wears its block's tint. */
+.term[data-tinted] {
+  color: var(--tint);
+  text-decoration-color: currentColor;
+}
 
 button.term {
   cursor: pointer;
@@ -42,9 +58,17 @@ button.term::after {
   inset: -0.625rem -0.25rem;
 }
 
+@media (hover: hover) {
+  button.term:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
 button.term[aria-pressed="true"] {
   background: var(--color-wash-strong);
   text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
 }
 
 button.term:focus-visible {
@@ -53,7 +77,14 @@ button.term:focus-visible {
 }
 
 @media (forced-colors: active) {
+  button.term {
+    color: ButtonText;
+  }
   button.term[aria-pressed="true"] {
-    outline: 1px solid CanvasText;
+    outline: 2px solid Highlight;
+  }
+  button.term:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

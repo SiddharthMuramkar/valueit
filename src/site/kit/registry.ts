@@ -17,10 +17,6 @@ import { lessonMinutes } from "./sums/widgets/lesson-minutes";
 import { saleSplit, saleSplitFigures } from "./sums/widgets/sale-split";
 import { twoMachines, twoMachinesFigures } from "./sums/widgets/two-machines";
 import {
-  twoWaysOfPaying,
-  twoWaysOfPayingFigures,
-} from "./sums/widgets/two-ways-of-paying";
-import {
   yearStepDown,
   yearStepDownFigures,
 } from "./sums/widgets/year-step-down";
@@ -276,32 +272,6 @@ const twoMachinesDef = define({
   plan: { brief: "W6", figures: () => twoMachinesFigures() },
 });
 
-// The Plan gives the loan no start; cart B is "the year's figures", which
-// carry the 5,000 loan.
-const twoWaysOfPayingDef = define({
-  id: "two-ways-of-paying",
-  title: words["two-ways-of-paying"].title,
-  kind: "side-by-side",
-  unit: "dollars",
-  scaleMax: 40_000,
-  scaleMin: 0,
-  aspect: { wide: 1.1 },
-  controls: [
-    range(
-      "loan",
-      words["two-ways-of-paying"].controls.loan,
-      "Loan on cart B",
-      [0, 10_000, 1_000, 5_000],
-      "owes",
-    ),
-  ],
-  model: twoWaysOfPaying,
-  plan: {
-    brief: "W7",
-    figures: (values) => twoWaysOfPayingFigures(values).named,
-  },
-});
-
 const courseScaleDef = define({
   id: "course-scale",
   title: words["course-scale"].title,
@@ -309,7 +279,7 @@ const courseScaleDef = define({
   unit: "lessons",
   scaleMax: 49,
   scaleMin: 0,
-  aspect: { wide: 1.6 },
+  aspect: { wide: 2.2 },
   controls: [],
   model: courseScale,
 });
@@ -321,7 +291,8 @@ const lessonMinutesDef = define({
   unit: "minutes",
   scaleMax: 25,
   scaleMin: 0,
-  aspect: { wide: 1.6 },
+  // One bar lying down: a strip, whatever the width.
+  aspect: { wide: 5 },
   controls: [],
   model: lessonMinutes,
 });
@@ -333,7 +304,6 @@ export const registry: Readonly<Record<WidgetId, WidgetDef>> = {
   "cash-bridge": cashBridgeDef,
   "cost-or-estimate": costOrEstimateDef,
   "two-machines": twoMachinesDef,
-  "two-ways-of-paying": twoWaysOfPayingDef,
   "course-scale": courseScaleDef,
   "lesson-minutes": lessonMinutesDef,
 };

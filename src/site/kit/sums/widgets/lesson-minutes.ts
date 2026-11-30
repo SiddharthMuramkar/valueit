@@ -20,6 +20,8 @@ export function lessonMinutes(): StacksPicture {
   return {
     kind: "stacks",
     equal: false,
+    flat: true,
+    said: w.said,
     stacks: [
       {
         key: "lesson",

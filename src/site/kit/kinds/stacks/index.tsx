@@ -2,13 +2,13 @@ import { Fragment, type RefObject, useRef } from "react";
 import { useBlockDrag } from "../../motion/useBlockDrag";
 import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
-import { formatAmount, formatIn, unitWord } from "../../sums/format";
 import {
-  dotStep,
-  type Fractions,
-  fractions,
-  type PartFraction,
-} from "../../sums/fractions";
+  formatAmount,
+  formatIn,
+  formatSigned,
+  unitWord,
+} from "../../sums/format";
+import { dotStep } from "../../sums/fractions";
 import type {
   Amount,
   Grip,
@@ -22,6 +22,7 @@ import type {
   Values,
 } from "../../types";
 import { words } from "../../words";
+import { floorOf, type LaidStack, layStack, type Placed } from "./layout";
 import styles from "./Stacks.module.css";
 
 type Shared = {
@@ -31,13 +32,19 @@ type Shared = {
   grips: Readonly<Record<string, Grip>>;
   values: Values;
   set: (key: string, value: number, by: MovedBy) => void;
+  /** Faces carry names; amounts live on the ledger. */
+  ledgered: boolean;
 };
 
+/** Where a hole stands beside its stack: on the side towards the "=". */
+type Side = "start" | "end";
+
 /**
- * Stacks of solid blocks on one scale, standing on a dotted floor, each
- * block with its name and amount, a total over each stack and an equals mark
- * between two that balance. Below zero hangs under the floor. Below 30rem the
- * stacks lie down as bars.
+ * Stacks of blocks on one scale, standing on a dotted floor: each block a
+ * face with a lit top and a shaded side, named; a total over each stack; an
+ * equals mark between two that balance. A negative amount is a hole beside
+ * the sunk base, never a solid block. Below 30rem of the Widget's box, or
+ * when laid flat, the stacks lie down as bars on the same scale.
  */
 export function StacksDrawing({
   picture,
@@ -48,31 +55,46 @@ export function StacksDrawing({
   values,
   set,
   lastBy,
+  build,
+  lay,
 }: KindProps<"stacks">) {
   const stageRef = useRef<HTMLDivElement>(null);
   const span = scale.max - scale.min;
+  const floor = floorOf(scale);
   const laid = picture.stacks.map((stack) => ({
     stack,
-    f: fractions(stack.amounts, scale.max, scale.min),
+    at: layStack(stack.amounts, span),
   }));
-  const floor = (0 - scale.min) / span;
-  const levelTop = laid[0]?.f.top ?? 0;
+  const levelTop = Math.max(0, ...laid.map(({ at }) => at.top));
 
   const targets: Record<string, Record<`--${string}`, number>> = {
     "": { "--floor": floor },
     equals: { "--top": levelTop },
   };
-  for (const { stack, f } of laid) {
-    targets[`head:${stack.key}`] = { "--top": f.top };
-    for (const part of f.parts)
+  for (const { stack, at } of laid) {
+    targets[`head:${stack.key}`] = { "--top": at.top };
+    for (const part of at.parts)
       targets[part.key] = { "--o": part.o, "--v": part.v };
   }
   useSpringVars(stageRef, targets satisfies SpringTargets, { by: lastBy });
 
-  const shared: Shared = { span, unit, lit, grips, values, set };
   const equal = picture.equal && laid.length === 2;
+  const shared: Shared = {
+    span,
+    unit,
+    lit,
+    grips,
+    values,
+    set,
+    ledgered: equal,
+  };
+  const flat = lay === "flat" || picture.flat === true;
   return (
-    <div className={styles.picture}>
+    <div
+      className={styles.picture}
+      data-lay={flat ? "flat" : "stand"}
+      data-count={laid.length}
+    >
       {picture.date ? <p className={styles.date}>{picture.date}</p> : null}
       <div
         ref={stageRef}
@@ -81,13 +103,18 @@ export function StacksDrawing({
         data-count={laid.length}
         data-equal={equal || undefined}
         data-lit={lit.size > 0 || undefined}
+        data-build={build}
+        data-band={scale.min < 0 || undefined}
+        data-sole={
+          laid.every(({ stack }) => stack.amounts.length === 1) || undefined
+        }
         style={vars({
           "--floor": floor,
           "--count": laid.length,
-          "--pitch": dotStep(grips, span) / scale.max,
+          "--pitch": scale.max > 0 ? dotStep(grips, span) / scale.max : 1,
         })}
       >
-        {laid.map(({ stack, f }, index) => (
+        {laid.map(({ stack, at }, index) => (
           <Fragment key={stack.key}>
             {index === 1 && equal ? (
               <div className={styles.equalsColumn}>
@@ -102,46 +129,86 @@ export function StacksDrawing({
             ) : null}
             <Column
               stack={stack}
-              f={f}
+              at={at}
               equalsBefore={index === 1 && equal}
+              side={index === 0 && equal ? "end" : "start"}
+              namesInHead={equal || laid.length === 1}
               shared={shared}
             />
           </Fragment>
         ))}
       </div>
+      <Said picture={picture} equal={equal} unit={unit} />
     </div>
   );
 }
 
+/** The picture in words for a screen reader: the drawing itself is hidden. */
+function Said({
+  picture,
+  equal,
+  unit,
+}: {
+  picture: StacksPicture;
+  equal: boolean;
+  unit: Unit;
+}) {
+  const said = picture.said
+    ? picture.said
+    : equal
+      ? words["balance-sheet"].equals.replace(
+          "{total}",
+          formatIn(unit, picture.stacks[0]?.total ?? 0),
+        )
+      : null;
+  return said ? <p className={styles.said}>{said}</p> : null;
+}
+
 function Column({
   stack,
-  f,
+  at,
   equalsBefore,
+  side,
+  namesInHead,
   shared,
 }: {
   stack: Stack;
-  f: Fractions;
+  at: LaidStack;
   equalsBefore: boolean;
+  side: Side;
+  namesInHead: boolean;
   shared: Shared;
 }) {
   const wellRef = useRef<HTMLDivElement>(null);
   const word = unitWord(shared.unit, stack.total);
   const sole = stack.amounts.length === 1;
+  const holes = stack.amounts.filter((amount) => amount.value < 0);
+  const name = (
+    <span className={styles.stackName}>
+      {stack.name}
+      {stack.note ? (
+        <span className={styles.stackNote}>{stack.note}</span>
+      ) : null}
+    </span>
+  );
   return (
-    <div className={styles.column}>
+    <div
+      className={styles.column}
+      data-plan={stack.plan || undefined}
+      data-holed={at.holed || undefined}
+      data-side={side}
+    >
       <div
         className={styles.head}
         data-spring={`head:${stack.key}`}
-        style={vars({ "--top": f.top })}
+        style={vars({ "--top": at.top })}
       >
         {equalsBefore ? <span className={styles.headEquals}>=</span> : null}
-        <span className={styles.stackName}>
-          {stack.name}
-          {stack.note ? (
-            <span className={styles.stackNote}>{stack.note}</span>
-          ) : null}
-        </span>
+        {name}
         <span className={styles.total}>
+          {stack.totalNote ? (
+            <span className={styles.unit}>{stack.totalNote}</span>
+          ) : null}
           <strong>{formatAmount(stack.total)}</strong>
           {word ? <span className={styles.unit}>{word}</span> : null}
         </span>
@@ -151,40 +218,63 @@ function Column({
           <Block
             key={amount.key}
             amount={amount}
-            part={f.parts[index]}
+            index={index}
+            part={at.parts[index]}
             sole={sole}
+            stack={stack}
             wellRef={wellRef}
             shared={shared}
           />
         ))}
       </div>
+      {namesInHead ? null : <div className={styles.foot}>{name}</div>}
+      {holes.map((amount) => (
+        <p key={amount.key} className={styles.holeNote}>
+          <span className={styles.minus}>−</span>
+          {`${amount.name}, ${formatAmount(-amount.value)} ${
+            amount.belowZero ?? words.belowZero
+          }`}
+        </p>
+      ))}
     </div>
   );
 }
 
 function Block({
   amount,
+  index,
   part,
   sole,
+  stack,
   wellRef,
   shared,
 }: {
   amount: Amount;
-  part: PartFraction;
+  /** From the floor up: the order blocks land in. */
+  index: number;
+  part: Placed;
   sole: boolean;
+  stack: Stack;
   wellRef: RefObject<HTMLDivElement | null>;
   shared: Shared;
 }) {
-  const grip = shared.grips[amount.key];
+  const grip = part.hole ? undefined : shared.grips[amount.key];
+  const value = grip ? shared.values[grip.control.key] : 0;
   const drag = useBlockDrag({
     grip,
-    value: grip ? shared.values[grip.control.key] : 0,
+    value,
     span: shared.span,
     wellRef,
-    onMove: (value) => {
-      if (grip) shared.set(grip.control.key, value, "student");
+    onMove: (next) => {
+      if (grip) shared.set(grip.control.key, next, "student");
     },
   });
+  // The amount when the hand took hold, for the change the readout shows.
+  const heldFrom = useRef<number | null>(null);
+  if (drag.held && heldFrom.current === null) heldFrom.current = amount.value;
+  if (!drag.held && heldFrom.current !== null) heldFrom.current = null;
+  const change = amount.value - (heldFrom.current ?? amount.value);
+
   return (
     <div
       ref={drag.ref}
@@ -192,65 +282,82 @@ function Block({
       className={styles.block}
       data-spring={amount.key}
       data-series={amount.series}
-      data-below={part.below || undefined}
+      data-hole={part.hole || undefined}
+      data-sunk={part.sunk || undefined}
       data-empty={amount.value === 0 || undefined}
       data-lit={shared.lit.has(amount.key) || undefined}
       data-held={drag.held || undefined}
-      style={vars({ "--o": part.o, "--v": part.v })}
+      style={vars({ "--o": part.o, "--v": part.v, "--i": index })}
     >
       <div className={styles.face}>
-        {sole ? null : (
-          <span className={styles.label}>
+        {stack.slabs ? (
+          <Slabs count={amount.value} marked={stack.slabs.marked} />
+        ) : null}
+        {sole || part.hole ? null : (
+          <span
+            className={styles.label}
+            data-figures={shared.ledgered ? undefined : ""}
+          >
             <span className={styles.blockName}>{amount.name}</span>
-            <span className={styles.blockAmount}>
-              {formatIn(shared.unit, amount.value)}
-            </span>
-            {part.below ? (
-              <span className={styles.belowWords}>
-                {amount.belowZero ?? words.belowZero}
+            {shared.ledgered ? (
+              amount.group ? (
+                <span className={styles.group}>{amount.group}</span>
+              ) : null
+            ) : (
+              <span className={styles.blockAmount}>
+                {formatIn(shared.unit, amount.value)}
               </span>
-            ) : amount.group ? (
-              <span className={styles.group}>{amount.group}</span>
-            ) : null}
+            )}
           </span>
         )}
       </div>
+      {grip ? <span className={styles.grip} /> : null}
+      {drag.held ? (
+        <span className={styles.readout}>
+          <strong>{formatIn(shared.unit, amount.value)}</strong>
+          <span>{formatSigned(change)}</span>
+        </span>
+      ) : null}
     </div>
   );
 }
 
-/** Every stack's blocks, from the floor up as the bars read left to right, with its total. */
+/** One slab a unit, such as one a Lesson; the marked ones carry an ink top. */
+function Slabs({ count, marked }: { count: number; marked: number }) {
+  return (
+    <span className={styles.slabs}>
+      {Array.from({ length: count }, (_, n) => n + 1).map((n) => (
+        <span
+          key={n}
+          className={styles.slab}
+          data-marked={n <= marked || undefined}
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The ledger under two balancing stacks: each block's name, group and
+ * amount, the one place its figure is printed. Stacks that do not balance
+ * carry their figures on the drawing and say themselves in words.
+ */
 export function stacksLedger(picture: StacksPicture): readonly LedgerGroup[] {
-  if (picture.stacks.every((stack) => stack.amounts.length === 1)) {
-    return [
-      {
-        key: "stacks",
-        rows: picture.stacks.map((stack) => ({
-          key: stack.amounts[0].key,
-          name: stack.name,
-          value: stack.total,
-          series: stack.amounts[0].series,
-          ...(stack.note ? { note: stack.note } : {}),
-        })),
-        ...(picture.sum
-          ? { total: { name: picture.sum.name, value: picture.sum.value } }
-          : {}),
-      },
-    ];
-  }
+  if (!picture.equal) return [];
   return picture.stacks.map((stack) => ({
     key: stack.key,
     name: stack.name,
-    rows: stack.amounts.map((amount) => ({
-      key: amount.key,
-      name: amount.name,
-      value: amount.value,
-      series: amount.series,
-      ...(amount.value < 0
-        ? { note: amount.belowZero ?? words.belowZero }
-        : {}),
-    })),
-    total: { name: words.total, value: stack.total },
+    rows: stack.amounts.map((amount) => {
+      const note =
+        amount.value < 0 ? (amount.belowZero ?? words.belowZero) : amount.group;
+      return {
+        key: amount.key,
+        name: amount.name,
+        value: amount.value,
+        series: amount.series,
+        ...(note ? { note } : {}),
+      };
+    }),
   }));
 }
 

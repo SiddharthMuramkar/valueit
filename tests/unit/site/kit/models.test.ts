@@ -197,41 +197,6 @@ describe("two carts, two machines (W6)", () => {
   });
 });
 
-describe("two carts, two ways of paying (W7)", () => {
-  test("net income is 10,875 with no loan and 10,500 with the 5,000 loan; operating profit 14,500 for both", () => {
-    const picture = pictureOf("two-ways-of-paying");
-    expect(amount(picture, "a.operating-profit")).toBe(14_500);
-    expect(amount(picture, "b.operating-profit")).toBe(14_500);
-    expect(amount(picture, "a.tax")).toBe(3_625);
-    expect(amount(picture, "a.net-income")).toBe(10_875);
-    expect(amount(picture, "b.interest")).toBe(500);
-    expect(amount(picture, "b.net-income")).toBe(10_500);
-  });
-
-  test("moving the loan moves only the lines below operating profit, and only cart B's", () => {
-    const before = pictureOf("two-ways-of-paying");
-    const after = pictureOf("two-ways-of-paying", { loan: 9_000 });
-    const moved = [
-      "a.sales",
-      "a.operating-profit",
-      "a.net-income",
-      "b.sales",
-      "b.gross-profit",
-      "b.operating-profit",
-      "b.interest",
-      "b.taxable-income",
-      "b.tax",
-      "b.net-income",
-    ].filter((key) => amount(before, key) !== amount(after, key));
-    expect(moved).toEqual([
-      "b.interest",
-      "b.taxable-income",
-      "b.tax",
-      "b.net-income",
-    ]);
-  });
-});
-
 describe("the Course and a Lesson, to scale", () => {
   test("the five Topics hold 12, 18, 16, 49 and 42 Lessons: 137 in all", () => {
     const picture = pictureOf("course-scale") as StacksPicture;
@@ -259,9 +224,9 @@ describe("the Course and a Lesson, to scale", () => {
     expect(lesson.total).toBe(25);
     expect(lesson.amounts.map(({ name, value }) => [name, value])).toEqual([
       ["A company, and who pays for it", 5],
-      ["The balance sheet", 6],
-      ["The income statement", 6],
-      ["The cash flow statement", 6],
+      ["What it owns and owes on one day", 6],
+      ["What it earned over the year", 6],
+      ["Where the cash went", 6],
       ["The rules behind the numbers", 2],
     ]);
   });

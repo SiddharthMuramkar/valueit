@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
-import { enterAs, rowOf, stateOf, test } from "./made-up-people";
+import { enterAs, removeAccess, stateOf, test } from "./made-up-people";
 
 test.skip(
   !process.env.DATABASE_URL &&
@@ -282,7 +282,7 @@ test("a Student removed with the Lesson open is refused at their next message", 
   await expect(saidOn(page)).toHaveCount(1);
 
   await ownerPage.goto("/admin");
-  await rowOf(ownerPage, email).getByRole("button", { name: "Remove" }).click();
+  await removeAccess(ownerPage, email);
   await expect(stateOf(ownerPage, email)).toHaveText("Removed");
 
   await ask(page, "What is equity?");

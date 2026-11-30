@@ -26,6 +26,21 @@ export function rowOf(page: Page, email: string) {
     .filter({ has: page.getByRole("cell", { name: email, exact: true }) });
 }
 
+/**
+ * Removes a person's access as the owner does on the admin page: Remove, and
+ * Remove again where their row asks "Remove access?". Remove asks only once
+ * the page's scripts run, so it waits for the page to settle first.
+ */
+export async function removeAccess(page: Page, email: string) {
+  await page.waitForLoadState("networkidle");
+  const row = rowOf(page, email);
+  await row.getByRole("button", { name: "Remove" }).click();
+  await row
+    .getByRole("group", { name: "Remove access?" })
+    .getByRole("button", { name: "Remove" })
+    .click();
+}
+
 /** Removes the records of a person a test invented. */
 async function forget(email: string) {
   const databaseUrl = process.env.DATABASE_URL;

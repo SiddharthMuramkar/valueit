@@ -111,7 +111,7 @@ export function LessonScreen({
                   ? "Lesson finished"
                   : `Idea ${idea.number} of ${plan.ideas.length}`}
               </p>
-              <h2 className="text-3xl font-bold tracking-tight text-balance">
+              <h2 className="text-3xl font-strong tracking-tight text-balance">
                 {finished ? "What to keep" : idea.title}
               </h2>
             </div>

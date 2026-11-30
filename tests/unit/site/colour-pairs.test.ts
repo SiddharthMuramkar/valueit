@@ -6,8 +6,10 @@
 // sRGB). The floor as they are is 15; the target under simulation is 8.
 
 import { describe, expect, test } from "vitest";
+import { type Tone, tones } from "@/widgets/building-blocks";
 import {
   colourTokens,
+  declarations,
   hexOf,
   linear,
   onePlace,
@@ -102,6 +104,63 @@ describe.each(themes)("in the %s theme", (theme) => {
   test.each(pairs)("%s beside %s", (a, b, figures) => {
     const { normal, simulated } = apart(a, b, theme);
     expect([onePlace(normal), onePlace(simulated)]).toEqual(figures[theme]);
+    expect(normal).toBeGreaterThanOrEqual(15);
+    expect(simulated).toBeGreaterThanOrEqual(8);
+  });
+});
+
+// The live Lesson's Building blocks name an amount's colour by a tone
+// (src/widgets/building-blocks.ts), and royal.css draws each tone as one
+// series. Its Chatbot can put any two tones side by side, so every two tones
+// are held to the same floor and target.
+
+const declared = new Map(
+  declarations(royalCss).map(({ name, value }) => [name, value]),
+);
+
+/** The series a tone is drawn as, read from its face. */
+function seriesOf(tone: Tone): string {
+  const face = /^var\(--color-([a-z]+)\)$/.exec(
+    declared.get(`--tone-${tone}`) ?? "",
+  );
+  if (!face) throw new Error(`--tone-${tone} names no series' face`);
+  return face[1];
+}
+
+test.each(tones)(
+  "the %s tone is drawn as one series: its face, its edge, the words on it and its tint",
+  (tone) => {
+    const series = seriesOf(tone);
+    for (const part of ["", "-edge", "-text"]) {
+      expect(tokens.has(`${series}${part}`), `--color-${series}${part}`).toBe(
+        true,
+      );
+    }
+    expect({
+      edge: declared.get(`--tone-${tone}-edge`),
+      ink: declared.get(`--tone-${tone}-ink`),
+      words: declared.get(`--tone-${tone}-words`),
+    }).toEqual({
+      edge: `var(--color-${series}-edge)`,
+      // White on every face but profit's, which is too light for it.
+      ink:
+        series === "profit" ? "var(--color-on-profit)" : "var(--color-on-data)",
+      words: `var(--color-${series}-text)`,
+    });
+  },
+);
+
+test("no two tones are drawn as one series", () => {
+  expect(new Set(tones.map(seriesOf)).size).toBe(tones.length);
+});
+
+const tonePairs = tones.flatMap((a, at) =>
+  tones.slice(at + 1).map((b) => [a, b] as const),
+);
+
+describe.each(themes)("the live Lesson's tones, in the %s theme", (theme) => {
+  test.each(tonePairs)("%s beside %s", (a, b) => {
+    const { normal, simulated } = apart(seriesOf(a), seriesOf(b), theme);
     expect(normal).toBeGreaterThanOrEqual(15);
     expect(simulated).toBeGreaterThanOrEqual(8);
   });

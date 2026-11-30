@@ -1,5 +1,6 @@
-/* A hairline, then quiet ink: 16px on a phone, 14px from 40rem. A container of its own, the same width as
-   the page, so its links meet the split line at the same 64rem. */
+/* One hairline above, then quiet ink: 16px on a phone, 14px from 40rem (the
+   ui size). A container of its own, the same width as the page, so its
+   columns meet the split line at the same 64rem. */
 .footer {
   container: page / inline-size;
   border-block-start: 1px solid var(--color-line);
@@ -9,22 +10,29 @@
   color: var(--color-ink-quiet);
 }
 
-/* One column, then from 64rem the links on the split line, their words on
-   the status line's baseline. 2rem above and below keeps it under 200px. */
+/* 4rem above and below. One column, then from 64rem two, on the split line. */
 .grid {
   display: grid;
-  row-gap: var(--s4);
-  padding-block: var(--s6);
+  row-gap: var(--s6);
+  padding-block: var(--s8);
 }
 
 .text {
   display: grid;
   row-gap: var(--s2);
+  align-content: start;
   max-inline-size: 44em;
 
   & p {
     margin: 0;
   }
+}
+
+/* The mark and the wordmark (Mark.module.css), as tall as the header's. */
+.brand {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target);
 }
 
 .date {
@@ -33,13 +41,20 @@
 
 .advice {
   color: var(--color-ink);
-  font-weight: var(--font-weight-ui);
+  font-weight: var(--font-weight-strong);
+}
+
+/* The pages, Access and Privacy, then the theme group, side by side where
+   they fit; the group moves under the links where they do not. */
+.fromSplit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s5) var(--s7);
+  min-inline-size: 0;
 }
 
 .links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -52,6 +67,7 @@
   min-block-size: var(--target);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
+  white-space: nowrap;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -79,7 +95,6 @@
 @container page (width >= 64rem) {
   .grid {
     grid-template-columns: var(--split-columns);
-    align-items: baseline;
   }
 
   .text {
@@ -87,7 +102,7 @@
     max-inline-size: none;
   }
 
-  .nav {
+  .fromSplit {
     grid-column: second;
   }
 }

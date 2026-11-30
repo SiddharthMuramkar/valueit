@@ -55,8 +55,25 @@ export function layOut(picture: SplitPicture, span: number) {
     (top, { fill }) => (fill.v > 0 ? Math.max(top, fill.o + fill.v) : top),
     0,
   );
+  // The free end of each column, rounded where it is drawn: the last share
+  // put in; over the sale, the top fill, or the hole above it when the last
+  // claimant is short, with the slot that ends there.
+  const last = shares.length - 1;
+  const lastShort = (shares[last]?.short ?? 0) > 0;
+  const paidEnd = shares.findLastIndex(({ paidIn }) => paidIn.v > 0);
+  const fillEnd = shares.findLastIndex(
+    ({ fill }) => fill.v > 0 && fill.o + fill.v >= fillTop,
+  );
   return {
-    shares,
+    shares: shares.map((each, index) => ({
+      ...each,
+      ends: {
+        paidIn: index === paidEnd,
+        fill: index === fillEnd && !lastShort,
+        slot: index === last && fillTop <= paid / span,
+        hole: index === last && lastShort,
+      },
+    })),
     paidTop: paid / span,
     soldTop: Math.max(paid / span, fillTop),
   };
@@ -74,8 +91,15 @@ type Shared = {
  * Who is paid what when the company is sold, in payment order. Beside what
  * each put in, the sale price fills their slots from the floor up: the bank's
  * first, up to what it is owed, then Maya's with whatever is left. A slot the
- * price does not reach is a hole. Below 30rem, or laid flat, the two columns
- * lie down as bars and the end-labels go beneath.
+ * price does not reach is a hole, and the claimant's row of the list beside
+ * the stacks says what was lost. Below 30rem, or laid flat, the two columns
+ * lie down as bars and the list goes beneath.
+ *
+ * Held for a question ("plan", or "first" with the bank's share drawn), the
+ * picture keeps everything the question does not ask for: both stacks put
+ * in, the totals, the order. Only the shares asked for are withheld, each a
+ * hatched slot with its name and a "?", and the sentence a screen reader
+ * hears is printed under the picture.
  */
 export function SplitDrawing({
   picture,
@@ -109,14 +133,19 @@ export function SplitDrawing({
   const shared: Shared = { span, lit, grips, values, set };
   const totalPaid = picture.shares.reduce((sum, s) => sum + s.putIn.value, 0);
   const [first, ...rest] = picture.shares;
-  // Held as a plan (a question still open): slots only, shares not shown.
-  // "first" fills only what is paid first (the bank's slot); the rest stays plan.
+  // Held for a question: the shares asked for are withheld. "first" draws
+  // what is paid first (the bank's share); the rest stays withheld.
   const bankOnly = build === "first";
-  const open = build === "plan" || bankOnly;
-  const held = (index: number) => open && !(bankOnly && index === 0);
+  const asking = build === "plan" || bankOnly;
+  const withheld = (index: number) => asking && !(bankOnly && index === 0);
 
   return (
-    <div className={styles.picture} data-lay={lay} data-build={build}>
+    <div
+      className={styles.picture}
+      data-lay={lay}
+      data-build={build}
+      data-withheld={asking || undefined}
+    >
       <div
         ref={stageRef}
         className={styles.stage}
@@ -134,12 +163,13 @@ export function SplitDrawing({
           top={laid.paidTop}
         >
           {(wellRef) =>
-            laid.shares.map(({ share, paidIn }) => (
+            laid.shares.map(({ share, paidIn, ends }) => (
               <Block
                 key={paidIn.key}
                 piece={paidIn}
                 series={share.putIn.series}
                 name={share.putIn.name}
+                end={ends.paidIn}
                 wellRef={wellRef}
                 shared={shared}
               />
@@ -155,7 +185,7 @@ export function SplitDrawing({
         >
           {(wellRef) =>
             laid.shares.map(
-              ({ share, slot, fill, hole, short, last }, index) => (
+              ({ share, slot, fill, hole, short, last, ends }, index) => (
                 <SalePieces
                   key={share.key}
                   slot={slot}
@@ -165,7 +195,8 @@ export function SplitDrawing({
                   who={share.who}
                   short={short}
                   all={last && share.value === 0}
-                  open={held(index)}
+                  ends={ends}
+                  withheld={withheld(index)}
                   wellRef={wellRef}
                   shared={shared}
                 />
@@ -181,7 +212,7 @@ export function SplitDrawing({
               data-spring={`end:${share.key}`}
               data-series={share.series}
               data-lit={lit.has(share.key) || undefined}
-              data-open={held(index) || undefined}
+              data-open={withheld(index) || undefined}
               style={vars({ "--b": slot.o, "--i": index })}
             >
               <span className={styles.order}>{index + 1}</span>
@@ -189,12 +220,12 @@ export function SplitDrawing({
                 <span className={styles.who}>{share.who}</span>
                 <span className={styles.dot}> · </span>
                 <span className={styles.gets}>
-                  {held(index)
+                  {withheld(index)
                     ? w.hidden
                     : fill(w.gets, { amount: formatAmount(share.value) })}
                 </span>
                 <span className={styles.result}>
-                  {held(index)
+                  {withheld(index)
                     ? null
                     : endNote(share.value, share.beside.value, short, last)}
                 </span>
@@ -204,13 +235,13 @@ export function SplitDrawing({
         </ol>
       </div>
       <p className={styles.told}>
-        {first && open
+        {first && asking
           ? fill(w.toldOpen, {
               price: formatAmount(picture.whole.value),
               loan: formatAmount(first.putIn.value),
             })
           : null}
-        {first && !open
+        {first && !asking
           ? fill(w.told, {
               price: formatAmount(picture.whole.value),
               bank: formatAmount(first.value),
@@ -225,16 +256,14 @@ export function SplitDrawing({
 
 /**
  * The line under what a claimant gets: what the bank lost; Maya's result
- * against what she put in, or that she lost it all and no more. Lying down
- * the holes are too small for words, so this line carries them all.
+ * against what she put in, or that she lost it all and no more. It sits
+ * beside the stacks, so a hole's words are never cut to fit inside it.
  */
 function endNote(gets: number, result: number, short: number, last: boolean) {
   if (!last) {
     return short > 0 ? fill(w.lost, { amount: formatAmount(short) }) : null;
   }
-  if (gets === 0 && short > 0) {
-    return <span className={styles.lyingOnly}>{w.lostAll}</span>;
-  }
+  if (gets === 0 && short > 0) return w.lostAll;
   return fill(w.against, {
     change: result === 0 ? w.even : formatSigned(result),
   });
@@ -286,7 +315,8 @@ function SalePieces({
   who,
   short,
   all,
-  open,
+  ends,
+  withheld,
   wellRef,
   shared,
 }: {
@@ -299,31 +329,37 @@ function SalePieces({
   short: number;
   /** The slot is empty: the hole says what was lost, and no more. */
   all: boolean;
-  /** A question is open: the slot alone, no fill and no hole. */
-  open: boolean;
+  /** Which of these pieces are the column's free end. */
+  ends: { fill: boolean; slot: boolean; hole: boolean };
+  /** A question asks for this share: the slot alone, withheld. */
+  withheld: boolean;
   wellRef: RefObject<HTMLDivElement | null>;
   shared: Shared;
 }) {
   return (
     <>
-      {open ? null : (
+      {withheld ? null : (
         <Block
           piece={filled}
           series={series}
           name={who}
+          end={ends.fill}
           wellRef={wellRef}
           shared={shared}
         />
       )}
-      {short > 0 && !open ? (
+      {short > 0 && !withheld ? (
         <div
           className={styles.hole}
           data-spring={hole.key}
+          data-series={series}
+          data-end={ends.hole || undefined}
           style={vars({ "--o": hole.o, "--v": hole.v })}
         >
-          <span className={styles.plate}>
-            <span className={styles.minus}>−</span>
-            {all ? w.lostAll : fill(w.lost, { amount: formatAmount(short) })}
+          <span className={styles.holeLine}>
+            <span className={styles.holeWords}>
+              {all ? w.lostAll : fill(w.lost, { amount: formatAmount(short) })}
+            </span>
           </span>
         </div>
       ) : null}
@@ -332,11 +368,13 @@ function SalePieces({
         data-spring={slot.key}
         data-series={series}
         data-empty={slot.v === 0 || undefined}
+        data-end={ends.slot || undefined}
+        data-withheld={withheld || undefined}
         style={vars({ "--o": slot.o, "--v": slot.v })}
       >
-        {open ? (
+        {withheld ? (
           <span className={styles.label}>
-            <span className={styles.name}>{who}</span>
+            <span className={styles.name}>{fill(w.withheld, { who })}</span>
           </span>
         ) : null}
       </div>
@@ -348,12 +386,15 @@ function Block({
   piece,
   series,
   name,
+  end,
   wellRef,
   shared,
 }: {
   piece: Piece;
   series: Series;
   name: string;
+  /** The column's free end: its corners are rounded there. */
+  end: boolean;
   wellRef: RefObject<HTMLDivElement | null>;
   shared: Shared;
 }) {
@@ -375,6 +416,7 @@ function Block({
       data-spring={piece.key}
       data-series={series}
       data-empty={piece.v === 0 || undefined}
+      data-end={end || undefined}
       data-lit={shared.lit.has(piece.key) || undefined}
       data-held={drag.held || undefined}
       style={vars({ "--o": piece.o, "--v": piece.v })}
@@ -384,6 +426,7 @@ function Block({
           <span className={styles.name}>{name}</span>
         </span>
       </div>
+      {grip ? <span className={styles.grip} /> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /* Below a 64rem header only; from there the pages sit in the bar. */
 .nav {
   display: flex;
+  flex: none;
 }
 
 @container page (width >= 64rem) {
@@ -9,6 +10,7 @@
   }
 }
 
+/* Pressing moves it 1px down. */
 .control {
   display: inline-grid;
   place-items: center;
@@ -23,7 +25,9 @@
   color: var(--color-ink);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--t-fast) var(--ease-out);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
 
   & svg {
     grid-area: 1 / 1;
@@ -32,6 +36,7 @@
   }
 
   &:active {
+    translate: 0 1px;
     background-color: var(--color-wash-strong);
   }
 }
@@ -39,6 +44,10 @@
 @media (hover: hover) {
   .control:hover {
     background-color: var(--color-wash);
+  }
+
+  .control:active {
+    background-color: var(--color-wash-strong);
   }
 }
 
@@ -57,7 +66,8 @@
   }
 }
 
-/* A sunken panel the width of the page, straight under the 56px header. */
+/* A raised sheet the width of the page, straight under the 56px header,
+   with a hairline below and the menu's shadow. */
 .menu {
   position: fixed;
   inset: 3.5rem 0 auto;
@@ -66,21 +76,22 @@
   block-size: auto;
   max-block-size: calc(100dvh - 3.5rem);
   margin: 0;
-  padding: var(--s2) 0 var(--s4);
+  padding: var(--s2) 0 var(--s5);
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
   border-block-end: 1px solid var(--color-line);
-  background-color: var(--color-sunken);
-  color: var(--color-ink-quiet);
+  background-color: var(--color-raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-ink);
 }
 
-/* The page under the open menu steps back, so the panel reads as on top of
-   it; the header stays clear so the control that closes it stays in sight. */
+/* The page behind takes a scrim of its own canvas, so the sheet reads as on
+   top of it; the header stays clear so the control that closes it stays in
+   sight. */
 .menu::backdrop {
   inset-block-start: 3.5rem;
-  background-color: var(--color-sunken);
-  opacity: 0.72;
+  background-color: color-mix(in srgb, var(--color-canvas) 60%, transparent);
 }
 
 /* It drops in over 220ms; without popovers it simply stays in view. */
@@ -113,13 +124,8 @@
   list-style: none;
 }
 
-.signIn {
-  margin: var(--s2) var(--inset) 0;
-  padding-block-start: var(--s2);
-  border-block-start: 1px solid var(--color-line);
-}
-
-/* Rows 48px tall; the page being read is ink with a 2px ink bar before it. */
+/* Rows 48px tall, 16px words at 520 in ink; the page being read carries a
+   2px ink bar at its start. */
 .link {
   position: relative;
   display: flex;
@@ -130,17 +136,13 @@
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
+  color: var(--color-ink);
   text-decoration: none;
   outline-offset: -2px;
+  transition: background-color var(--t-fast) var(--ease-out);
 
   &:active {
-    color: var(--color-ink);
-    background-color: var(--color-wash);
-  }
-
-  &[aria-current="page"] {
-    color: var(--color-ink);
+    background-color: var(--color-wash-strong);
   }
 
   &[aria-current="page"]::before {
@@ -152,29 +154,45 @@
   }
 }
 
-/* The bar's button moves in here only when large text leaves the bar no
-   room for it (the same 18rem as the header). */
-.button {
-  display: none;
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--color-wash);
+  }
+
+  .link:active {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* After a hairline kept inside the gutters: Sign in, then the theme group.
+   A row there still runs the width of the sheet. */
+.belowRule {
   margin: var(--s2) var(--inset) 0;
   padding-block-start: var(--s2);
   border-block-start: 1px solid var(--color-line);
+
+  & .link {
+    margin-inline: calc(-1 * var(--inset));
+  }
 }
 
-@container page (width < 18rem) {
-  .button {
+.row {
+  margin: 0;
+}
+
+/* The bar's button, or Sign out, moves in here only when the bar has no
+   room for it (the same 22.5rem as the header). */
+.whenCrowded {
+  display: none;
+  margin: 0;
+}
+
+@container page (width < 22.5rem) {
+  .whenCrowded {
     display: block;
   }
 }
 
-/* Sign in and the button sit under a hairline kept inside the gutters. */
-.signIn .link,
-.button .link {
-  margin-inline: calc(-1 * var(--inset));
-}
-
-@media (hover: hover) {
-  .link:hover {
-    color: var(--color-ink);
-  }
+.theme {
+  margin-block-start: var(--s2);
 }

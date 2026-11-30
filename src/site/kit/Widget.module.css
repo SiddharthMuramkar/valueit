@@ -51,13 +51,13 @@
   justify-self: end;
 }
 
-/* One step below the section heading beside it, so the page's heading
-   leads and the frame's name follows. */
+/* The frame's name, measured in Inter at the figure size: the page's serif
+   heading leads, and the Widget's title follows it. */
 .title {
   max-inline-size: 20em;
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
+  font-size: var(--text-figure);
+  line-height: var(--text-figure--line-height);
+  letter-spacing: var(--text-figure--letter-spacing);
   font-weight: var(--font-weight-strong);
   text-wrap: balance;
 }
@@ -127,18 +127,22 @@
    blocks land floor first, one stagger apart (rows top first); the totals
    and the equals mark follow, then the controls. "now" lands the blocks
    alone as the page first paints, with the totals there from the start.
-   The kinds can draw their own plan over this. */
-.widget[data-build="plan"] .title {
+   The kinds can draw their own plan over this.
+
+   Held for a question, a Widget is not being built: it waits for an answer.
+   Its kind marks what the question withholds (data-withheld) and draws it;
+   everything else, the title and the controls with it, shows in full. */
+.widget[data-build="plan"]:not(:has(.box [data-withheld])) .title {
   color: var(--color-ink-quiet);
 }
 
-.widget[data-build="plan"]
+.widget[data-build="plan"]:not(:has(.box [data-withheld]))
   .box
   :where(
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ) {
@@ -146,41 +150,41 @@
   outline-offset: -1px;
 }
 
-.widget[data-build="plan"]
+.widget[data-build="plan"]:not(:has(.box [data-withheld]))
   .box
   :where(
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   )
   > *,
-.widget[data-build="plan"]
+.widget[data-build="plan"]:not(:has(.box [data-withheld]))
   .box
   :where(
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   )::before,
-.widget[data-build="plan"]
+.widget[data-build="plan"]:not(:has(.box [data-withheld]))
   .box
   :where(
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   )::after,
-.widget[data-build="plan"]
+.widget[data-build="plan"]:not(:has(.box [data-withheld]))
   .box
-  :where([data-spring^="head:"], [data-spring="equals"]),
-.widget[data-build="plan"] .controls {
+  :where([data-spring^="head:"], [data-spring^="equals"]),
+.widget[data-build="plan"]:not(:has(.box [data-withheld])) .controls {
   opacity: 0;
 }
 
@@ -385,13 +389,13 @@
 }
 
 @media (forced-colors: active) {
-  .widget[data-build="plan"]
+  .widget[data-build="plan"]:not(:has(.box [data-withheld]))
     .box
     :where(
       [data-spring]:not(
         [data-spring=""],
         [data-spring^="head:"],
-        [data-spring="equals"]
+        [data-spring^="equals"]
       ),
       li[data-series]
     ) {

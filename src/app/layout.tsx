@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { route, siteUrl } from "@/site/content/routes";
 import { shared } from "@/site/content/shared";
 import { palette } from "@/site/seo/palette";
+import { ThemeSync } from "@/site/ui/ThemeSwitch";
+import { firstPaintScript } from "@/site/ui/theme-choice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,10 +24,20 @@ export const viewport: Viewport = {
   ],
 };
 
+// A visitor's chosen theme is named on <html> by the script first in <head>,
+// before anything is drawn; the server's HTML never names one, so <html>
+// differs from it once the script has run.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: the theme has to be named before the first paint, and the script is a constant with no words and no colour
+          dangerouslySetInnerHTML={{ __html: firstPaintScript }}
+        />
+      </head>
       <body className="bg-background font-sans text-foreground">
+        <ThemeSync />
         {children}
       </body>
     </html>

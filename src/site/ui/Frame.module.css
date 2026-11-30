@@ -1,5 +1,6 @@
-/* The edge is an inset outline, so it takes no room and the raised pane
-   still starts exactly on the split line. */
+/* One outer line and radius. The edge is an inset outline, so it takes no
+   room and the raised pane still starts exactly on the split line. The words
+   sit on the canvas, the Widget on raised, with a 1px line between them. */
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -48,10 +49,12 @@
   padding: var(--s5);
 }
 
+/* Stacked under the words, the line between the panes runs above it. */
 .stage {
   container: stage / inline-size;
   min-inline-size: 0;
   padding: var(--s5);
+  border-block-start: 1px solid var(--color-line);
   border-end-start-radius: inherit;
   border-end-end-radius: inherit;
   background-color: var(--color-raised);
@@ -70,13 +73,16 @@
   }
 }
 
-/* Two columns: the raised pane starts on the split line. */
+/* Two columns: the raised pane starts on the split line, and the line
+   between the panes runs down it. */
 @container page (width >= 64rem) {
   .frame {
     grid-template-columns: calc(var(--split-x) - var(--inset)) minmax(0, 1fr);
   }
 
   .stage {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--color-line);
     border-end-start-radius: 0;
   }
 

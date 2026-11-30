@@ -1,20 +1,21 @@
-/* Hover lightens, press sinks, focus rings. Every look keeps an edge for
-   forced colours, where fills disappear. */
+/* One look in three strengths: an ink primary, an outlined secondary and a
+   quiet wash. Hover answers only a pointer and never carries anything new;
+   a press moves the button 1px down onto a deeper fill. Every look keeps an
+   edge for forced colours, where fills disappear. */
 .button {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  min-block-size: var(--target);
-  min-inline-size: var(--target);
+  gap: var(--s2);
   max-inline-size: 100%;
-  padding-inline: 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-2);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
+  font-weight: var(--font-weight-strong);
   color: var(--color-ink);
   text-align: start;
   cursor: pointer;
@@ -23,11 +24,28 @@
     background-color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out),
-    scale var(--t-press) var(--ease-out);
+    translate var(--t-press) var(--ease-out);
+}
+
+.button[data-size="regular"] {
+  min-block-size: var(--target);
+  padding-inline: var(--s5);
+}
+
+/* 36px to see, 44px to press: the target reaches 4px above and below. */
+.button[data-size="compact"] {
+  min-block-size: 2.25rem;
+  padding-inline: 0.875rem;
+}
+
+.button[data-size="compact"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -50,100 +68,76 @@
   font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
   text-align: center;
-  color: var(--color-ink);
 }
 
-/* Quiet: I'm stuck, Save as Note, Notes. Findable by its edge, never loud. */
-.button[data-look="quiet"] {
-  border-color: var(--color-line);
-}
-
-/* Saved to Notes: the words and the tick say it; the fill stays quiet. */
-.button[data-saved] {
-  border-color: var(--color-edge);
-  font-weight: var(--font-weight-strong);
-}
-
-/* Tonal: Send, a real action that is not the step forward. */
-.button[data-look="tonal"] {
-  background: var(--color-wash-strong);
-  font-weight: var(--font-weight-strong);
-}
-
-/* Primary: Go on, the one blue fill in the Lesson. */
+/* Primary: Go on and Send, the one step forward. */
 .button[data-look="primary"] {
-  padding-inline: 1.25rem 1rem;
-  background: var(--color-accent);
+  background-color: var(--color-accent);
   color: var(--color-on-accent);
-  font-weight: var(--font-weight-strong);
 }
 
-.button:disabled {
-  background: var(--color-line);
-  border-color: transparent;
-  color: var(--color-ink-quiet);
+/* Secondary: any other action, such as Try again. */
+.button[data-look="secondary"] {
+  border-color: var(--color-edge);
+}
+
+/* Quiet: I'm stuck, Save as Note, Notes, Pause. */
+.button[data-look="quiet"] {
+  background-color: var(--color-wash);
+}
+
+/* Open: I'm stuck while its hint shows. */
+.button[aria-expanded="true"] {
+  background-color: var(--color-wash-strong);
+}
+
+@media (hover: hover) {
+  .button[data-look="primary"]:hover:not([aria-disabled="true"]) {
+    background-color: var(--color-accent-hi);
+  }
+
+  .button[data-look="secondary"]:hover:not([aria-disabled="true"]) {
+    background-color: var(--color-wash);
+  }
+
+  .button[data-look="quiet"]:hover:not([aria-disabled="true"]) {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+.button:active:not([aria-disabled="true"]) {
+  translate: 0 1px;
+}
+
+.button[data-look="primary"]:active:not([aria-disabled="true"]) {
+  background-color: var(--color-accent-lo);
+}
+
+.button[data-look="secondary"]:active:not([aria-disabled="true"]),
+.button[data-look="quiet"]:active:not([aria-disabled="true"]) {
+  background-color: var(--color-wash-strong);
+}
+
+/* Unavailable, busy or saved: still in the tab order, with a line for an
+   edge, words in the edge colour and no fill. */
+.button[aria-disabled="true"] {
+  border-color: var(--color-line);
+  background-color: transparent;
+  color: var(--color-edge);
   cursor: default;
 }
 
-.button[data-look="quiet"]:disabled {
-  background: none;
-  border-color: var(--color-line);
-}
-
-/* Hover lightens; press, or a pressed state, sinks. */
-.button[data-look="quiet"]:hover:not(:disabled) {
-  background: var(--color-wash);
-  border-color: var(--color-edge);
-}
-
-.button[data-look="quiet"]:active:not(:disabled),
-.button[data-look="quiet"][data-pressed],
-.button[data-look="quiet"][aria-expanded="true"] {
-  background: var(--color-wash-strong);
-  border-color: var(--color-edge);
-}
-
-.button[data-look="tonal"]:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-ink) 17%, transparent);
-}
-
-.button[data-look="tonal"]:active:not(:disabled),
-.button[data-look="tonal"][data-pressed] {
-  background: color-mix(in oklab, var(--color-ink) 22%, transparent);
-}
-
-.button[data-look="primary"]:hover:not(:disabled) {
-  background: var(--color-accent-hi);
-}
-
-.button[data-look="primary"]:active:not(:disabled),
-.button[data-look="primary"][data-pressed] {
-  background: var(--color-accent-lo);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .button:active:not(:disabled) {
-    scale: 0.97;
-  }
-
-  /* The tick answers a save with one small pop. */
+  /* The tick that says a Note was saved fades in; it does not pop. */
   .button[data-saved] .icon {
-    animation: pop var(--t-move) var(--ease-spring) both;
-  }
-
-  .button[data-look="primary"] .icon {
-    transition: translate var(--t-base) var(--ease-spring-soft);
-  }
-
-  .button[data-look="primary"]:hover:not(:disabled) .icon {
-    translate: 0.1875rem 0;
+    animation: arrive var(--t-move) var(--ease-out) both;
   }
 }
 
-@keyframes pop {
+@keyframes arrive {
   from {
     opacity: 0;
-    scale: 0.4;
+    scale: 0.96;
   }
 }
 
@@ -152,8 +146,13 @@
     border-color: ButtonText;
   }
 
-  .button[data-saved],
-  .button[data-pressed] {
+  .button[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  /* The fill that says a hint is open is gone here: a thicker edge says it. */
+  .button[aria-expanded="true"] {
     border-width: 2px;
   }
 }

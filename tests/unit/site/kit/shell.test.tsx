@@ -93,10 +93,100 @@ describe("<Widget /> shell", () => {
     );
   });
 
+  test("a control carries the series it moves, for its fill and its swatch", () => {
+    expect(markup).toMatch(
+      /<div[^>]*data-control="loan"[^>]*data-series="owes"/,
+    );
+    const split = renderToStaticMarkup(
+      <Widget id="sale-split" controls={["price"]} />,
+    );
+    // The sale price moves no single series: its "cart" grey draws in ink.
+    expect(split).toMatch(
+      /<div[^>]*data-control="price"[^>]*data-series="cart"/,
+    );
+  });
+
+  test("marks each step under the groove when there are 20 steps or fewer", () => {
+    const ticks = (html: string) =>
+      html.match(/<span class="[^"]*_notch_[^"]*"/g) ?? [];
+    // Bank loan: 0 to 8,000 by 1,000, a tick at each of its nine places.
+    expect(ticks(markup)).toHaveLength(9);
+    // Value lost: 0 to 5,000 by 500, ten steps and eleven places.
+    expect(
+      ticks(
+        renderToStaticMarkup(<Widget id="balance-sheet" controls={["lost"]} />),
+      ),
+    ).toHaveLength(11);
+    // Sale price: 0 to 20,000 by 500 is 40 steps, too many to mark.
+    expect(
+      ticks(
+        renderToStaticMarkup(<Widget id="sale-split" controls={["price"]} />),
+      ),
+    ).toHaveLength(0);
+  });
+
   test("lands its blocks on first paint only when asked", () => {
     expect(markup).not.toContain('data-arrive="now"');
     expect(
       renderToStaticMarkup(<Widget id="balance-sheet" arrival="now" />),
     ).toContain('data-arrive="now"');
+  });
+});
+
+describe("the line that answers", () => {
+  const said = (
+    <>
+      Both sides grew by <strong>1,000</strong>, to 12,000.
+    </>
+  );
+  const statuses = (html: string) => html.match(/role="status"/g) ?? [];
+
+  test("has no place in the Widget unless the page gives it a sentence", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="balance-sheet" controls={["loan"]} announce={false} />,
+    );
+    expect(statuses(markup)).toHaveLength(0);
+    expect(markup).not.toContain("↳");
+  });
+
+  test("given one, it is the Widget's last row: a status that keeps its lines", () => {
+    const markup = renderToStaticMarkup(
+      <Widget
+        id="balance-sheet"
+        controls={["loan"]}
+        sample
+        answer={said}
+        answerLines={3}
+      />,
+    );
+    const status = markup.match(/<p [^>]*role="status"[^>]*>(.*?)<\/p>/);
+    expect(status?.[0]).toContain("--lines:3");
+    expect(status?.[1]).toContain("Both sides grew by <strong>1,000</strong>");
+    // After the ledger, the controls and Reset, and after the sample note's
+    // footnote on a phone too: nothing else below it.
+    const at = markup.indexOf('role="status"');
+    expect(at).toBeGreaterThan(markup.indexOf('type="range"'));
+    expect(at).toBeGreaterThan(markup.indexOf("Left for Maya"));
+    expect(markup.slice(at)).not.toMatch(
+      /<(?:p|div|ul|button)\b(?![^>]*role="status")/,
+    );
+  });
+
+  test("leads with the hooked arrow, which a screen reader does not hear", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="balance-sheet" controls={["loan"]} answer={said} />,
+    );
+    expect(markup).toMatch(
+      /<span[^>]*aria-hidden="true"[^>]*>↳<\/span><p [^>]*role="status"/,
+    );
+    expect(markup).toContain("--lines:2");
+  });
+
+  test("speaks for the Widget: its own live region stays quiet", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="balance-sheet" controls={["loan"]} answer={said} />,
+    );
+    expect(statuses(markup)).toHaveLength(1);
+    expect(markup).not.toContain('aria-live="polite"');
   });
 });

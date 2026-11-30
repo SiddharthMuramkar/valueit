@@ -2,6 +2,3 @@ saveExact: true
 strictPeerDependencies: true
 allowBuilds:
   esbuild: true
-# @neon/auth 0.8.2 pins 1.3.2, and the Better Auth it resolves to needs 1.3.3.
-overrides:
-  "@better-fetch/fetch": 1.3.3

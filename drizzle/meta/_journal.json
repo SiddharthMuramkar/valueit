@@ -8,6 +8,20 @@
       "when": 1796023433016,
       "tag": "0000_people",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796033094847,
+      "tag": "0001_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796033095466,
+      "tag": "0002_copy_neon_sign_in",
+      "breakpoints": true
     }
   ]
 }

@@ -29,42 +29,6 @@
   --tone-grey-words: #b9c5d5;
   --link: #9bb6ff;
 
-  /* Two short blocks can share the width of the pane. */
-  .widget-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-  .widget-pair a2ui-react-amountslider > div {
-    grid-template-columns: minmax(5rem, auto) minmax(2rem, 1fr) auto;
-    gap: 0.375rem;
-  }
-  .widget-pair input {
-    min-width: 0;
-  }
-  .widget-pair input[type="number"] {
-    width: 4.75rem;
-  }
-  .widget-pair a2ui-react-bridge li {
-    grid-template-columns: minmax(0, 1fr) minmax(1.5rem, 0.6fr) auto;
-  }
-  article:has(> .widget-pair) {
-    gap: 0.375rem;
-    padding: 0.75rem 1rem;
-  }
-  article:has(> .widget-pair) > a2ui-react-sidebyside > figure {
-    min-height: 12rem;
-  }
-  article:has(> .widget-pair)
-    a2ui-react-sidebyside
-    a2ui-react-blockstacks
-    > figure {
-    min-height: 8rem;
-  }
-  .widget-pair a2ui-react-links ul {
-    gap: 0.25rem;
-  }
-
   /* A loss is never drawn in the colour of a profit, or of any amount. */
   --loss: #ff7b8a;
 }
@@ -113,6 +77,46 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Two short blocks can share the width of the pane. */
+.widget-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.widget-pair a2ui-react-amountslider > div {
+  grid-template-columns: minmax(5rem, auto) minmax(2rem, 1fr) auto;
+  gap: 0.375rem;
+}
+.widget-pair input {
+  min-width: 0;
+}
+.widget-pair input[type="number"] {
+  width: 4.75rem;
+}
+.widget-pair a2ui-react-bridge li {
+  grid-template-columns: minmax(0, 1fr) minmax(1.5rem, 0.6fr) auto;
+}
+article:has(> .widget-pair) {
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+}
+article:has(> .widget-pair) > a2ui-react-sidebyside > figure {
+  min-height: 12rem;
+}
+article:has(> .widget-pair)
+  a2ui-react-sidebyside
+  a2ui-react-blockstacks
+  > figure {
+  min-height: 8rem;
+}
+.widget-pair a2ui-react-links ul {
+  gap: 0.25rem;
+}
+
+.widget-pair a2ui-react-links li {
+  padding-block: 0.125rem;
 }
 
 /* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */

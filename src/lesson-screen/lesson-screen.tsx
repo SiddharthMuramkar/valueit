@@ -1,3 +1,4 @@
+import "./lesson-screen.css";
 import Link from "next/link";
 import { takeLessonAgain } from "@/app/accounting-101/[lesson]/take-again";
 import { Button } from "@/components/ui/button";
@@ -9,14 +10,15 @@ import {
 } from "@/lesson-attempts/lesson-attempts";
 import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
+import { LessonViewport } from "./lesson-viewport";
+import { RevisitWidgets } from "./revisit-widgets";
 import { TestIntuition } from "./test-intuition";
 import { WidgetPane, WidgetStage } from "./widget-pane";
 
 /**
  * The Lesson screen: the Chatbot on the left, the Widget on the right, with
  * the idea's Test intuition beneath the Widget. The screen itself never
- * scrolls. The conversation does, and the Widget pane only when the Widget
- * and its Test intuition cannot both fit. Once the Student reaches "What to
+ * scrolls. The conversation does, and the Widget pane can scroll above the iPad keyboard. Once the Student reaches "What to
  * keep", the Lesson is finished and the screen shows the Plan's summary.
  */
 export function LessonScreen({
@@ -36,7 +38,7 @@ export function LessonScreen({
   const testIntuition = testIntuitionOn(attempt);
 
   return (
-    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+    <LessonViewport>
       <header className="flex items-baseline gap-6 border-b border-border px-8 py-3 text-sm">
         <Link
           href={topicAddress}
@@ -44,7 +46,7 @@ export function LessonScreen({
         >
           ← {accounting101.name}
         </Link>
-        <h1 className="font-semibold">
+        <h1 className="font-medium">
           Lesson {lesson}: {plan.title}
         </h1>
 
@@ -127,27 +129,21 @@ export function LessonScreen({
           </section>
           <section
             aria-label="Widget"
-            className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
+            className="lesson-widget relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
           >
-            <WidgetPane />
-            {finished &&
-              attempt.widgets
-                .filter((w) => !shownIds.has(w.surfaceId))
-                .map((widget, index) => (
-                  <details key={widget.surfaceId} className="mx-6 py-2">
-                    <summary className="cursor-pointer">
-                      Earlier Widget {index + 1}
-                    </summary>
-                    <WidgetStage
-                      saved={[widget]}
-                      replayOnly
-                      attemptNumber={attempt.number}
-                      amountsAddress={`${lessonAddress}/amounts`}
-                    >
-                      <WidgetPane />
-                    </WidgetStage>
-                  </details>
-                ))}
+            {finished ? (
+              <RevisitWidgets
+                earlier={attempt.widgets.filter(
+                  (w) => !shownIds.has(w.surfaceId),
+                )}
+                attemptNumber={attempt.number}
+                amountsAddress={`${lessonAddress}/amounts`}
+              >
+                <WidgetPane />
+              </RevisitWidgets>
+            ) : (
+              <WidgetPane />
+            )}
             {testIntuition && (
               <TestIntuition
                 number={testIntuition.asked.number}
@@ -163,6 +159,6 @@ export function LessonScreen({
           </section>
         </WidgetStage>
       </main>
-    </div>
+    </LessonViewport>
   );
 }

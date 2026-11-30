@@ -1,26 +1,20 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { settle } from "./visit";
 
-// What the Widgets on the public pages must do when a visitor moves them.
-// The pages were stand-in shells when these were written, so every case is
-// test.fixme with its full intended steps. Complete them against the real
-// pages: check each selector marked GUESS, then turn test.fixme into test.
-// Words are the deck's (copy-deck.md); figures are Lesson 1's Plan.
+// Interactions with the Widgets and recorded Lesson on the public pages.
 
 /** The first Widget on the page whose title or controls mention `name`. */
 function widgetWith(page: Page, name: string | RegExp): Locator {
-  // GUESS: the kit's root is <figure data-widget data-kind>.
   return page.locator("figure[data-widget]").filter({ hasText: name }).first();
 }
 
-/** The polite live region the kit writes each committed change into. */
-function heard(widget: Locator): Locator {
-  // GUESS: the kit's only aria-live element inside the figure.
-  return widget.locator('[aria-live="polite"]');
+/** The two totals at the heads of the balance sheet. */
+function totals(widget: Locator) {
+  return widget.locator('[data-spring^="head:"]');
 }
 
 test.describe("home, the balance sheet in the hero", () => {
-  test.fixme("ArrowRight on the bank loan raises both totals by the step and leaves Left for Maya alone", async ({
+  test("ArrowRight on the bank loan raises both totals by the step and leaves Left for Maya alone", async ({
     page,
   }) => {
     await page.goto("/");
@@ -36,9 +30,7 @@ test.describe("home, the balance sheet in the hero", () => {
     await expect(loan).toHaveValue("6000");
     await expect(loan).toHaveAttribute("aria-valuetext", "6,000");
     // Both totals: Owns 12,000 and Owes + what's left 12,000.
-    await expect(heard(hero)).toContainText("Owns 12,000");
-    await expect(heard(hero)).toContainText("Owes + what's left 12,000");
-    // GUESS: the ledger row for Left for Maya.
+    await expect(totals(hero)).toContainText(["12,000", "12,000"]);
     await expect(
       hero
         .getByRole("row", { name: /Left for Maya/ })
@@ -46,7 +38,7 @@ test.describe("home, the balance sheet in the hero", () => {
     ).toContainText("6,000");
   });
 
-  test.fixme("a mouse drag on the loan block's grip does the same", async ({
+  test("a mouse drag on the loan block's grip does the same", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1470, height: 840 });
@@ -54,7 +46,6 @@ test.describe("home, the balance sheet in the hero", () => {
     await settle(page);
     const hero = widgetWith(page, "Bank loan");
     const loan = hero.getByRole("slider", { name: "Bank loan" });
-    // GUESS: the grip block carries data-grip; standing stacks drag upward.
     const grip = hero.locator("[data-grip]").first();
     const box = await grip.boundingBox();
     if (!box) throw new Error("the grip is not on screen");
@@ -77,8 +68,7 @@ test.describe("home, the balance sheet in the hero", () => {
     await expect(loan).not.toHaveValue("5000");
     const value = Number(await loan.inputValue());
     const total = (6000 + value).toLocaleString("en-GB");
-    await expect(heard(hero)).toContainText(`Owns ${total}`);
-    await expect(heard(hero)).toContainText(`Owes + what's left ${total}`);
+    await expect(totals(hero)).toContainText([total, total]);
     await expect(hero).toContainText("6,000");
   });
 
@@ -89,14 +79,13 @@ test.describe("home, the balance sheet in the hero", () => {
       viewport: { width: 390, height: 844 },
     });
 
-    test.fixme("a touch drag on the block changes the amount and the page does not scroll sideways", async ({
+    test("a touch drag on the block changes the amount and the page does not scroll sideways", async ({
       page,
     }) => {
       await page.goto("/");
       await settle(page);
       const hero = widgetWith(page, "Bank loan");
       const loan = hero.getByRole("slider", { name: "Bank loan" });
-      // GUESS: lying down at 390, the grip sits at the right end of the bar.
       const grip = hero.locator("[data-grip]").first();
       const box = await grip.boundingBox();
       if (!box) throw new Error("the grip is not on screen");
@@ -127,16 +116,15 @@ test.describe("home, the balance sheet in the hero", () => {
     });
   });
 
-  test.fixme("after the first move, the line under the Widget names the visitor's amount", async ({
+  test("after the first move, the line under the Widget names the visitor's amount", async ({
     page,
   }) => {
     await page.goto("/");
     await settle(page);
     const hero = widgetWith(page, "Bank loan");
-    // GUESS: the hero's result sentence is the page's ResultSentence (p[role=status]).
     const result = page.locator("main p[role=status]").first();
     await expect(result).toHaveText(
-      "Both sides come to 11,000. Left for Maya, the blue block, is what is left: 6,000.",
+      "Both sides come to 11,000. Left for Maya, the blue block, is 6,000.",
     );
 
     const loan = hero.getByRole("slider", { name: "Bank loan" });
@@ -146,8 +134,9 @@ test.describe("home, the balance sheet in the hero", () => {
     await expect(result).toHaveText(
       "Both sides grew by 3,000, to 14,000. Left for Maya, the blue block, did not move.",
     );
-    // GUESS: the grip tag reads "Bank loan {loan}".
-    await expect(hero).toContainText("Bank loan 8,000");
+    await expect(hero.getByRole("textbox", { name: "Bank loan" })).toHaveValue(
+      "8,000",
+    );
 
     await page.keyboard.press("Home");
     await expect(result).toHaveText(
@@ -157,13 +146,15 @@ test.describe("home, the balance sheet in the hero", () => {
 });
 
 test.describe("home, the sale split in One teacher", () => {
-  test.fixme('"Let the Chatbot set it" sets the sale price to 3,000: the bank gets 3,000, Maya nothing', async ({
+  test("Playing the recorded move sets the sale price to 3,000: the bank gets 3,000, Maya nothing", async ({
     page,
   }) => {
     await page.goto("/");
     await settle(page);
     const section = page.locator("section", {
-      has: page.getByRole("heading", { name: "They are one teacher." }),
+      has: page.getByRole("heading", {
+        name: "Chatbot and Widget, one teacher.",
+      }),
     });
     const split = section.locator("figure[data-widget]");
     const price = split.getByRole("slider", { name: /sale price|sells for/i });
@@ -175,16 +166,15 @@ test.describe("home, the sale split in One teacher", () => {
     await expect(price).toHaveValue("10500");
 
     await section
-      .getByRole("button", { name: "Let the Chatbot set it" })
+      .getByRole("button", { name: "Play the Chatbot's move" })
       .click();
 
     await expect(price).toHaveValue("3000");
     await expect(section).toContainText(
-      "The Chatbot set the sale price from 10,500 to 3,000.",
+      "Recording: the Chatbot sets the sale price from 10,500 to 3,000.",
     );
-    // GUESS: the bank's share and Maya's "Nothing" with −6,000 are text in the figure.
-    await expect(split).toContainText("3,000");
-    await expect(split).toContainText("Nothing");
+    await expect(split).toContainText("Bank gets 3,000.");
+    await expect(split).toContainText("Maya gets 0.");
     await expect(split).toContainText("−6,000");
     await expect(section).toContainText(
       "At 3,000, the bank gets all 3,000 and loses 2,000.",
@@ -196,7 +186,7 @@ test.describe("home, the sale split in One teacher", () => {
 });
 
 test.describe("home, A wrong pick is a step", () => {
-  test.fixme('a wrong pick shows "Not this one" and its reason and leaves the others pickable; the right one shows "Right"', async ({
+  test('a wrong pick shows "Not this one" and its reason and leaves the others pickable; the right one shows "Right"', async ({
     page,
   }) => {
     await page.goto("/");
@@ -204,7 +194,6 @@ test.describe("home, A wrong pick is a step", () => {
     const section = page.locator("section", {
       has: page.getByRole("heading", { name: "A wrong pick is a step." }),
     });
-    // GUESS: each answer is a button named by its figure.
     const answer = (figure: string) =>
       section.getByRole("button", { name: new RegExp(`^\\D*${figure}\\b`) });
 
@@ -221,7 +210,7 @@ test.describe("home, A wrong pick is a step", () => {
     await answer("3,000").click();
     await expect(answer("3,000")).toContainText("Right");
     await expect(section).toContainText(
-      "Right. The bank takes the 5,000 it is owed first. Maya gets the 3,000 left: 3,000 less than she put in.",
+      "Right. The bank takes the 5,000 it is owed first. Maya gets the 3,000 left, half the 6,000 she put in.",
     );
     for (const other of ["8,000", "0"]) {
       await expect(answer(other)).toHaveAttribute("aria-disabled", "true");
@@ -230,13 +219,12 @@ test.describe("home, A wrong pick is a step", () => {
 });
 
 test.describe("the sample Lesson", () => {
-  test.fixme('can be stepped to its end by keyboard alone, with "Go on", and ends with "What to keep"', async ({
+  test('can be stepped to its end by keyboard alone, with "Go on", and ends with "What to keep"', async ({
     page,
   }) => {
     await page.goto("/sample-lesson");
     await settle(page);
-    // GUESS: a tablist of eight named parts, with Previous and Next buttons.
-    const parts = page.getByRole("tablist");
+    const parts = page.getByRole("tablist", { name: "Parts of the recording" });
     const first = parts.getByRole("tab").first();
     await expect(parts.getByRole("tab")).toHaveCount(8);
     await expect(first).toHaveAttribute("aria-selected", "true");

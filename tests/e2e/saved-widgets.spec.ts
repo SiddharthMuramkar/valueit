@@ -577,6 +577,11 @@ test("a Widget built for the Student keeps its own amounts and checked pieces ac
   const personal = page.getByRole("tab", { name: /Built for you/ });
   const lesson = page.getByRole("tab", { name: /The cart's balance sheet/ });
   await expect(personal).toHaveAttribute("aria-selected", "true");
+  // The selected tab already displays the title. The heading still identifies
+  // the chart to a Student navigating by headings.
+  const heading = page.getByRole("tabpanel").getByRole("heading").first();
+  expect((await heading.boundingBox())?.height).toBeLessThanOrEqual(1);
+
   await moveAndSave(page, "Bank loan", "3000");
   await lesson.click();
   await expect(sliderOn(page, "Bank loan")).toHaveValue("7000");

@@ -1,7 +1,7 @@
 # Working on ValueIt
 
 Use the Node version in `.node-version` and the pnpm version in `package.json`.
-On a fresh checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`.
+On a fresh checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium webkit`.
 `pnpm dev:test` starts the app for local work, entered as a made-up account. Plain `pnpm dev` needs a sign-in address, which Development does not have. `pnpm check` runs the same checks as CI, including browser tests against production builds.
 
 - Keep the UI and server code in one Next.js App Router app. Call OpenAI from the server with its official `openai` SDK and the Responses API (`store: false`). Keep Vercel's AI SDK and AI Gateway out of this path. [App decision](docs/adr/0001-one-nextjs-app-no-separate-backend.md)

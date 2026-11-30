@@ -104,6 +104,8 @@ export const test = base.extend<{
 
 async function enterAsNewStudent(enterAsSomeoneNew: () => Promise<SomeoneNew>) {
   const student = await enterAsSomeoneNew();
+  // A new account finishes the sign-in redirect on the waiting page.
+  await student.page.waitForURL("**/waiting");
   await approve(student.email);
   await student.page.goto("/accounting-101");
   return student;

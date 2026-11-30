@@ -122,7 +122,7 @@ test("W4 at the year's figures: cash goes from 2,000 to 5,500 across the bridge,
   await expect(stepsOn(page, "Over the year")).toHaveText([
     "Cash at the start 2,000",
     "Cash from operations +12,500 Net income 10,500 Wear added back 2,000",
-    "Cash for investing −3,000 Grinder 3,000",
+    "Cash for investing −3,000 Grinder",
     "Cash for financing −6,000 Loan repaid 1,000 Paid to Maya 5,000",
     "Cash at the end 5,500",
   ]);
@@ -170,7 +170,7 @@ test("W4 with the grinder, the repayment and the payment to Maya at zero: cash r
   await expect(stepsOn(page, "Over the year")).toHaveText([
     "Cash at the start 2,000",
     "Cash from operations +12,500 Net income 10,500 Wear added back 2,000",
-    "Cash for investing 0 Grinder 0",
+    "Cash for investing 0 Grinder",
     "Cash for financing 0 Loan repaid 0 Paid to Maya 0",
     "Cash at the end 14,500",
   ]);
@@ -362,11 +362,12 @@ test("a link lights whenever its number changes: with wear made changeable, the 
 }) => {
   const { page } = newStudent;
   // The Chatbot's opening, answered with the made-up Widget.
-  await page.route(`**${lessonOne}/turn`, (route) =>
-    route.fulfill({
+  await page.route(`**${lessonOne}/turn`, async (route) => {
+    const reply = await route.fetch();
+    await route.fulfill({
+      response: reply,
       json: {
-        idea: 1,
-        did: { kind: "opened" },
+        ...(await reply.json()),
         reply: "Here is wear that moves.",
         widget: {
           surfaceId: "made-up",
@@ -374,8 +375,8 @@ test("a link lights whenever its number changes: with wear made changeable, the 
           amounts: { wearOnEach: 1000 },
         },
       },
-    }),
-  );
+    });
+  });
   await page.goto(lessonOne);
   await expect(
     widgetPaneOn(page).getByRole("heading", { name: "Wear that moves" }),
@@ -423,8 +424,8 @@ test("W4 with cash at the end below zero: the Cash block drops below the floor, 
 
   // The other blocks stand on the floor; the Cash block hangs beneath it.
   const floor = await owns.getByRole("separator").boundingBox();
-  const cash = await blockIn(owns, "Cash").boundingBox();
-  const cart = await blockIn(owns, "Cart").boundingBox();
+  const cash = await blockIn(owns, "Cash").locator("[data-bar]").boundingBox();
+  const cart = await blockIn(owns, "Cart").locator("[data-bar]").boundingBox();
   if (!floor || !cash || !cart) throw new Error("Something is missing");
   const zero = floor.y + floor.height;
   expect(cart.y + cart.height).toBeCloseTo(zero, 0);
@@ -435,8 +436,12 @@ test("W4 with cash at the end below zero: the Cash block drops below the floor, 
   // its 4,000 cart as tall as the year-end 4,000 machine.
   const dayOneOwns = stackIn(caseOn(page, "Day one"), "Owns");
   const dayOneFloor = await dayOneOwns.getByRole("separator").boundingBox();
-  const dayOneCart = await blockIn(dayOneOwns, "Cart").boundingBox();
-  const machine = await blockIn(owns, "Coffee machine").boundingBox();
+  const dayOneCart = await blockIn(dayOneOwns, "Cart")
+    .locator("[data-bar]")
+    .boundingBox();
+  const machine = await blockIn(owns, "Coffee machine")
+    .locator("[data-bar]")
+    .boundingBox();
   if (!dayOneFloor || !dayOneCart || !machine) {
     throw new Error("Day one is missing");
   }
@@ -564,7 +569,9 @@ test("W6: two carts side by side on one scale; moving what a buyer would pay mov
   const machines = () =>
     Promise.all(
       carts.map((cart) =>
-        blockIn(stackIn(cart, "Owns"), "Coffee machine").boundingBox(),
+        blockIn(stackIn(cart, "Owns"), "Coffee machine")
+          .locator("[data-bar]")
+          .boundingBox(),
       ),
     );
   const [top, breaks] = await machines();

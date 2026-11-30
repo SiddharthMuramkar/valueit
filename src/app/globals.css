@@ -5,6 +5,68 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Plot and figures share a scale, but labels need room even at zero. */
+.stack-columns {
+  grid-template-rows: auto 1fr;
+}
+.stack-group {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 0.25rem;
+}
+.stack-heading {
+  font-size: 0.875rem;
+}
+.stack-heading strong {
+  font-size: 1.125rem;
+}
+.stack-plot {
+  position: relative;
+  --bar-width: 24%;
+  min-height: 4rem;
+}
+.stack-plot hr {
+  position: absolute;
+  bottom: var(--floor);
+  left: 0;
+  width: var(--bar-width);
+  margin: 0;
+  border: 0;
+  border-top: 2px dotted var(--muted-foreground);
+}
+.stack-plot ol {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: calc(var(--bar-width) + 0.4rem);
+}
+.stack-plot li {
+  border-inline-start: 3px solid var(--segment-tone);
+  padding-inline-start: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.stack-plot [data-bar] {
+  position: absolute;
+  bottom: var(--segment-start);
+  height: var(--segment-width);
+  left: 0;
+  width: var(--bar-width);
+  background: var(--segment-tone);
+  transition:
+    bottom 200ms,
+    top 200ms,
+    height 200ms;
+}
+.stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
+  outline: 2px solid var(--foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack-plot [data-bar] {
+    transition: none;
+  }
+}
+
 :root {
   color-scheme: dark;
   --background: var(--color-canvas);
@@ -17,16 +79,22 @@
 
   /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
   --tone-royal: #3d63db;
-  --tone-green: #0f7c55;
-  --tone-plum: #a8408f;
-  --tone-rust: #b73c1c;
-  --tone-grey: #5e6a79;
+  --tone-green: #97edb6;
+  --tone-plum: #b28ce1;
+  --tone-rust: #cd782e;
+  --tone-grey: #515766;
+
+  --tone-royal-ink: #fff;
+  --tone-grey-ink: #fff;
+  --tone-plum-ink: var(--background);
+  --tone-green-ink: var(--background);
+  --tone-rust-ink: var(--background);
 
   /* Each tone's lighter tint, for the Chatbot's words about an amount. */
   --tone-royal-words: #9bb6ff;
-  --tone-green-words: #76d6ad;
-  --tone-plum-words: #eba4d6;
-  --tone-rust-words: #f9a78d;
+  --tone-green-words: #97edb6;
+  --tone-plum-words: #d9baff;
+  --tone-rust-words: #f8b882;
   --tone-grey-words: #b9c5d5;
   --link: #9bb6ff;
 
@@ -96,24 +164,6 @@
   a2ui-react-amountslider
 ) {
   display: contents;
-}
-
-/*
- * A block too short for its words shows only its colour. The words stay for a
- * screen reader, and the same amount is written elsewhere on the Widget.
- */
-.standing-block {
-  container-type: size;
-}
-@container (height < 1.375rem) {
-  .standing-block > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 /* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */

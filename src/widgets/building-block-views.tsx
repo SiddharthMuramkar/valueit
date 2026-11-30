@@ -95,7 +95,7 @@ const WidgetFrame = createComponentImplementation(
   WidgetFrameApi,
   ({ props, buildChild }) => (
     <article className="flex min-h-0 flex-1 flex-col gap-4 px-8 pt-6 pb-6">
-      <h2 className="text-2xl font-bold tracking-tight text-balance">
+      <h2 className="widget-title text-2xl font-medium tracking-tight text-balance">
         {props.title}
       </h2>
       {childRows(props.children, props.pairedWithNext).map((row) => {
@@ -143,22 +143,14 @@ function onTheScale(blocks: Block[], lowest: number, highest: number) {
   let below = 0;
   const placed = blocks.map((block) => {
     const amount = asFigure(block.amount) ?? 0;
-    if (amount >= 0) {
-      const place: CSSProperties = {
-        bottom: `${floor + share(above)}%`,
-        height: `${share(amount)}%`,
-      };
-      above += amount;
-      return { ...block, place, hangs: false };
-    }
-    const place: CSSProperties = {
-      top: `${100 - floor + share(below)}%`,
-      height: `${share(amount)}%`,
-    };
-    below -= amount;
-    return { ...block, place, hangs: true };
+    const length = share(amount);
+    const hangs = amount < 0;
+    if (hangs) below += length;
+    const start = hangs ? floor - below : floor + above;
+    if (!hangs) above += length;
+    return { ...block, start, length, hangs };
   });
-  return { floor, top: floor + share(above), placed };
+  return { floor, placed };
 }
 
 /** How far stacks of blocks reach: up from the floor, and down below it. */
@@ -193,29 +185,22 @@ function Stack({
   highest: number;
 }) {
   const labelId = useId();
-  const { floor, top, placed } = onTheScale(blocks, lowest, highest);
+  const { floor, placed } = onTheScale(blocks, lowest, highest);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a stack is a named group of blocks, not of form fields
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className="flex min-h-0 flex-col gap-2"
-    >
-      <p id={labelId} className="text-center text-sm font-semibold">
-        {label}
-      </p>
-      <div className="relative mt-10 min-h-0 flex-1">
-        <hr
-          className="absolute -inset-x-3 m-0 border-0 border-t-2 border-dotted border-muted-foreground/60"
-          style={{ bottom: `${floor}%` }}
-        />
-        <p
-          className="absolute inset-x-0 pb-1 text-center text-3xl leading-none font-extrabold tracking-tight tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none"
-          style={{ bottom: `${top}%` }}
-        >
+    <div role="group" aria-labelledby={labelId} className="stack-group">
+      <div className="stack-heading">
+        <span id={labelId}>{label}</span>{" "}
+        <strong className="tabular-nums">
           <span className="sr-only">Total </span>
           {written(total)}
-        </p>
+        </strong>
+      </div>
+      <div
+        className="stack-plot"
+        style={{ "--floor": `${floor}%` } as CSSProperties}
+      >
+        <hr />
         {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
         <ol role="list">
           {placed.map((block) => (
@@ -233,39 +218,39 @@ function StackBlock({
   amount,
   belowZero,
   tone,
-  place,
+  start,
+  length,
   hangs,
-}: Block & { place: CSSProperties; hangs: boolean }) {
-  const sharedScale = useContext(OneScale);
+}: Block & { start: number; length: number; hangs: boolean }) {
   const linked = useLinkedAmount(label, tone);
-  const words = (
-    <span className="flex items-start justify-between gap-2">
-      <span className="min-w-0 truncate">
-        <span className="font-semibold">{label}</span>{" "}
-        {group && <span className="text-xs opacity-80">{group}</span>}
-      </span>{" "}
-      <span className="shrink-0 font-semibold tabular-nums">
-        {written(amount)}
-      </span>
-    </span>
-  );
   return (
     <li
       {...linked}
-      className={`absolute inset-x-0 rounded-sm ${litTop} transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${hangs ? "" : sharedScale ? "standing-block overflow-hidden" : "overflow-hidden"}`}
-      style={{ ...place, backgroundColor: `var(--tone-${tone})` }}
+      style={{ "--segment-tone": `var(--tone-${tone})` } as CSSProperties}
     >
-      {hangs ? (
-        // A block below zero hangs from the floor, its words beneath it.
-        <span className="absolute inset-x-0 top-full px-3 py-1 text-sm leading-tight">
-          {words}{" "}
-          <span className="block text-xs">{belowZero ?? "below zero"}</span>
-        </span>
-      ) : (
-        // A block too short for its words shows only its colour.
-        <span className="block px-3 py-1 text-sm leading-tight text-[#f6f8fd]">
-          {words}
-        </span>
+      <span
+        aria-hidden="true"
+        data-bar
+        className={litTop}
+        style={
+          {
+            "--segment-start": `${start}%`,
+            "--segment-width": `${length}%`,
+          } as CSSProperties
+        }
+      />
+      <span>{label}</span>{" "}
+      {group && (
+        <>
+          <span className="text-muted-foreground">{group}</span>{" "}
+        </>
+      )}
+      <span className="tabular-nums">{written(amount)}</span>
+      {hangs && (
+        <>
+          {" "}
+          <span>{belowZero ?? "below zero"}</span>
+        </>
       )}
     </li>
   );
@@ -283,7 +268,7 @@ const BlockStacks = createComponentImplementation(
           </figcaption>
         )}
         <div
-          className="grid min-h-0 flex-1 gap-x-6 pb-6"
+          className="stack-columns grid min-h-0 flex-1 gap-x-3"
           style={{
             gridTemplateColumns: `repeat(${props.stacks.length}, minmax(0, 1fr))`,
           }}
@@ -430,10 +415,11 @@ const PaymentSplit = createComponentImplementation(
                 style={{
                   ...share.place,
                   backgroundColor: `var(--tone-${share.tone})`,
+                  color: `var(--tone-${share.tone}-ink)`,
                 }}
               >
                 {/* A share too narrow for its name shows only its colour. */}
-                <span className="block truncate px-2 py-1.5 text-sm text-[#f6f8fd] @max-[5rem]:sr-only">
+                <span className="block truncate px-2 py-1.5 text-sm @max-[5rem]:sr-only">
                   {share.label}
                 </span>
               </li>
@@ -745,11 +731,21 @@ function BridgeLine({
 }
 
 /** One amount a bridge's step is made of, written small beneath it. */
-function Part({ label, amount }: Named) {
+function Part({
+  label,
+  amount,
+  sharesFigure,
+}: Named & { sharesFigure: boolean }) {
   const linked = useLinkedAmount(label);
   return (
     <span {...linked} className="rounded-sm">
-      {label} <span className="tabular-nums">{written(amount)}</span>
+      {label}
+      {!sharesFigure && (
+        <>
+          {" "}
+          <span className="tabular-nums">{written(amount)}</span>
+        </>
+      )}
     </span>
   );
 }
@@ -801,7 +797,15 @@ const Bridge = createComponentImplementation(BridgeApi, ({ props }) => {
             {step.parts?.map((part, partAt) => (
               <Fragment key={part.label}>
                 {partAt > 0 && " "}
-                <Part {...part} />
+                <Part
+                  {...part}
+                  sharesFigure={
+                    step.parts?.length === 1 &&
+                    typeof step.amount === "number" &&
+                    typeof part.amount === "number" &&
+                    Math.abs(step.amount) === Math.abs(part.amount)
+                  }
+                />
               </Fragment>
             ))}
           </BridgeLine>
@@ -830,7 +834,7 @@ function Case({ label, children }: { label: string; children: ReactNode }) {
       aria-labelledby={labelId}
       className="flex min-h-0 min-w-0 flex-col gap-2"
     >
-      <p id={labelId} className="font-bold">
+      <p id={labelId} className="font-medium">
         {label}
       </p>
       {children}

@@ -28,9 +28,17 @@ test("the guard finds the site's source", () => {
 describe.each(files)("%s", (file) => {
   const text = readSource(file);
 
-  test.skipIf(colourFiles.has(file))("writes no raw colour", () => {
+  test("keeps raw colour in the palette", () => {
+    const colours = rawColours(file, text);
+    if (colourFiles.has(file)) {
+      expect(
+        colours.length,
+        "The palette must define its colours",
+      ).toBeGreaterThan(0);
+      return;
+    }
     expect(
-      listed(rawColours(file, text)),
+      listed(colours),
       "Raw colour: use a token from src/styles/royal.css (var(--color-…) or its Tailwind utility); outside CSS, import palette from src/site/seo/palette.ts",
     ).toEqual([]);
   });

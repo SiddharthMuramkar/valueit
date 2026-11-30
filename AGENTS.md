@@ -1,7 +1,7 @@
 # Working on ValueIt
 
 Use the Node version in `.node-version` and the pnpm version in `package.json`.
-On a fresh checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`.
+On a fresh checkout, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium webkit`.
 `pnpm dev:test` starts the app for local work, entered as a made-up account. Plain `pnpm dev` needs Google sign-in settings, which only Production has. `pnpm check` runs the same checks as CI, including browser tests against production builds.
 
 - Keep the UI and server code in one Next.js App Router app. Call OpenAI from the server with its official `openai` SDK and the Responses API (`store: false`). Keep Vercel's AI SDK and AI Gateway out of this path. Call Voyage with plain `fetch` to Atlas's Embedding and Reranking API, in `src/ai-services/voyage.ts`, with the passage and search-phrase settings named in `src/ai-services/embedding-settings.ts`. [App decision](docs/adr/0001-one-nextjs-app-no-separate-backend.md) · [Search decision](docs/adr/0004-damodaran-searched-in-neon-with-voyage.md)

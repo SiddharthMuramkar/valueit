@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { type Picked, picksOn } from "@/lesson-attempts/exchange";
 import { cn } from "@/lib/utils";
 import { usePaneTurns } from "./widget-pane";
@@ -37,7 +37,8 @@ export function TestIntuition({
   opened,
 }: Props) {
   const { answering, endedHere, ask } = usePaneTurns();
-  const label = useId();
+  const choices = useId();
+  const [expanded, setExpanded] = useState(false);
   const picks = [
     ...picked,
     ...picksOn(
@@ -50,49 +51,68 @@ export function TestIntuition({
 
   return (
     <section
-      aria-labelledby={label}
-      className="flex shrink-0 flex-col gap-3 border-t border-border px-8 pt-4 pb-6"
+      aria-label="Test intuition"
+      className="lesson-question shrink-0 border-t border-border bg-card"
+      data-expanded={expanded || undefined}
     >
-      <p id={label} className="text-sm font-semibold text-muted-foreground">
+      <p className="lesson-question-label text-sm text-muted-foreground">
         Test intuition
       </p>
-      <p className="text-lg leading-snug font-bold text-balance">{question}</p>
-      {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
-      <ul role="list" className="grid grid-cols-2 gap-2">
-        {answers.map(({ letter, text }) => {
-          const pick = picks.find(({ answer }) => answer === letter);
-          const asked =
-            answering?.kind === "picked" && answering.answer === letter;
-          return (
-            <li key={letter} className="flex">
-              <button
-                type="button"
-                onClick={() =>
-                  ask({
-                    kind: "picked",
-                    answer: letter,
-                    shown: { versionId, question: number },
-                  })
-                }
-                disabled={!!answering || right || !!pick}
-                aria-busy={asked || undefined}
-                className={cn(
-                  "flex w-full cursor-pointer items-start gap-3 rounded-lg border-2 border-border px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-default",
-                  pick?.right && "border-(--tone-green)",
-                  pick && !pick.right && "border-(--tone-rust)",
-                  asked && "border-primary",
-                  !pick && !asked && answering && "opacity-60",
-                  !pick && right && "opacity-60",
-                )}
-              >
-                <span className="font-bold">{letter}</span>
-                <span className="flex-1">{text}</span>
-                {pick && <Mark right={pick.right} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <button
+        className="lesson-question-toggle"
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={choices}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? "Close answers" : "Test intuition"}
+      </button>
+      <div id={choices} className="lesson-choices">
+        <p className="font-semibold leading-tight">{question}</p>
+        {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
+        <ul role="list" className="grid grid-cols-2 gap-2">
+          {answers.map(({ letter, text }) => {
+            const pick = picks.find(({ answer }) => answer === letter);
+            const asked =
+              answering?.kind === "picked" && answering.answer === letter;
+            return (
+              <li key={letter} className="flex">
+                <button
+                  type="button"
+                  onClick={() =>
+                    ask({
+                      kind: "picked",
+                      answer: letter,
+                      shown: { versionId, question: number },
+                    })
+                  }
+                  disabled={!!answering || right || !!pick}
+                  aria-busy={asked || undefined}
+                  className={cn(
+                    "flex w-full cursor-pointer items-start gap-3 rounded-lg border-2 border-border px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-default",
+                    pick?.right && "border-(--tone-green)",
+                    pick && !pick.right && "border-(--tone-rust)",
+                    asked && "border-primary",
+                    !pick && !asked && answering && "opacity-60",
+                    !pick && right && "opacity-60",
+                  )}
+                >
+                  <span className="font-medium">{letter}</span>
+                  <span className="flex-1">
+                    {text}
+                    {pick && (
+                      <>
+                        {" "}
+                        <Mark right={pick.right} />
+                      </>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

@@ -13,6 +13,14 @@ export default defineConfig({
     // A folder on this computer in place of the private bucket.
     VALUEIT_FILE_STORAGE: "stand-in",
   }),
+  projects: [
+    { name: "Chromium" },
+    {
+      name: "WebKit",
+      use: { browserName: "webkit" },
+      testMatch: "**/lesson-screen.spec.ts",
+    },
+  ],
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
 });

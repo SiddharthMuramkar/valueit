@@ -117,7 +117,7 @@ test("opening the balance sheet idea, the Chatbot builds its Widget: two stacks 
       blockIn(owns, "Cash"),
       blockIn(owes, "Owes the bank"),
       blockIn(owes, "Left for Maya"),
-    ].map((block) => block.boundingBox()),
+    ].map((block) => block.locator("[data-bar]").boundingBox()),
   );
   if (!cart || !cash || !bank || !maya) throw new Error("A block is missing");
   expect(cart.y + cart.height).toBeCloseTo(bank.y + bank.height, 0);
@@ -169,8 +169,10 @@ test("with Maya's money at 4,000 and 5,000 lost on the machine, Left for Maya is
   await expect(maya).toHaveText("Left for Maya equity −1,000 below zero");
   await expect(owes).toContainText("Total 4,000");
   const floor = await owes.getByRole("separator").boundingBox();
-  const hanging = await maya.boundingBox();
-  const standing = await blockIn(owes, "Owes the bank").boundingBox();
+  const hanging = await maya.locator("[data-bar]").boundingBox();
+  const standing = await blockIn(owes, "Owes the bank")
+    .locator("[data-bar]")
+    .boundingBox();
   if (!floor || !hanging || !standing) throw new Error("Something is missing");
   // The bank's block stands on the floor; Maya's hangs beneath it.
   const zero = floor.y + floor.height;
@@ -353,7 +355,7 @@ test("no standard A2UI piece is visible to the Student: the Widget is drawn from
   ]);
   expect(a2uiElements.sort()).toEqual([
     "a2ui-react-amountslider",
-    "a2ui-react-blockstacks",
+    "a2ui-react-ledgerstacks",
     "a2ui-react-widget",
   ]);
 });

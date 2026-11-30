@@ -46,10 +46,16 @@ export async function widgetsSavedWith(
 export function widgetsOnScreen(
   saved: SavedWidget[],
   sent: AmountsOnScreen = {},
+  revisited?: string,
 ): SavedWidget[] {
   const lesson = saved.findLast((widget) => !widget.builtForYou);
   return saved
-    .filter((widget) => widget === lesson || widget.builtForYou)
+    .filter(
+      (widget) =>
+        widget === lesson ||
+        widget.builtForYou ||
+        widget.surfaceId === revisited,
+    )
     .map((widget) => ({
       ...widget,
       amounts: {
@@ -128,7 +134,7 @@ export async function saveAmountsLeft(
   saved: SavedWidget[],
   sent: AmountsOnScreen,
 ) {
-  for (const { surfaceId, messages } of widgetsOnScreen(saved)) {
+  for (const { surfaceId, messages } of saved) {
     const amounts = keptTo(messages, sent[surfaceId]);
     if (!Object.keys(amounts).length) continue;
     await database()

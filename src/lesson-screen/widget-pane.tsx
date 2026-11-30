@@ -28,6 +28,7 @@ import {
 import {
   AskFromWidget,
   buildingBlockViews,
+  WidgetFrameAction,
 } from "@/widgets/building-block-views";
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
@@ -416,20 +417,23 @@ export function WidgetPane({
               </span>
             </div>
           )}
-          <div className="px-8 pt-3">
-            <SaveNote
-              attemptId={attemptId}
-              source={{
-                kind: "Widget",
-                idea,
-                snapshot: () => ({
-                  ...shown.widget,
-                  amounts: amountsOn(shown.surface),
-                }),
-              }}
-            />
-          </div>
-          <A2uiSurface surface={shown.surface} />
+          <WidgetFrameAction.Provider
+            value={
+              <SaveNote
+                attemptId={attemptId}
+                source={{
+                  kind: "Widget",
+                  idea,
+                  snapshot: () => ({
+                    ...shown.widget,
+                    amounts: amountsOn(shown.surface),
+                  }),
+                }}
+              />
+            }
+          >
+            <A2uiSurface surface={shown.surface} />
+          </WidgetFrameAction.Provider>
         </div>
       </>
     );

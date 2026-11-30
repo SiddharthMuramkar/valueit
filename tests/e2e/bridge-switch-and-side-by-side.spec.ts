@@ -116,7 +116,8 @@ test("W4 at the year's figures: cash goes from 2,000 to 5,500 across the bridge,
   newStudent,
 }) => {
   const { page } = newStudent;
-  await reachFirstDayToLastDay(newStudent);
+  // Check the smallest pane with the personal Widget tab strip in place.
+  await askToSee(page, "W4", "First day to last day");
 
   for (const [width, height] of [
     [1366, 650],

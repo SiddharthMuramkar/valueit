@@ -5,7 +5,8 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import type { NextFetchEvent } from "next/server";
+import { describe, expect, test, vi } from "vitest";
 import { navRoutes, publicPaths, routes, siteUrl } from "@/site/content/routes";
 import { sitemapEntries } from "@/site/seo/sitemap";
 
@@ -129,13 +130,22 @@ test("publicPaths are unique addresses", () => {
 });
 
 test("the sign-in proxy lets a signed-out visitor open every public address and nothing private", async () => {
+  // A Clerk production instance that does not exist. A signed-out request
+  // needs nothing from Clerk, so nothing is ever asked of it.
+  vi.stubEnv(
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+    `pk_live_${Buffer.from("clerk.value-it.invalid$").toString("base64")}`,
+  );
+  vi.stubEnv("CLERK_SECRET_KEY", "sk_live_made-up");
   const { NextRequest } = await import("next/server");
   const { signInProxy } = await import("@/access/sign-in-proxy");
+  const event = { waitUntil() {} } as unknown as NextFetchEvent;
   const sentToSignIn = async (path: string) => {
     const response = await signInProxy(
       new NextRequest(new URL(path, "http://127.0.0.1:3100")),
+      event,
     );
-    return response.headers.get("location")?.endsWith("/sign-in") ?? false;
+    return response?.headers.get("location")?.endsWith("/sign-in") ?? false;
   };
 
   for (const path of [...publicPaths, "/sign-in"]) {

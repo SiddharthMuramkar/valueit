@@ -41,7 +41,7 @@ test.skipIf(!databaseUrl && !requireTestDatabase)(
 
     const [row] = await sql`
       SELECT EXISTS (
-        SELECT 1 FROM sign_in_identities WHERE email = 'student@example.test'
+        SELECT 1 FROM people WHERE email = 'student@example.test'
       ) AS fixture_present
     `.catch(() => {
       throw new Error("Could not read the synthetic test copy");

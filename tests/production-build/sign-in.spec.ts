@@ -13,49 +13,42 @@ test("a Production build offers Google and no made-up accounts", async ({
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
-test("Sign in with Google goes straight to Google, which sends the person back here", async ({
+test("the sign-in page asks for nothing but ValueIt's own address", async ({
   baseURL,
-  context,
   page,
 }) => {
-  // Every address the browser asks for, so none of them can be another site's.
+  // Every address the browser asks the network for, so none of them can be
+  // another site's. `data:` and `blob:` addresses are the browser's own.
   const asked: URL[] = [];
-  page.on("request", (request) => asked.push(new URL(request.url())));
-  await page.route("https://accounts.google.com/**", (route) =>
-    route.fulfill({ contentType: "text/plain", body: "Google" }),
-  );
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith("http")) asked.push(url);
+  });
 
+  const clerkScript = page.waitForRequest((request) =>
+    new URL(request.url()).pathname.startsWith("/__clerk/"),
+  );
   await page.goto("/sign-in");
-  const toGoogle = page.waitForRequest((request) =>
-    request.url().startsWith("https://accounts.google.com/"),
-  );
-  await page.getByRole("button", { name: "Sign in with Google" }).click();
-  const google = new URL((await toGoogle).url());
+  // Clerk's script is asked for, through ValueIt's address.
+  await clerkScript;
+  await page.waitForLoadState("networkidle");
 
-  expect(google.searchParams.get("redirect_uri")).toBe(
-    `${baseURL}/api/auth/callback/google`,
-  );
-  const hosts = new Set(asked.map((url) => url.host));
-  expect([...hosts].sort()).toEqual(
-    [new URL(baseURL ?? "").host, "accounts.google.com"].sort(),
-  );
-  // The way back is checked against this, so it must survive Google's redirect.
-  const state = (await context.cookies()).find(({ name }) =>
-    name.endsWith("better-auth.oauth_state"),
-  );
-  expect(state).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  const ours = new URL(baseURL ?? "").host;
+  expect(asked.filter((url) => url.host !== ours).map(String)).toEqual([]);
 });
 
-test("a Google sign-in that does not check out comes back to the sign-in page", async ({
-  page,
+test("Clerk is reached through ValueIt's address, not sent to sign-in", async ({
+  request,
 }) => {
-  // What arrives when someone else's, or a stale, Google answer is replayed here.
-  await page.goto("/api/auth/callback/google?code=made-up&state=made-up");
+  const response = await request.get("/__clerk/v1/environment", {
+    maxRedirects: 0,
+  });
 
-  await expect(page).toHaveURL(/\/sign-in\?error=/);
-  await expect(
-    page.getByRole("button", { name: "Sign in with Google" }),
-  ).toBeVisible();
+  // Clerk does not know the made-up instance, or cannot be reached from here.
+  // Either way the answer is the relay's, not a page of ValueIt's.
+  expect(response.headers().location).toBeUndefined();
+  expect(response.status()).toBeGreaterThanOrEqual(400);
+  expect(response.headers()["content-type"]).toContain("application/json");
 });
 
 test("the test way of signing in lets nobody into a Production build", async ({
@@ -69,7 +62,7 @@ test("the test way of signing in lets nobody into a Production build", async ({
       name: standInCookie,
       value: encodeURIComponent(
         JSON.stringify({
-          id: "4e8503e9-db20-4a6e-a8f3-94bd62d16d10",
+          id: "made-up:owner",
           email: "owner@example.test",
           name: "Fixture Owner",
           emailVerified: false,

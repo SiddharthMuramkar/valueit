@@ -1,7 +1,7 @@
-import { getSessionCookie } from "better-auth/cookies";
-import { type NextRequest, NextResponse } from "next/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 import { publicPaths } from "@/site/content/routes";
-import { signInService } from "./auth";
+import { clerkPath, signInPath } from "./clerk-addresses";
 import type { SignInProxy } from "./sign-in-contract";
 
 /** The page itself, or one below it. `/` is the home page alone. */
@@ -11,45 +11,33 @@ function isAtOrBelow(pathname: string, path: string) {
   return pathname === page || pathname.startsWith(`${page}/`);
 }
 
-/** The public site's pages and files, and the sign-in page: anyone may open them. */
-function isOpen(pathname: string) {
-  return [...publicPaths, "/sign-in"].some((path) =>
-    isAtOrBelow(pathname, path),
-  );
+/** The public site's pages and files: Clerk has no part in them. */
+function isPublicSite(pathname: string) {
+  return publicPaths.some((path) => isAtOrBelow(pathname, path));
 }
 
 /**
- * Sends anyone without a sign-in cookie to the sign-in page, except on the
- * public site's own pages, and keeps signed-in people signed in. The cookie
- * is only a hint: who the person is, and whether they are approved, is
- * checked later, in `access.ts`.
+ * Relays `/__clerk` to Clerk, keeps signed-in people's sessions fresh, and
+ * sends anyone not signed in to the sign-in page. Being signed in is only the
+ * start: whether the person is approved is checked later, in `access.ts`.
  */
-export const signInProxy: SignInProxy = (request) => {
-  const { pathname } = request.nextUrl;
-  // The sign-in service's own routes look after themselves.
-  if (isAtOrBelow(pathname, "/api/auth")) return NextResponse.next();
-  if (getSessionCookie(request)) return keptSignedIn(request);
-  if (isOpen(pathname)) return NextResponse.next();
-  return NextResponse.redirect(new URL("/sign-in", request.url));
-};
-
-/**
- * Renews a session that is due, and the five-minute memory of who the person
- * is. Only here can the new cookies be written: a page cannot set them.
- */
-async function keptSignedIn(request: NextRequest) {
-  const response = NextResponse.next();
-  try {
-    const { headers } = await signInService().api.getSession({
-      headers: request.headers,
-      returnHeaders: true,
-    });
-    for (const cookie of headers.getSetCookie()) {
-      response.headers.append("set-cookie", cookie);
+const withClerk = clerkMiddleware(
+  async (auth, request) => {
+    if (isAtOrBelow(request.nextUrl.pathname, signInPath)) return;
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.redirect(new URL(signInPath, request.url));
     }
-  } catch (error) {
-    // The page asks again who this is, and that answer decides.
-    console.error("Could not renew a sign-in session", error);
-  }
-  return response;
-}
+  },
+  {
+    frontendApiProxy: { enabled: true, path: clerkPath },
+    signInUrl: signInPath,
+    signUpUrl: signInPath,
+  },
+);
+
+/** The public site is served as it is, to anyone. Everything else goes through Clerk. */
+export const signInProxy: SignInProxy = (request, event) => {
+  if (isPublicSite(request.nextUrl.pathname)) return NextResponse.next();
+  return withClerk(request, event);
+};

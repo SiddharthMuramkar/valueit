@@ -1,10 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { expect, test } from "vitest";
 
-const google = {
-  BETTER_AUTH_SECRET: "made-up",
-  GOOGLE_CLIENT_ID: "made-up",
-  GOOGLE_CLIENT_SECRET: "made-up",
+const clerk = {
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_made-up",
+  CLERK_SECRET_KEY: "sk_live_made-up",
 };
 
 /** Runs the first step of Vercel's build command with these settings and no others. */
@@ -15,18 +14,29 @@ function buildStep(env: Record<string, string>) {
   });
 }
 
-test("a Production build stops before changing tables when Google sign-in is not set up", () => {
-  const { BETTER_AUTH_SECRET, ...withoutSecret } = google;
+test("a Production build stops before changing tables when Clerk is not connected", () => {
+  const { CLERK_SECRET_KEY, ...withoutSecret } = clerk;
   const step = buildStep({ VERCEL_ENV: "production", ...withoutSecret });
 
   expect(step.status).not.toBe(0);
-  expect(step.stderr).toContain("BETTER_AUTH_SECRET");
+  expect(step.stderr).toContain("CLERK_SECRET_KEY");
 });
 
-test("a Production build goes ahead once Google sign-in is set up", () => {
-  expect(buildStep({ VERCEL_ENV: "production", ...google }).status).toBe(0);
+test("a Production build stops on the keys of Clerk's development instance", () => {
+  const step = buildStep({
+    VERCEL_ENV: "production",
+    ...clerk,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_made-up",
+  });
+
+  expect(step.status).not.toBe(0);
+  expect(step.stderr).toContain("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY");
 });
 
-test("other builds need no Google settings", () => {
+test("a Production build goes ahead with Clerk's production keys", () => {
+  expect(buildStep({ VERCEL_ENV: "production", ...clerk }).status).toBe(0);
+});
+
+test("other builds need no Clerk keys", () => {
   expect(buildStep({}).status).toBe(0);
 });

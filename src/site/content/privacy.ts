@@ -77,6 +77,14 @@ export const privacy = {
       long: notDecided,
     },
     {
+      key: "sign-in",
+      what: "Your name and email from Google, and each time you sign in",
+      who: "Clerk, the company that runs ValueIt's Google sign-in, and the owner.",
+      where:
+        "Held by Clerk. Your browser reaches Clerk only through ValueIt's own address.",
+      long: "Set by Clerk. Not checked yet.",
+    },
+    {
       key: "found-hard",
       what: "A private note on what you found hard and which explanation worked",
       who: "The owner, and the Chatbot in later Lessons. You do not see it.",

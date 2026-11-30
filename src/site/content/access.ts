@@ -25,7 +25,7 @@ export const access = {
       key: "google",
       question: "Why Google?",
       answer:
-        "Google is the only way to sign in, so there is no ValueIt password to make or remember.",
+        "Google is the only way to sign in, so there is no ValueIt password to make or remember. Clerk, a sign-in company, runs it for ValueIt.",
     },
     {
       key: "approves",

@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import type { NextProxy } from "next/server";
 import type { ReactNode } from "react";
 
 /** Who the sign-in service says is signed in. */
@@ -9,29 +9,23 @@ export type Identity = {
   emailVerified: boolean;
 };
 
-type Route = (
-  request: Request,
-  context: { params: Promise<{ path: string[] }> },
-) => Promise<Response>;
-
 /**
- * A way of signing in. `sign-in.tsx` is Google sign-in, run by ValueIt itself,
- * and the only one a deployed build has. `sign-in.standin.tsx` replaces it for
- * tests and local work.
+ * A way of signing in. `sign-in.tsx` is Google sign-in through Clerk, and the
+ * only one a deployed build has. `sign-in.standin.tsx` replaces it for tests
+ * and local work.
  */
 export type SignIn = {
   signedInIdentity(): Promise<Identity | null>;
-  signOut(): Promise<void>;
   /** What a person uses on the sign-in page. */
   Form(): ReactNode | Promise<ReactNode>;
-  /** Serves `/api/auth/*`. */
-  routes: Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Route>;
+  /** Where a person comes back to from Google, to finish signing in. */
+  Finish(): ReactNode | Promise<ReactNode>;
+  /** Signs the person out and takes them to the home page. */
+  SignOut(): ReactNode | Promise<ReactNode>;
 };
 
 /** Runs before every request. */
-export type SignInProxy = (
-  request: NextRequest,
-) => Response | Promise<Response>;
+export type SignInProxy = NextProxy;
 
 /** Where a person lands after signing in. Access sends them on from there. */
 export const firstPage = "/accounting-101";

@@ -8,9 +8,9 @@ import {
   isFinanceRuleName,
 } from "../widgets/finance-rules";
 import {
+  agreesAtDecimalsWritten,
   figurePattern as figure,
   readFigure,
-  roundTo,
   writeFigure,
 } from "./figures";
 import {
@@ -755,7 +755,9 @@ function checkSettings(
           settingWhere,
           `${stated.amount} cannot be worked out.`,
         );
-      } else if (Math.abs(roundTo(worked, decimals) - stated.value) > 1e-9) {
+      } else if (
+        !agreesAtDecimalsWritten(worked, { value: stated.value, decimals })
+      ) {
         problems.add(
           setting.line,
           settingWhere,

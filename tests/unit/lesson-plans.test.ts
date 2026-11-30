@@ -349,6 +349,17 @@ describe("the Plan check", () => {
     });
   });
 
+  test("passes a figure on a half whichever way the Plan rounds it", () => {
+    const plan = changed(
+      "| Lemons | fixed | 250 |",
+      "| Lemons | fixed | 252.5 |",
+    )
+      .replace("Profit 750; Tax 150", "Profit 747; Tax 149")
+      .replace("Profit −50;", "Profit −53;");
+
+    expect(readLessonPlan(plan)).toMatchObject({ ok: true });
+  });
+
   test.each([
     {
       broken: "a part is missing",

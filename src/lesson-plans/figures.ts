@@ -20,6 +20,28 @@ export function roundTo(value: number, decimals: number) {
   return Math.round(value * scale) / scale;
 }
 
+// Whether a figure a Plan states is the worked figure at the decimals it is
+// written to: within half a unit of its last written decimal. A worked figure
+// on a half may be written either way, so 1.005 as 1.01 or 1.00 and −2.5 as
+// −3 or −2. Rounding the worked figure and comparing refused 1.01 and −3,
+// because binary floating point holds 1.005 just below it and Math.round
+// takes −2.5 up to −2. The allowance on top is for floating point alone: the
+// 1e-9 the check has always allowed, and a million-millionth of the larger
+// figure.
+//
+// Stored Plan versions are read again with the current reader, so this check
+// only ever accepts more correct Plans than the rounding one did: every figure
+// that passed it is within half a unit and that allowance. Every Plan stored
+// today still reads.
+export function agreesAtDecimalsWritten(
+  worked: number,
+  { value, decimals }: Pick<Figure, "value" | "decimals">,
+) {
+  const halfUnit = 0.5 / 10 ** decimals;
+  const allowance = 1e-9 + 1e-12 * Math.max(Math.abs(worked), Math.abs(value));
+  return Math.abs(worked - value) <= halfUnit + allowance;
+}
+
 // Writes a figure the way a Plan does, with a true minus sign. Without
 // decimals it keeps whatever the figure has.
 export function writeFigure(

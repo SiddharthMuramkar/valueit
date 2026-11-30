@@ -4,14 +4,14 @@ import styles from "./Prose.module.css";
 
 type Props = {
   children: ReactNode;
-  /** "body" for reading; "lead" for the larger opening paragraph of a page. */
+  /** "body" for reading, at the prose size; "lead" for the sentence under a page's h1. */
   size?: "body" | "lead";
   /** Quiet ink, for text that stands beside the main thing. */
   quiet?: boolean;
   className?: string;
 };
 
-/** Running text kept to a reading measure, about 60 characters a line. */
+/** Running text, in the serif, kept to a reading measure: about 68 characters a line. */
 export function Prose({
   children,
   size = "body",

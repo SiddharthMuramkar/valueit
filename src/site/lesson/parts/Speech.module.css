@@ -28,7 +28,25 @@
 }
 
 .words :where(b, strong) {
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
+}
+
+/* What the Chatbot says is set in the serif, to a measure taken at its size.
+   Only its sentences: the thinking row in its turn is not words, and stays
+   in Inter. The Student's words stay in Inter, at the body size. */
+.speech[data-who="chatbot"] .words {
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+}
+
+.speech[data-who="chatbot"] .words > :where(p, ul, ol) {
+  font-family: var(--font-serif);
+  font-weight: var(--font-weight-prose);
+}
+
+.speech[data-who="chatbot"] .words :where(b, strong) {
+  font-weight: var(--font-weight-prose-strong);
 }
 
 /* The Student's words: set apart quietly, on the right. */

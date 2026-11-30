@@ -2,27 +2,21 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import styles from "./Heading.module.css";
 
-export type HeadingSize =
-  | "hero"
-  | "headline"
-  | "display"
-  | "total"
-  | "title"
-  | "lead";
+export type HeadingSize = "hero" | "headline" | "total" | "title" | "lead";
 
-export type Weight = "text" | "ui" | "strong" | "focus" | "hero";
+export type Weight = "text" | "ui" | "strong" | "focus" | "display" | "heading";
 
 /**
- * The Home h1 is 760; every other step from the title up is 740 (an h2 is
- * the title step at 740); a lead-size heading is 640.
+ * A heading is said, so it is set in the serif: an h1 at the hero or headline
+ * size at 560, a title or a lead-size heading at 580. A total is measured, so
+ * it stays in Inter, at 640.
  */
 const usualWeight: Record<HeadingSize, Weight> = {
-  hero: "hero",
-  headline: "focus",
-  display: "focus",
-  total: "focus",
-  title: "focus",
-  lead: "strong",
+  hero: "display",
+  headline: "display",
+  total: "strong",
+  title: "heading",
+  lead: "heading",
 };
 
 const weightClass: Record<Weight, string | undefined> = {
@@ -30,7 +24,8 @@ const weightClass: Record<Weight, string | undefined> = {
   ui: styles.ui,
   strong: styles.strong,
   focus: styles.focus,
-  hero: styles.weightHero,
+  display: styles.weightDisplay,
+  heading: styles.weightHeading,
 };
 
 type Props = {

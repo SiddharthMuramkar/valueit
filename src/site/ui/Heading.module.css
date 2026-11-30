@@ -5,6 +5,15 @@
   text-wrap: balance;
 }
 
+/* What a heading says is set in the serif. A total is measured: it stays in
+   Inter, with figures that hold still. */
+.hero,
+.headline,
+.title,
+.lead {
+  font-family: var(--font-serif);
+}
+
 /* The Home h1: three lines at most at any width. */
 .hero {
   font-size: var(--text-hero);
@@ -20,17 +29,11 @@
   max-inline-size: 22em;
 }
 
-.display {
-  font-size: var(--text-display);
-  line-height: var(--text-display--line-height);
-  letter-spacing: var(--text-display--letter-spacing);
-  max-inline-size: 20em;
-}
-
 .total {
   font-size: var(--text-total);
   line-height: var(--text-total--line-height);
   letter-spacing: var(--text-total--letter-spacing);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .title {
@@ -63,6 +66,10 @@
   font-weight: var(--font-weight-focus);
 }
 
-.weightHero {
-  font-weight: var(--font-weight-hero);
+.weightDisplay {
+  font-weight: var(--font-weight-display);
+}
+
+.weightHeading {
+  font-weight: var(--font-weight-heading);
 }

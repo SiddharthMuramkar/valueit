@@ -1,8 +1,12 @@
-/* Header, page, footer: the footer stays at the foot of a short page. */
+/* Header, page, footer: the footer stays at the foot of a short page. Text
+   in Inter inside takes Ledger's body size; outside, the page keeps its own. */
 .frame {
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-block-size: 100svh;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
 }
 
 /* Every page lays out from this one container: one column below 64rem of

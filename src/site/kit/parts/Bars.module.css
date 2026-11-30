@@ -122,19 +122,23 @@
   content: none;
 }
 
-/* A bar is drawn as a block (§7.2): a flat face with a 1px edge in its
-   series' edge colour, rounded at its free end, the one away from zero. */
+/* A bar is drawn as a block (§7.2): a seam of the stage's colour where it
+   meets the floor, a flat face with a 1px edge in its series' edge colour
+   inside it, rounded at its free end, the one away from zero. */
 .bar {
   position: absolute;
   inset-block: 0;
   inset-inline-start: calc((var(--floor) + var(--o)) * 100%);
   inline-size: max(calc(var(--v) * 100%), 1px);
+  border: 0 solid var(--ground, var(--color-raised));
+  border-inline-start-width: 1px;
   border-radius: 0 var(--radius-block) var(--radius-block) 0;
-  background: var(--c);
+  background: var(--c) padding-box;
   box-shadow: inset 0 0 0 1px var(--c-edge);
 }
 
 .bar[data-fall] {
+  border-inline-width: 0 1px;
   border-radius: var(--radius-block) 0 0 var(--radius-block);
 }
 

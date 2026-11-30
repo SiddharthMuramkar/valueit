@@ -17,7 +17,7 @@ import type {
   Values,
 } from "../../types";
 import { words } from "../../words";
-import { Block, type Frame, floorOf, layStack } from "../switch/Floor";
+import { Block, type Frame, floorOf, freeEnd, layStack } from "../switch/Floor";
 import floor from "../switch/Floor.module.css";
 import styles from "./Bridge.module.css";
 
@@ -266,8 +266,7 @@ function SheetRow({
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const parts = layStack(stack.amounts, shared.frame).parts;
-  // The free end: the far end of the last block that has a size.
-  const end = stack.amounts.findLastIndex((amount) => amount.value > 0);
+  const end = freeEnd(stack.amounts);
   const joint = at ?? out;
   return (
     <div className={styles.sheetRow} data-row={row}>

@@ -297,10 +297,30 @@ test.describe("a block in the hand", () => {
       return { shadow: getComputedStyle(face).boxShadow, colour };
     });
     expect(ring.shadow).toContain(`${ring.colour} 0px 0px 0px 3px inset`);
-    await expect(split.locator('[data-spring="bank.owes"]')).toHaveCSS(
-      "opacity",
-      "0.4",
-    );
+
+    // The others fall back: the face fades from its series colour into the
+    // stage, and its name turns to ink so it still reads.
+    const other = await split
+      .locator('[data-spring="bank.owes"]')
+      .evaluate((element) => {
+        const face = element.firstElementChild as Element;
+        const probe = (colour: string) => {
+          const span = document.createElement("span");
+          span.style.color = colour;
+          element.append(span);
+          const found = getComputedStyle(span).color;
+          span.remove();
+          return found;
+        };
+        return {
+          fill: getComputedStyle(face).backgroundColor,
+          words: getComputedStyle(face).color,
+          series: probe("var(--color-owes)"),
+          ink: probe("var(--color-ink)"),
+        };
+      });
+    expect(other.fill).not.toBe(other.series);
+    expect(other.words).toBe(other.ink);
   });
 });
 
@@ -366,16 +386,18 @@ test.describe("a Widget held for a question", () => {
 });
 
 test.describe("the Course pictures", () => {
-  test("count on clear stage, with no box behind the counts", async ({
-    page,
-  }) => {
-    await arrive(page, "/course");
-    const covers = await page
-      .locator('figure[data-widget="course-scale"] [data-spring^="head:"] > *')
-      .evaluateAll((heads) =>
-        heads.map((each) => getComputedStyle(each).backgroundColor),
-      );
-    expect(covers.length).toBeGreaterThan(0);
-    expect(covers.filter((each) => each !== "rgba(0, 0, 0, 0)")).toEqual([]);
-  });
+  for (const id of ["course-scale", "lesson-minutes"]) {
+    test(`${id} counts on clear stage, with no box behind the counts`, async ({
+      page,
+    }) => {
+      await arrive(page, "/course");
+      const covers = await page
+        .locator(`figure[data-widget="${id}"] [data-spring^="head:"] > *`)
+        .evaluateAll((heads) =>
+          heads.map((each) => getComputedStyle(each).backgroundColor),
+        );
+      expect(covers.length).toBeGreaterThan(0);
+      expect(covers.filter((each) => each !== "rgba(0, 0, 0, 0)")).toEqual([]);
+    });
+  }
 });

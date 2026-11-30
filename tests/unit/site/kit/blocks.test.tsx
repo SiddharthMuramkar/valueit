@@ -85,6 +85,18 @@ describe("every block that can be dragged", () => {
     expect(missing).toEqual([]);
   });
 
+  test("keeps its grip as a hole: a loss can still be dragged back up", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="cash-bridge" start={{ sales: 20_000 }} />,
+    );
+    const loss =
+      markup.match(
+        /<div[^>]*data-spring="operations\.net-income"[^>]*>/,
+      )?.[0] ?? "";
+    expect(loss).toContain('data-hole="true"');
+    expect(loss).toContain('data-grip=""');
+  });
+
   test("is found in every kind a control moves by its blocks", () => {
     const kinds = new Set(
       rendered

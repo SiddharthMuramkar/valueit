@@ -136,15 +136,15 @@ export function SplitDrawing({
   // Held for a question: the shares asked for are withheld. "first" draws
   // what is paid first (the bank's share); the rest stays withheld.
   const bankOnly = build === "first";
-  const open = build === "plan" || bankOnly;
-  const held = (index: number) => open && !(bankOnly && index === 0);
+  const asking = build === "plan" || bankOnly;
+  const withheld = (index: number) => asking && !(bankOnly && index === 0);
 
   return (
     <div
       className={styles.picture}
       data-lay={lay}
       data-build={build}
-      data-withheld={open || undefined}
+      data-withheld={asking || undefined}
     >
       <div
         ref={stageRef}
@@ -196,7 +196,7 @@ export function SplitDrawing({
                   short={short}
                   all={last && share.value === 0}
                   ends={ends}
-                  open={held(index)}
+                  withheld={withheld(index)}
                   wellRef={wellRef}
                   shared={shared}
                 />
@@ -212,7 +212,7 @@ export function SplitDrawing({
               data-spring={`end:${share.key}`}
               data-series={share.series}
               data-lit={lit.has(share.key) || undefined}
-              data-open={held(index) || undefined}
+              data-open={withheld(index) || undefined}
               style={vars({ "--b": slot.o, "--i": index })}
             >
               <span className={styles.order}>{index + 1}</span>
@@ -220,12 +220,12 @@ export function SplitDrawing({
                 <span className={styles.who}>{share.who}</span>
                 <span className={styles.dot}> · </span>
                 <span className={styles.gets}>
-                  {held(index)
+                  {withheld(index)
                     ? w.hidden
                     : fill(w.gets, { amount: formatAmount(share.value) })}
                 </span>
                 <span className={styles.result}>
-                  {held(index)
+                  {withheld(index)
                     ? null
                     : endNote(share.value, share.beside.value, short, last)}
                 </span>
@@ -235,13 +235,13 @@ export function SplitDrawing({
         </ol>
       </div>
       <p className={styles.told}>
-        {first && open
+        {first && asking
           ? fill(w.toldOpen, {
               price: formatAmount(picture.whole.value),
               loan: formatAmount(first.putIn.value),
             })
           : null}
-        {first && !open
+        {first && !asking
           ? fill(w.told, {
               price: formatAmount(picture.whole.value),
               bank: formatAmount(first.value),
@@ -316,7 +316,7 @@ function SalePieces({
   short,
   all,
   ends,
-  open,
+  withheld,
   wellRef,
   shared,
 }: {
@@ -332,13 +332,13 @@ function SalePieces({
   /** Which of these pieces are the column's free end. */
   ends: { fill: boolean; slot: boolean; hole: boolean };
   /** A question asks for this share: the slot alone, withheld. */
-  open: boolean;
+  withheld: boolean;
   wellRef: RefObject<HTMLDivElement | null>;
   shared: Shared;
 }) {
   return (
     <>
-      {open ? null : (
+      {withheld ? null : (
         <Block
           piece={filled}
           series={series}
@@ -348,7 +348,7 @@ function SalePieces({
           shared={shared}
         />
       )}
-      {short > 0 && !open ? (
+      {short > 0 && !withheld ? (
         <div
           className={styles.hole}
           data-spring={hole.key}
@@ -369,10 +369,10 @@ function SalePieces({
         data-series={series}
         data-empty={slot.v === 0 || undefined}
         data-end={ends.slot || undefined}
-        data-withheld={open || undefined}
+        data-withheld={withheld || undefined}
         style={vars({ "--o": slot.o, "--v": slot.v })}
       >
-        {open ? (
+        {withheld ? (
           <span className={styles.label}>
             <span className={styles.name}>{fill(w.withheld, { who })}</span>
           </span>

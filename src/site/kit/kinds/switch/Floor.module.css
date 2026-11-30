@@ -140,7 +140,7 @@
 }
 
 /* At zero a block is drawn over its neighbours, so none covers its grip;
-   one no one can move is not drawn at all: its ledger row says 0. */
+   one no one can move is not drawn at all: its Ledger row says 0. */
 .block[data-empty] {
   z-index: 2;
 }
@@ -236,7 +236,7 @@
 }
 
 /* Too narrow for the longest word of a name: none, rather than "Left for…".
-   The ledger and the text version carry every name. */
+   The Ledger and the text version carry every name. */
 @container (height < 1.1rem) or (width < 4rem) {
   .label {
     display: none;
@@ -348,7 +348,9 @@
 }
 
 /* A 44px handle on the free edge. Its mark is one pill inside the face, the
-   label's colour mixed into the face's; standing, it lies across the top. */
+   label's colour mixed into the face's; standing, it lies across the top.
+   It is 1.75rem long, 2.25rem on hover; a thinner bar sets --pill-rest and
+   --pill-hover in the same proportion, so the pill stays inside its face. */
 .grip {
   position: absolute;
   z-index: 2;
@@ -364,15 +366,16 @@
   position: absolute;
   inset-block-start: calc(50% + 0.375rem);
   inset-inline: 50% auto;
-  inline-size: var(--pill, 1.75rem);
+  inline-size: var(--pill, var(--pill-rest, 1.75rem));
   block-size: 0.25rem;
   translate: -50% 0;
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--c-on) 70%, var(--c));
 }
 
-/* At zero the mark sits on the stage: in the edge colour. */
-.block[data-empty] .grip::before {
+/* At zero, or on a hole's hatch, the mark sits on the stage: in the edge
+   colour, and it keeps that colour in the hand. */
+.block:is([data-empty], [data-hole]) .grip::before {
   background: var(--c-edge);
 }
 
@@ -380,14 +383,14 @@
    longer, the face a touch lighter. Nothing rises. */
 @media (hover: hover) {
   .block[data-grip]:hover {
-    --pill: 2.25rem;
+    --pill: var(--pill-hover, 2.25rem);
   }
 
-  .block[data-grip]:hover .face {
+  .block[data-grip]:not([data-hole]):hover .face {
     background-color: color-mix(in oklab, var(--c), var(--c-on) 8%);
   }
 
-  .block[data-grip]:not([data-empty]):hover .grip::before {
+  .block[data-grip]:not([data-empty], [data-hole]):hover .grip::before {
     background: var(--c-on);
   }
 }
@@ -399,7 +402,7 @@
   box-shadow: var(--shadow-lift);
 }
 
-.block[data-held]:not([data-empty]) .grip::before {
+.block[data-held]:not([data-empty], [data-hole]) .grip::before {
   background: var(--c-on);
 }
 
@@ -411,7 +414,22 @@
     inset 0 0 0 3px var(--color-ink);
 }
 
-.shade .block:not([data-lit]) {
+/* The rest fall back: a face and its edge fade into the stage, and its name
+   turns to ink, so it still reads in either theme; a hole fades whole. */
+@media (forced-colors: none) {
+  .shade .block:where(:not([data-lit], [data-hole])) .face {
+    background-color: color-mix(
+      in oklab,
+      var(--c) 34%,
+      var(--ground, var(--color-raised))
+    );
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--c-edge) 34%, var(--ground, var(--color-raised)));
+    color: var(--color-ink);
+  }
+}
+
+.shade .block[data-hole]:not([data-lit]) {
   opacity: 0.4;
 }
 
@@ -619,7 +637,7 @@
     --end-radius: 0 var(--radius-block) var(--radius-block) 0;
   }
 
-  /* A face shows its name only (§7.10); the ledger keeps the note. */
+  /* A face shows its name only (§7.10); the Ledger keeps the note. */
   .note {
     display: none;
   }
@@ -683,20 +701,23 @@
     inset-block-start: 50%;
     inset-inline: auto calc(50% + 0.375rem);
     inline-size: 0.25rem;
-    block-size: var(--pill, 1.75rem);
+    block-size: var(--pill, var(--pill-rest, 1.75rem));
     translate: 0 -50%;
   }
 
-  /* A step that falls ends on the left: its free end and its grip are there. */
+  /* A step that falls ends on the left, and so does a hole, which runs back
+   from zero: its free end and its grip are there. */
   [data-fall] .block {
     --end-radius: var(--radius-block) 0 0 var(--radius-block);
   }
 
-  [data-fall] .grip {
+  [data-fall] .grip,
+  .block[data-hole] .grip {
     inset-inline: calc(var(--target) / -2) auto;
   }
 
-  [data-fall] .grip::before {
+  [data-fall] .grip::before,
+  .block[data-hole] .grip::before {
     inset-inline: calc(50% + 0.375rem) auto;
   }
 }

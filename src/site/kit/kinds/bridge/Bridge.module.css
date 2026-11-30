@@ -197,6 +197,12 @@
   inset-block: calc(50% - 0.75rem);
 }
 
+/* A change's bar is 24px: its grip pill is shorter, so it stays inside. */
+.track .step {
+  --pill-rest: 0.875rem;
+  --pill-hover: 1.125rem;
+}
+
 .track .step[data-hole] {
   inset-block: 0;
   block-size: auto;

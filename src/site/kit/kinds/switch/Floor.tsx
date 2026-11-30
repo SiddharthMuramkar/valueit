@@ -53,6 +53,14 @@ export function floorOf(frame: Frame): number {
   return (0 - frame.min) / (frame.max - frame.min);
 }
 
+/**
+ * Which block is a stack's free end, where its corners are rounded: the last
+ * one, from the floor, that has a size. -1 when none has.
+ */
+export function freeEnd(amounts: readonly { value: number }[]): number {
+  return amounts.findLastIndex((amount) => amount.value > 0);
+}
+
 /** A head rides over its stack, and over any dashed outline standing taller. */
 function headOver(
   stack: Stack,
@@ -113,7 +121,7 @@ export type BlockProps = {
   children?: ReactNode;
 };
 
-/** One flat block, a face with its edge, or a hole. A hole is never held. */
+/** One flat block, a face with its edge, or a hole. */
 export function Block({
   amount,
   part,
@@ -122,7 +130,7 @@ export function Block({
   lit,
   guess,
   end,
-  grip: offered,
+  grip,
   values,
   span,
   wellRef,
@@ -130,7 +138,6 @@ export function Block({
   className,
   children,
 }: BlockProps) {
-  const grip = part.hole ? undefined : offered;
   const drag = useBlockDrag({
     grip,
     value: grip ? values[grip.control.key] : 0,
@@ -200,7 +207,7 @@ export type SheetProps = {
   ticks?: readonly { on: string; value: number }[];
   /** Hold the heads at the top of the scale, clear of ticks above a stack. */
   headsAtTop?: boolean;
-  /** Faces carry their names only; groups and amounts stay in the ledger. */
+  /** Faces carry their names only; groups and amounts stay in the Ledger. */
   namesOnly?: boolean;
 };
 
@@ -302,8 +309,7 @@ function StackColumn({
   namesOnly = false,
 }: ColumnProps) {
   const wellRef = useRef<HTMLDivElement>(null);
-  // The free end: the top of the highest block that has a size.
-  const end = stack.amounts.findLastIndex((amount) => amount.value > 0);
+  const end = freeEnd(stack.amounts);
   const ghosts = was
     ? layStack(
         stack.amounts.map((each) => ({

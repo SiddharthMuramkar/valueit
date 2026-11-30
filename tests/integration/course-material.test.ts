@@ -8,7 +8,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { Person } from "@/access/access";
 import { searchPhraseSetting } from "@/ai-services/embedding-settings";
-import { type SearchOutcome, searchTimeLimit } from "@/ai-services/searching";
+import type { SearchOutcome } from "@/ai-services/searching";
 import { standIn } from "@/ai-services/stand-in";
 import { madeUpVector } from "@/ai-services/stand-in-vectors";
 import { voyage } from "@/ai-services/voyage";
@@ -901,7 +901,6 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
 
   test("with Voyage slow, the search is given up at its time limit, and the turn still ends", async () => {
     const student = await studentInLessonOne();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const embed = vi
       .spyOn(standIn, "embedSearchPhrase")
       .mockImplementation(
@@ -910,21 +909,18 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
             signal.addEventListener("abort", () => reject(signal.reason)),
           ),
       );
-    onTestFinished(() => {
-      embed.mockRestore();
-      vi.useRealTimers();
-    });
+    onTestFinished(() => embed.mockRestore());
 
-    const turn = takeTurn(student, 1, {
+    // Neon also uses timers. Exercise the real deadline so its pending writes
+    // can finish after the app gives up on Voyage.
+    const turn = await takeTurn(student, 1, {
       kind: "said",
       words: "Search this Topic for cash",
     });
-    await vi.waitFor(() => expect(embed).toHaveBeenCalled(), {
-      timeout: 10_000,
-    });
-    await vi.advanceTimersByTimeAsync(searchTimeLimit);
+    expect(embed).toHaveBeenCalledOnce();
+    expect(embed.mock.calls[0]?.[1].aborted).toBe(true);
 
-    expect(replyOf(await turn)).toBe(
+    expect(replyOf(turn)).toBe(
       "Scripted reply 2: the search of this Topic for “cash” came back unavailable, so this answer keeps to the Lesson Plan.",
     );
     expect(await searchesRecorded(student)).toMatchObject([

@@ -518,3 +518,28 @@ describe("the Plan check", () => {
     });
   });
 });
+
+describe("publishing a correction", () => {
+  const sentence =
+    "We showed the owner being paid first, but the bank is paid first.";
+  test("reads the owner's sentence from the Plan", () => {
+    expect(
+      read(`${lessonOne}\n## Correction\n\n${sentence}\n`).correction,
+    ).toBe(sentence);
+  });
+
+  test.each([
+    "",
+    "A heading without an explanation",
+    "The figures were wrong. We have changed them.",
+    "- A list instead.",
+  ])("refuses a correction without one plain sentence (%s)", (note) => {
+    const reading = readLessonPlan(`${lessonOne}\n## Correction\n\n${note}\n`);
+    expect(reading).toMatchObject({
+      ok: false,
+      problems: expect.arrayContaining([
+        expect.objectContaining({ where: "Correction" }),
+      ]),
+    });
+  });
+});

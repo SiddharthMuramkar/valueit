@@ -12,8 +12,8 @@ export const madeUpAccounts = [
   { email: "another-student@example.test", access: "approved", isOwner: false },
 ] as const;
 
-/** Puts the made-up accounts back as listed above. Refuses anything but a test copy. */
-export async function resetMadeUpAccounts(databaseUrl: string) {
+/** Connects only to a copy containing the test-only role. */
+export async function testCopy(databaseUrl: string) {
   const sql = neon(databaseUrl);
 
   const [database] = await sql`
@@ -22,16 +22,22 @@ export async function resetMadeUpAccounts(databaseUrl: string) {
     ) AS is_test_copy
   `;
   if (database?.is_test_copy !== true) {
-    throw new Error("Refusing to write made-up accounts outside a test copy");
+    throw new Error("Refusing to write made-up data outside a test copy");
   }
 
+  return sql;
+}
+
+/** Puts the made-up accounts back as listed above. */
+export async function resetMadeUpAccounts(databaseUrl: string) {
+  const sql = await testCopy(databaseUrl);
   const written = await sql`
     INSERT INTO people (id, email, name, access, is_owner)
-    SELECT identity.id::text, identity.email, identity.name,
+    SELECT identity.id, identity.email, identity.name,
            account.access::access, account."isOwner"
     FROM jsonb_to_recordset(${JSON.stringify(madeUpAccounts)}::jsonb)
       AS account (email text, access text, "isOwner" boolean)
-    JOIN neon_auth."user" AS identity ON identity.email = account.email
+    JOIN sign_in_identities AS identity ON identity.email = account.email
     ON CONFLICT (id) DO UPDATE SET
       email = EXCLUDED.email,
       name = EXCLUDED.name,

@@ -86,10 +86,10 @@ export const WidgetFrameApi = {
         .string()
         .describe("The Widget's title, as its Widget brief names it."),
       pairedWithNext: z
-        .array(z.string())
+        .array(z.number().int().positive())
         .optional()
         .describe(
-          "Children to place in the left column beside the following child, in two equally wide columns. Pair short controls, or a bridge and its links, to fit the pane.",
+          "Positions in children, counted from 1, to place in the left column beside the following child, in two equally wide columns. Pair short controls, or a bridge and its links, to fit the pane.",
         ),
       children: CommonSchemas.ChildList.describe(
         "Its Building blocks, top to bottom: what the Student must see, then a slider for each amount they can change.",
@@ -564,16 +564,12 @@ export function rowsTakenBy(block: string) {
 }
 
 /** The frame's visual rows, in reading order. Paired children share one row. */
-export function childRows<T extends string | { id: string }>(
-  children: T[],
-  pairedWithNext: string[] = [],
-) {
+export function childRows<T>(children: T[], pairedWithNext: number[] = []) {
   const rows: T[][] = [];
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
-    const id = typeof child === "string" ? child : child.id;
     const row = [child];
-    if (pairedWithNext.includes(id) && i + 1 < children.length)
+    if (pairedWithNext.includes(i + 1) && i + 1 < children.length)
       row.push(children[++i]);
     rows.push(row);
   }

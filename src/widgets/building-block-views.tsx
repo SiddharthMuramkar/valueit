@@ -91,13 +91,19 @@ function useOneScale(own: Scale, reach: Scale): Scale {
   return shared?.scale ?? own;
 }
 
+/** The Lesson pane can offer actions for the Widget currently on screen. */
+export const WidgetFrameAction = createContext<ReactNode>(null);
+
 const WidgetFrame = createComponentImplementation(
   WidgetFrameApi,
   ({ props, buildChild }) => (
     <article className="flex min-h-0 flex-1 flex-col gap-4 px-8 pt-6 pb-6">
-      <h2 className="widget-title text-2xl font-medium tracking-tight text-balance">
-        {props.title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 className="widget-title text-2xl font-medium tracking-tight text-balance">
+          {props.title}
+        </h2>
+        {useContext(WidgetFrameAction)}
+      </div>
       {childRows(props.children, props.pairedWithNext).map((row) => {
         const first = row[0];
         const key = typeof first === "string" ? first : first.id;

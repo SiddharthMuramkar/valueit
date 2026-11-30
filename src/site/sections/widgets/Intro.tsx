@@ -10,7 +10,10 @@ export function Intro() {
   return (
     <Split
       second={
-        <nav aria-label={widgetsPage.anchorsName}>
+        <nav aria-labelledby="widgets-index" className={styles.index}>
+          <p id="widgets-index" className={styles.label}>
+            {widgetsPage.anchorsName}
+          </p>
           <ol className={styles.anchors}>
             {sampleOrder.map(({ key, anchor }, index) => (
               <li key={key} className={styles.item}>

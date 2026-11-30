@@ -4,6 +4,6 @@ import Home from "@/app/(site)/page";
 
 test("the home page introduces the finance course", () => {
   expect(renderToStaticMarkup(<Home />)).toContain(
-    "A guided course in finance.",
+    "A guided Course in finance.",
   );
 });

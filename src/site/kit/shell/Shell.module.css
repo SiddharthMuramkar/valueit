@@ -31,7 +31,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  /* The amount sits on the name's first line, even when the name wraps. */
+  align-items: baseline;
   column-gap: var(--s3);
   min-inline-size: 0;
 }
@@ -56,7 +57,9 @@
 .swatch {
   --c: var(--color-edge);
   flex: none;
-  align-self: center;
+  /* On the first line when the name wraps. */
+  align-self: flex-start;
+  margin-block-start: calc((1lh - 0.625rem) / 2);
   inline-size: 0.625rem;
   block-size: 0.625rem;
   border-radius: 2px;
@@ -436,7 +439,7 @@
 /* ---- The head: the sample label, and Reset -------------------------------- */
 
 .sample {
-  font-size: var(--text-micro);
+  font-size: var(--text-note);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
@@ -446,6 +449,39 @@
 .sample b {
   font-weight: var(--font-weight-strong);
   color: var(--color-ink);
+}
+
+/* A narrow Widget is read on a phone: its sentences at least 16 px. */
+@container widget (width < 30rem) {
+  .sample,
+  .hand,
+  .sampleFoot {
+    font-size: max(1rem, var(--text-ui));
+    line-height: 1.5;
+  }
+}
+
+/* On a phone the head keeps only "Sample."; the rest of the note is a
+   quiet footnote after the controls. A screen reader hears it once, in the head. */
+.sampleFoot {
+  display: none;
+  margin: 0;
+  color: var(--color-ink-quiet);
+}
+
+@container widget (width < 30rem) {
+  .sampleRest {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sampleFoot {
+    display: block;
+  }
 }
 
 /* An outline button: 36 px to see, 44 px to press. */
@@ -467,6 +503,13 @@
   content: "";
   position: absolute;
   inset: -0.25rem;
+}
+
+/* A thumb's size where the pointer is a finger. */
+@media (pointer: coarse) {
+  .reset {
+    min-block-size: 2.75rem;
+  }
 }
 
 .reset:active {

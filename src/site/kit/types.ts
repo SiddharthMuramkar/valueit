@@ -48,7 +48,7 @@ export type Unit = "dollars" | "lessons" | "minutes";
 export type MovedBy = "student" | "chatbot";
 
 /** Where a Widget is in its "being built" entrance. */
-export type BuildPhase = "plan" | "landing" | "done";
+export type BuildPhase = "plan" | "first" | "landing" | "done";
 
 /**
  * How a Widget is laid out. "stand" stands its stacks up where its box is

@@ -71,8 +71,9 @@ describe("the Course page", () => {
     expect(seen).not.toMatch(/%/);
   });
 
-  test("keeps the independence sentence and a way on to the sample Lesson", () => {
-    expect(seen).toContain("ValueIt is independent.");
+  test("leaves the independence sentence to the footer and keeps a way on to the sample Lesson", () => {
+    expect(seen).toContain(coursePage.order);
+    expect(seen).not.toContain("ValueIt is independent.");
     expect(markup).toContain('href="/sample-lesson"');
   });
 });

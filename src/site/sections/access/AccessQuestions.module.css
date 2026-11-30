@@ -1,5 +1,6 @@
-.second {
+.questions {
   min-inline-size: 0;
+  margin-block-start: var(--s6);
 }
 
 .list {
@@ -17,11 +18,14 @@
   }
 }
 
+/* The question a step above the answer, in ink and heavier: it leads and
+   the answer follows in quiet ink. A question smaller than its answer reads
+   upside down. */
 .question {
   margin: 0;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  max-inline-size: var(--measure);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
   font-weight: var(--font-weight-strong);
   color: var(--color-ink);
 }
@@ -38,18 +42,14 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s4) var(--s5);
-  margin: var(--s5) 0 0;
+  gap: var(--s2) var(--s5);
+  margin: var(--s4) 0 0;
 }
 
-/* Two columns: the questions start on the split line, under the steps. */
-@container page (width >= 64rem) {
-  .row {
-    display: grid;
-    grid-template-columns: var(--split-columns);
-  }
-
-  .second {
-    grid-column: second;
-  }
+/* Each follow-on link: a full tap target at body size. */
+.tap {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  font-size: var(--text-body);
 }

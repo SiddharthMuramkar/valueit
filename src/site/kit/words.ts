@@ -205,11 +205,11 @@ export const words = {
     ...sheet,
     controls: {
       top: control(
-        "What a buyer would pay today, top model",
+        "A buyer's price for the top model",
         "what a buyer would pay for the top model",
       ),
       often: control(
-        "What a buyer would pay today, breaks down often",
+        "A buyer's price for the machine that breaks down",
         "what a buyer would pay for the machine that breaks down often",
       ),
     },

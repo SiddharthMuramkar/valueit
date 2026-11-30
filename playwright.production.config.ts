@@ -1,13 +1,18 @@
 import { defineConfig } from "@playwright/test";
 import { againstABuild } from "./playwright.shared";
 
-/** The app as Vercel builds it for Production, with a sign-in service that is not there. */
+/**
+ * The app as Vercel builds it for Production, with made-up Google settings and
+ * a database that is not there. Nothing these tests do may need either.
+ */
 export default defineConfig({
   ...againstABuild({
     VERCEL_ENV: "production",
     VALUEIT_SIGN_IN: "",
-    NEON_AUTH_BASE_URL: "http://127.0.0.1:9/auth",
-    NEON_AUTH_COOKIE_SECRET: "not-a-secret-only-for-the-production-build-test",
+    DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:9/nothing",
+    BETTER_AUTH_SECRET: "not-a-secret-only-for-the-production-build-test",
+    GOOGLE_CLIENT_ID: "made-up-client.apps.googleusercontent.com",
+    GOOGLE_CLIENT_SECRET: "not-a-secret-only-for-the-production-build-test",
   }),
   testDir: "./tests/production-build",
 });

@@ -15,20 +15,23 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   attemptHeader,
+  type Citation,
   type Exchange,
   hasOpened,
   longestMessage,
   mayGoOn,
-  type StudentDid,
   type TryAgain,
   type TurnAsked,
+  whatTheStudentDid,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
+import { SaveNote } from "@/notes/save-note";
 import type { AmountsOnScreen } from "@/widgets/amounts";
 import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
+  attemptId: string;
   archived: boolean;
   attemptNumber: number;
   /** Where a Lesson turn is sent. */
@@ -50,6 +53,7 @@ type Props = {
  * stuck beside it, and Go on once the Student may move on.
  */
 export function ChatbotPane({
+  attemptId,
   archived,
   attemptNumber,
   turnAddress,
@@ -89,13 +93,23 @@ export function ChatbotPane({
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
+        await turns.ended();
         window.location.reload();
         return;
       }
-      if ("tryAgain" in outcome) setFailed({ did, because: outcome.tryAgain });
-      else setConversation((before) => [...before, outcome]);
+      if ("tryAgain" in outcome) {
+        setFailed({ did, because: outcome.tryAgain });
+        turns.ended();
+      } else {
+        setConversation((before) => [...before, outcome]);
+        const pendingSaves = turns.ended(outcome);
+        if (outcome.planChanged) {
+          await pendingSaves;
+          window.location.reload();
+          return;
+        }
+      }
       setAnswering(undefined);
-      turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
     [turnAddress, turns, attemptNumber],
   );
@@ -144,36 +158,44 @@ export function ChatbotPane({
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, ended, reply, amountsSet }, place) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
-              <Fragment key={place}>
-                {did.kind !== "opened" && (
-                  <StudentWords words={inTheirWords(did)} />
-                )}
-                {ended === "declined" ? (
-                  <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
-                    <span className="sr-only">Chatbot: </span>
-                    <strong className="font-semibold text-foreground">
-                      Declined.
-                    </strong>{" "}
-                    {reply}
-                  </li>
-                ) : (
-                  <li className="whitespace-pre-wrap">
-                    <span className="sr-only">Chatbot: </span>
-                    <LinkedWords words={reply} />
-                  </li>
-                )}
-                {amountsSet.map(({ widget, amount, label, to }) => (
-                  <li
-                    key={`${widget}/${amount}`}
-                    className="text-base text-muted-foreground"
-                  >
-                    The Chatbot set {label} to {writeFigure(to)}.
-                  </li>
-                ))}
-              </Fragment>
-            ))}
+            {conversation.map(
+              ({ place, did, ended, reply, citations, amountsSet }) => (
+                <Fragment key={place}>
+                  {did.kind !== "opened" && (
+                    <StudentWords words={whatTheStudentDid(did)} />
+                  )}
+                  {ended === "declined" ? (
+                    <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
+                      <span className="sr-only">Chatbot: </span>
+                      {did.correctionBeforeRefusal && (
+                        <p>{did.correctionBeforeRefusal}</p>
+                      )}
+                      <strong className="font-semibold text-foreground">
+                        Declined.
+                      </strong>{" "}
+                      {reply}
+                    </li>
+                  ) : (
+                    <li className="whitespace-pre-wrap">
+                      <span className="sr-only">Chatbot: </span>
+                      <WithSources reply={reply} citations={citations} />
+                      <SaveNote
+                        attemptId={attemptId}
+                        source={{ kind: "Chatbot answer", place }}
+                      />
+                    </li>
+                  )}
+                  {amountsSet.map(({ widget, amount, label, to }) => (
+                    <li
+                      key={`${widget}/${amount}`}
+                      className="text-base text-muted-foreground"
+                    >
+                      The Chatbot set {label} to {writeFigure(to)}.
+                    </li>
+                  ))}
+                </Fragment>
+              ),
+            )}
             {answering?.kind === "said" && (
               <StudentWords words={answering.words} />
             )}
@@ -191,6 +213,10 @@ export function ChatbotPane({
                   <li key={kept}>{kept}</li>
                 ))}
               </ol>
+              <SaveNote
+                attemptId={attemptId}
+                source={{ kind: "What to keep" }}
+              />
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
@@ -240,20 +266,6 @@ export function ChatbotPane({
       )}
     </>
   );
-}
-
-/** What the Student did, in their own words or as ValueIt puts it for them. */
-function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
-  switch (did.kind) {
-    case "widget":
-      return did.label;
-    case "said":
-      return did.words;
-    case "picked":
-      return `I pick ${did.answer}: ${did.text}`;
-    case "stuck":
-      return "I’m stuck.";
-  }
 }
 
 /**
@@ -373,6 +385,42 @@ async function sendTurn(
     // The connection failed, or the answer was not the turn's own.
   }
   return { tryAgain: "failed" };
+}
+
+/**
+ * The Chatbot's words, with a link to each web page they cite in place of the
+ * citation, beside the claim it supports.
+ */
+export function WithSources({
+  reply,
+  citations,
+}: {
+  reply: string;
+  citations: Citation[];
+}) {
+  let shown = 0;
+  return (
+    <>
+      {citations.map(({ start, end, title, address }) => {
+        const before = reply.slice(shown, start);
+        shown = Math.max(shown, end);
+        return (
+          <Fragment key={`${start}-${end}-${address}`}>
+            <LinkedWords words={before} />
+            <a
+              href={address}
+              target="_blank"
+              rel="noreferrer"
+              className="mx-0.5 inline-block rounded-full border border-border px-2 align-baseline text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {title || new URL(address).hostname}
+            </a>
+          </Fragment>
+        );
+      })}
+      <LinkedWords words={reply.slice(shown)} />
+    </>
+  );
 }
 
 function StudentWords({ words }: { words: string }) {

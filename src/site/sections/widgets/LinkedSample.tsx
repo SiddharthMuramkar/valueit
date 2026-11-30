@@ -77,7 +77,6 @@ function Linked() {
       aside={
         <div className={styles.recording}>
           <RecordingLabel text={t.recordingLabel} />
-          <Instruction text={lit ? t.release : t.instruction} gone={false} />
           <div className={styles.recorded}>
             {t.recorded.map((runs) => (
               <p key={runs[0].text}>
@@ -93,6 +92,7 @@ function Linked() {
               </p>
             ))}
           </div>
+          <Instruction text={lit ? t.release : t.instruction} gone={false} />
         </div>
       }
       title={t.title}

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { usePaneTurns } from "./widget-pane";
 
 type Props = {
+  versionId: string;
   /** The Test intuition's number in the Plan. */
   number: number;
   /** The Plan's question, word for word. */
@@ -28,6 +29,7 @@ type Props = {
  * as many as it takes.
  */
 export function TestIntuition({
+  versionId,
   number,
   question,
   answers,
@@ -77,7 +79,13 @@ export function TestIntuition({
               <li key={letter} className="flex">
                 <button
                   type="button"
-                  onClick={() => ask({ kind: "picked", answer: letter })}
+                  onClick={() =>
+                    ask({
+                      kind: "picked",
+                      answer: letter,
+                      shown: { versionId, question: number },
+                    })
+                  }
                   disabled={!!answering || right || !!pick}
                   aria-busy={asked || undefined}
                   className={cn(

@@ -19,7 +19,7 @@ test("the guard reads exported strings and skips addresses and keys", async () =
   expect(shared.strings).toContainEqual({
     file: "src/site/content/shared.ts",
     where: "shared.tagline",
-    text: "A guided course in finance.",
+    text: "A guided Course in finance.",
   });
   const routes = await visitorStrings("src/site/content/routes.ts");
   const texts = routes.strings.map((found) => found.text);

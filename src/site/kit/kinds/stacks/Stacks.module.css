@@ -82,12 +82,10 @@
   color: var(--color-ink-quiet);
 }
 
+/* The note takes its own line, so a long name never breaks around it. */
 .stackNote {
+  display: block;
   font-weight: var(--font-weight-text);
-}
-
-.stackNote::before {
-  content: " · ";
 }
 
 .total {
@@ -262,7 +260,14 @@
   }
 }
 
+/* A narrow block keeps its name: the side room goes first. */
 @container (width < 3.5rem) {
+  .label {
+    padding-inline: 0.3rem;
+  }
+}
+
+@container (width < 2.5rem) {
   .blockName {
     display: none;
   }
@@ -275,13 +280,31 @@
   }
 }
 
-@container (width < 4rem) {
-  .label[data-figures] {
+/* Too narrow for "6 minutes": the bare figure, so no block goes blank. */
+.blockFigure {
+  display: none;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@container (width < 7rem) {
+  .label[data-figures] .blockAmount {
     display: none;
+  }
+
+  .label[data-figures] .blockFigure {
+    display: inline;
   }
 }
 
-@container (height < 1.05rem) or (width < 2.25rem) {
+/* Too narrow for even the side room: the bare figure, centred. */
+@container (width < 2.25rem) {
+  .label {
+    padding-inline: 0;
+    justify-items: center;
+  }
+}
+
+@container (height < 1.05rem) or (width < 0.9rem) {
   .label {
     display: none;
   }

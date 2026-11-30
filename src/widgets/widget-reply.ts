@@ -16,6 +16,7 @@ import {
 } from "@a2ui/agent";
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 import type { z } from "zod";
+import type { Citation } from "@/lesson-attempts/exchange";
 import {
   type AmountSet,
   amountAt,
@@ -71,6 +72,7 @@ export function describeBuildingBlocks() {
 export type ReadReply = {
   /** The words the Student reads. */
   words: string;
+  citations: Citation[];
   /** Each Widget the reply built, at its starting amounts. */
   built: SavedWidget[];
   /** The amounts it set on a Widget on screen. */
@@ -84,7 +86,13 @@ export type ReadReply = {
  */
 export type CheckedReply =
   | (ReadReply & { failed?: never })
-  | { words: string; failed: string; built?: never; amountsSet?: never };
+  | {
+      words: string;
+      citations: Citation[];
+      failed: string;
+      built?: never;
+      amountsSet?: never;
+    };
 
 /**
  * Checks the Chatbot's reply against the Widgets on screen before anything of
@@ -99,15 +107,31 @@ export type CheckedReply =
 export function checkReply(
   reply: string,
   onScreen: SavedWidget[] = [],
+  cited: Citation[] = [],
 ): CheckedReply {
   const { parser } = widgetProcessor();
   const parts = parser.unwrap(reply);
-  const words = parts
-    .flatMap((part) => (part.type === "text" ? [part.text.trim()] : []))
-    .filter(Boolean)
-    .join("\n\n");
+  let words = "";
+  let read = 0;
+  const citations: Citation[] = [];
+  for (const part of parts) {
+    // Advance past the markup too: text following a Widget can also appear
+    // inside its payload, where a citation can never be shown.
+    const text = part.type === "text" ? part.text.trim() : part.a2uiRaw;
+    if (!text) continue;
+    const at = reply.indexOf(text, read);
+    if (at >= 0) read = at + text.length;
+    if (part.type !== "text") continue;
+    if (words) words += "\n\n";
+    const moved = words.length - at;
+    for (const { start, end, ...page } of cited) {
+      if (at < 0 || start < at || end > at + text.length) continue;
+      citations.push({ ...page, start: start + moved, end: end + moved });
+    }
+    words += text;
+  }
   if (!parts.some((part) => part.type === "a2ui")) {
-    return { words, built: [], amountsSet: [] };
+    return { words, citations, built: [], amountsSet: [] };
   }
 
   const state = widgetProcessor().createState();
@@ -123,7 +147,8 @@ export function checkReply(
       .parseResponse(reply, { state })
       .flatMap((part) => (part.type === "a2ui" ? part.a2ui : []));
   } catch (error) {
-    if (error instanceof A2uiError) return { words, failed: error.message };
+    if (error instanceof A2uiError)
+      return { words, citations, failed: error.message };
     throw error;
   }
 
@@ -219,7 +244,8 @@ export function checkReply(
       amounts: { ...kept, ...preserved },
     });
   }
-  if (failures.length > 0) return { words, failed: failures.join("\n") };
+  if (failures.length > 0)
+    return { words, citations, failed: failures.join("\n") };
   const set = new Map<string, AmountSet>();
   for (const message of messages) {
     const widget = onScreen.find(
@@ -237,7 +263,7 @@ export function checkReply(
       set.set(`${amountSet.widget}/${amountSet.amount}`, amountSet);
     }
   }
-  return { words, built, amountsSet: [...set.values()] };
+  return { words, citations, built, amountsSet: [...set.values()] };
 }
 
 /** Changing the display cannot silently replace an existing block's figure with a literal. */
@@ -531,4 +557,38 @@ function amountsIn(value: unknown, at = ""): string[] {
     );
   }
   return [at];
+}
+
+/** Older exchanges lack the Widget that passed the check. Only reconstruct
+ * independent builds that can still be verified from the recorded reply. */
+export function widgetsFromEarlierReply(
+  reply: string | null,
+): SavedWidget[] | null {
+  if (!reply) return null;
+  try {
+    const { parser } = widgetProcessor();
+    const messages: WidgetMessages = parser
+      .unwrap(reply)
+      .flatMap((part) =>
+        part.type === "a2ui" ? parser.compile(part.a2uiRaw) : [],
+      );
+    if (!messages.length) return [];
+    const [create] = messages.filter((message) => "createSurface" in message);
+    if (!create) return null;
+    const original = {
+      surfaceId: create.createSurface.surfaceId,
+      messages,
+      amounts: startingAmounts(messages),
+    };
+    // Retain the original catalog in the Note. Check the compatible replay
+    // exactly as a fresh standalone build, including the finance rules.
+    const compatible = opened(original);
+    if (!compatible) return null;
+    const checked = checkReply(
+      `<a2ui-json>\n${JSON.stringify(compatible.messages)}\n</a2ui-json>`,
+    );
+    return checked.built?.length === 1 ? [original] : null;
+  } catch {
+    return null;
+  }
 }

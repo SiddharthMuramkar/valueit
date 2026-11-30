@@ -18,6 +18,7 @@ import {
   type StudentDid,
   type TurnAsked,
 } from "@/lesson-attempts/exchange";
+import { SaveNote } from "@/notes/save-note";
 import {
   type Amounts,
   type AmountsOnScreen,
@@ -27,8 +28,8 @@ import {
 import {
   AskFromWidget,
   buildingBlockViews,
+  WidgetFrameAction,
 } from "@/widgets/building-block-views";
-
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
@@ -44,7 +45,7 @@ type Turns = {
       Exchange,
       "did" | "widget" | "otherWidgetsChanged" | "amountsSet"
     >,
-  ): void;
+  ): Promise<void>;
 };
 
 /** What the Widget pane knows of the turns, for a Test intuition. */
@@ -58,14 +59,19 @@ type PaneTurns = {
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
-type Shown = { surface: Surface; builtForYou: boolean; title: string };
+type Shown = {
+  widget: SavedWidget;
+  surface: Surface;
+  builtForYou: boolean;
+  title: string;
+};
 
 const TurnsContext = createContext<Turns>({
   async started() {},
   amounts: () => ({}),
   activeWidget: () => undefined,
   takeWith() {},
-  ended() {},
+  async ended() {},
 });
 const PaneContext = createContext<{
   building: boolean;
@@ -187,6 +193,7 @@ export function WidgetStage({
           setTabs(tabs);
         }
         flush.current?.();
+        return saving.current;
       },
     }),
     [select],
@@ -291,7 +298,8 @@ function amountsOn(surface: Surface): Amounts {
  * then puts its amounts on it. One the renderer refuses is not shown, and the
  * earlier Widget stays.
  */
-function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
+function drawn(widget: SavedWidget) {
+  const { messages, amounts, builtForYou = false } = widget;
   const renderer = new MessageProcessor<ReactCatalogComponent>([
     buildingBlockViews,
   ]);
@@ -308,6 +316,7 @@ function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
   }
   return (
     surface && {
+      widget,
       surface,
       builtForYou,
       title: String(
@@ -323,7 +332,13 @@ function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
  * While one is being built in an empty pane, the pane shows its outline and the
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
-export function WidgetPane() {
+export function WidgetPane({
+  attemptId,
+  idea,
+}: {
+  attemptId: string;
+  idea: number;
+}) {
   const { building, tabs, selected, select, arriving } =
     useContext(PaneContext);
   const shown = tabs.find((tab) => tab.surface.id === selected);
@@ -403,7 +418,23 @@ export function WidgetPane() {
               </span>
             </div>
           )}
-          <A2uiSurface surface={shown.surface} />
+          <WidgetFrameAction.Provider
+            value={
+              <SaveNote
+                attemptId={attemptId}
+                source={{
+                  kind: "Widget",
+                  idea,
+                  snapshot: () => ({
+                    ...shown.widget,
+                    amounts: amountsOn(shown.surface),
+                  }),
+                }}
+              />
+            }
+          >
+            <A2uiSurface surface={shown.surface} />
+          </WidgetFrameAction.Provider>
         </div>
       </>
     );
@@ -422,4 +453,13 @@ export function WidgetPane() {
       The Chatbot is building the Widget…
     </div>
   );
+}
+
+/** Playing a Note changes only its local copy. */
+export function ReplayedWidget({ widget }: { widget: SavedWidget }) {
+  const [surface, setSurface] = useState<Surface>();
+  useEffect(() => {
+    setSurface(drawn(widget)?.surface);
+  }, [widget]);
+  return surface && <A2uiSurface surface={surface} />;
 }

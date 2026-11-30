@@ -8,16 +8,16 @@ import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
 import styles from "./CourseFollows.module.css";
 
-/** What the Course follows, who it is not, and the way on to a sample Lesson. */
+/** What the Course follows and the way on to a sample Lesson. */
 export function CourseFollows() {
   return (
     <Section divided>
       <Split
         second={
           <div className={styles.second}>
-            <Prose quiet>
-              <p>{shared.independence}</p>
-            </Prose>
+            {/* No independence line here: the footer below carries it whole
+                on every page, and the order sentence beside this says what
+                the Course follows. */}
             <ButtonLink
               href={route("sampleLesson").path}
               variant="outline"

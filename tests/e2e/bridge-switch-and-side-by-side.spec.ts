@@ -116,7 +116,22 @@ test("W4 at the year's figures: cash goes from 2,000 to 5,500 across the bridge,
   newStudent,
 }) => {
   const { page } = newStudent;
-  await reachFirstDayToLastDay(newStudent);
+  // Check the smallest pane with the personal Widget tab strip in place.
+  await askToSee(page, "W4", "First day to last day");
+
+  for (const [width, height] of [
+    [1366, 650],
+    [1080, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        widgetPaneOn(page).evaluate(
+          (pane) => pane.scrollHeight - pane.clientHeight,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+  }
 
   // Money in is a plus and money out a minus, each with what it is made of.
   await expect(stepsOn(page, "Over the year")).toHaveText([
@@ -527,6 +542,9 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
   await expect(owns).toContainText("Total 12,500");
   await expect(owes).toContainText("Total 12,500");
 
+  await page.getByRole("button", { name: "Save Widget" }).click();
+  await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
+
   // Back at what it cost, whatever the estimate.
   await recordedAt.getByRole("radio", { name: "What it cost" }).check();
   await expect(blockIn(owns, "Coffee machine")).toHaveText(
@@ -534,6 +552,14 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
   );
   await expect(blockIn(owes, "Left for Maya")).toHaveText(
     "Left for Maya 11,500",
+  );
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Widget/ }).click();
+  await expect(
+    page.getByRole("radio", { name: "Today's estimate" }),
+  ).toBeChecked();
+  await expect(page.getByRole("slider", { name: "Estimate" })).toHaveValue(
+    "1000",
   );
 });
 

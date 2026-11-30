@@ -422,7 +422,7 @@ function firstDayToLastDay() {
         id: "root",
         component: "Widget",
         title: "First day to last day",
-        pairedWithNext: ["year", "sales", "loanRepaid"],
+        pairedWithNext: [2, 4, 6],
         children: [
           "days",
           "year",

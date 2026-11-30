@@ -17,6 +17,8 @@
   color: var(--color-ink);
 }
 
+/* The Course pictures sit on canvas, not in a raised card. */
+.widget:where([data-widget="course-scale"], [data-widget="lesson-minutes"]),
 :where([data-stage]) .widget {
   padding: 0;
   border-radius: 0;
@@ -46,14 +48,17 @@
   grid-row: 1;
   grid-column: 2;
   align-self: start;
+  justify-self: end;
 }
 
+/* One step below the section heading beside it, so the page's heading
+   leads and the frame's name follows. */
 .title {
   max-inline-size: 20em;
-  font-size: var(--text-title);
-  line-height: var(--text-title--line-height);
-  letter-spacing: var(--text-title--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-strong);
   text-wrap: balance;
 }
 

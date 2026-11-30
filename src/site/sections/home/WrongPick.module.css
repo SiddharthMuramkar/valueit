@@ -29,11 +29,6 @@
   stroke-linejoin: round;
 }
 
-.labels {
-  display: grid;
-  row-gap: var(--s2);
-}
-
 .play {
   display: grid;
   row-gap: var(--s5);
@@ -66,12 +61,13 @@
   color: var(--color-ink-quiet);
 }
 
+/* No room is kept below the stage before a pick: nothing sits under it. */
 .resetRow {
-  visibility: hidden;
+  display: none;
 }
 
 .resetRow[data-shown] {
-  visibility: visible;
+  display: block;
 }
 
 .reset {

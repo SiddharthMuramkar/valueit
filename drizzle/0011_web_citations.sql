@@ -1,0 +1,1 @@
+ALTER TABLE "exchanges" ADD COLUMN "citations" jsonb DEFAULT '[]'::jsonb NOT NULL;

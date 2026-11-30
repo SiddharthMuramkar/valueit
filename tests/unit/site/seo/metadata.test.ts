@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { route, routes } from "@/site/content/routes";
-import { absoluteUrl, pageMetadata } from "@/site/seo/metadata";
+import { absoluteUrl, pageMetadata, shareImage } from "@/site/seo/metadata";
 import { sitemapEntries } from "@/site/seo/sitemap";
 
 test("addresses are absolute on value-it.xyz", () => {
@@ -21,11 +21,13 @@ test.each(routes.map((candidate) => candidate.key))(
       description,
       url: absoluteUrl(path),
       siteName: "ValueIt",
+      images: [shareImage],
     });
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title,
       description,
+      images: [shareImage],
     });
   },
 );
@@ -34,4 +36,9 @@ test("the sitemap has one absolute entry per route", () => {
   expect(sitemapEntries()).toEqual(
     routes.map((candidate) => ({ url: absoluteUrl(candidate.path) })),
   );
+});
+
+test("the share image is absolute on value-it.xyz and named", () => {
+  expect(shareImage.url).toBe("https://value-it.xyz/opengraph-image");
+  expect(shareImage.alt.length).toBeGreaterThan(0);
 });

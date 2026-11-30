@@ -68,7 +68,8 @@ async function savedFor(email: string) {
 async function usageOf(email: string) {
   const sql = neon(process.env.DATABASE_URL ?? "");
   return sql`
-    SELECT usage.job, usage.model, usage.input_tokens, usage.output_tokens
+    SELECT usage.job, usage.model, usage.input_tokens, usage.output_tokens,
+           usage.web_searches
     FROM usage_records AS usage
     JOIN people ON people.id = usage.student_id
     WHERE people.email = ${email}
@@ -467,7 +468,7 @@ test("while a turn runs, the Chatbot shows it is thinking, with the time so far"
   await expect(thinking).toHaveCount(0);
 });
 
-test("each Student action makes exactly one teaching call, which writes a usage record with the Student, the job, the model and the amount used", async ({
+test("each Student action makes exactly one teaching call, and a typed message one judging call before it, each with its own usage record of the Student, the job, the model and the amount used", async ({
   anotherStudent,
   newStudent,
 }) => {
@@ -477,14 +478,24 @@ test("each Student action makes exactly one teaching call, which writes a usage 
     model: "gpt-6.2-sol",
     input_tokens: 1200,
     output_tokens: 300,
+    web_searches: 0,
   };
+  // Whether a typed message asks about today is judged by a job of its own.
+  const judging = {
+    job: "judge today",
+    model: "gpt-6.2-sol",
+    input_tokens: 200,
+    output_tokens: 20,
+    web_searches: 0,
+  };
+  // An opening is not judged.
   await page.goto(lessonOne);
   await expect(saidOn(page)).toHaveCount(1);
   expect(await usageOf(email)).toEqual([teaching]);
 
   await ask(page, "What is equity?");
   await expect(saidOn(page)).toHaveCount(3);
-  expect(await usageOf(email)).toEqual([teaching, teaching]);
+  expect(await usageOf(email)).toEqual([teaching, judging, teaching]);
 
   // A call that comes to nothing is recorded too, with no amount, since no
   // reply came back to say. It is not made again by itself.
@@ -494,15 +505,26 @@ test("each Student action makes exactly one teaching call, which writes a usage 
     ...teaching,
     input_tokens: null,
     output_tokens: null,
+    web_searches: null,
   };
-  expect(await usageOf(email)).toEqual([teaching, teaching, nothingCameBack]);
+  expect(await usageOf(email)).toEqual([
+    teaching,
+    judging,
+    teaching,
+    judging,
+    nothingCameBack,
+  ]);
 
+  // Trying again takes the whole turn again, from the judging call.
   await noticeOn(page).getByRole("button", { name: "Try again" }).click();
   await expect(saidOn(page)).toHaveCount(5);
   expect(await usageOf(email)).toEqual([
     teaching,
+    judging,
     teaching,
+    judging,
     nothingCameBack,
+    judging,
     teaching,
   ]);
 
@@ -510,7 +532,140 @@ test("each Student action makes exactly one teaching call, which writes a usage 
   await anotherStudent.page.goto(lessonOne);
   await expect(saidOn(anotherStudent.page)).toHaveCount(1);
   expect(await usageOf(anotherStudent.email)).toEqual([teaching]);
-  expect(await usageOf(email)).toHaveLength(4);
+  expect(await usageOf(email)).toHaveLength(7);
+});
+
+/**
+ * The made-up web sources the stand-in cites when it is offered the web, each
+ * with the claim it supports.
+ */
+const webSources = [
+  {
+    claim: "Lemonade stands sold more this summer",
+    title: "Made-up News",
+    address: "https://news.example.test/lemonade",
+  },
+  {
+    claim: "Coffee carts paid down their loans",
+    title: "Made-up Ledger",
+    address: "https://ledger.example.test/coffee-carts",
+  },
+];
+
+/** Checks the stand-in's answer from the web, with each link beside its claim. */
+async function expectWebAnswer(page: Page, question: string) {
+  const answer = saidOn(page).last();
+  // Each link sits right after the claim it supports, in the Chatbot's words.
+  await expect(answer).toHaveText(
+    `Chatbot: Scripted reply 2: from the web, on “${question}”. ${webSources
+      .map(({ claim, title }) => `${claim} ${title}.`)
+      .join(" ")}`,
+  );
+  const links = answer.getByRole("link");
+  await expect(links).toHaveCount(webSources.length);
+  for (const [place, { title, address }] of webSources.entries()) {
+    await expect(links.nth(place)).toHaveAccessibleName(title);
+    await expect(links.nth(place)).toHaveAttribute("href", address);
+  }
+}
+
+test("a question about today is answered with clickable links beside the claims they support, and the same links are there on reopening", async ({
+  newStudent,
+}) => {
+  const { page } = newStudent;
+  // The made-up sources' addresses lead nowhere real.
+  await page
+    .context()
+    .route("https://*.example.test/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "A made-up source" }),
+    );
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+
+  const question = "How does this apply to companies today?";
+  await ask(page, question);
+
+  await expectWebAnswer(page, question);
+  const opened = page.waitForEvent("popup");
+  await saidOn(page).last().getByRole("link", { name: "Made-up News" }).click();
+  await expect(await opened).toHaveURL(webSources[0].address);
+
+  await page.reload();
+  await expectWebAnswer(page, question);
+
+  const answer = saidOn(page).last();
+  await answer.getByRole("button", { name: "Save answer" }).click();
+  await expect(
+    answer.getByRole("button", { name: "Answer saved" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+  const note = page.getByRole("region", { name: "Chatbot answer" });
+  for (const { title, address } of webSources) {
+    await expect(note.getByRole("link", { name: title })).toHaveAttribute(
+      "href",
+      address,
+    );
+  }
+});
+
+test("an opening and an ordinary Lesson question make zero web searches, counted from the route's own record, and show no links", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  /** The web searches each call made, as the usage records say. */
+  const searchesOf = async () =>
+    (await usageOf(email)).map(({ job, web_searches }) => ({
+      job,
+      web_searches,
+    }));
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+  await ask(page, "What is equity?");
+  await expect(saidOn(page)).toHaveCount(3);
+
+  // The stand-in searches the web whenever a turn offers it.
+  expect(await searchesOf()).toEqual([
+    { job: "teach", web_searches: 0 },
+    { job: "judge today", web_searches: 0 },
+    { job: "teach", web_searches: 0 },
+  ]);
+  await expect(conversationOn(page).getByRole("link")).toHaveCount(0);
+
+  // The same count shows a search when a question about today is offered one.
+  await ask(page, "And how does equity work today?");
+  await expect(conversationOn(page).getByRole("link")).toHaveCount(2);
+  expect((await searchesOf()).slice(3)).toEqual([
+    { job: "judge today", web_searches: 0 },
+    { job: "teach", web_searches: 1 },
+  ]);
+});
+
+test("when it is unclear whether a message asks about today, the Chatbot asks the Student which they meant, and no search is made", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+
+  const unclear = "Act out an unclear question: is that still true?";
+  await ask(page, unclear);
+
+  await expect(saidOn(page).last()).toHaveText(
+    `Chatbot: Scripted reply 2: do you mean how “${unclear}” applies today, or the idea in this Lesson?`,
+  );
+  await expect(conversationOn(page).getByRole("link")).toHaveCount(0);
+  const calls = await usageOf(email);
+  expect(
+    calls.slice(1).map(({ job, web_searches }) => ({ job, web_searches })),
+  ).toEqual([
+    { job: "judge today", web_searches: 0 },
+    { job: "teach", web_searches: 0 },
+  ]);
+
+  // Once the Student says they meant today, the answer draws on the web.
+  await ask(page, "How it applies today, please");
+  await expect(saidOn(page).last().getByRole("link")).toHaveCount(2);
 });
 
 test("an opening that does not come through offers Try again, and then the Chatbot opens the Lesson", async ({

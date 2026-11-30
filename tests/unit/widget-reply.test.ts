@@ -68,6 +68,7 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
   const checked = checkReply(replyWith());
 
   expect(checked).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     built: [expect.any(Object)],
     amountsSet: [],
@@ -79,6 +80,7 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
 
 test("a reply with no Widget is words alone", () => {
   expect(checkReply("Profit is what is left of sales.")).toEqual({
+    citations: [],
     words: "Profit is what is left of sales.",
     built: [],
     amountsSet: [],
@@ -98,6 +100,7 @@ test("a worked-out figure stored as an input fails, and the reason names it", ()
   );
 
   expect(checked).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     failed: expect.stringContaining("/sales"),
   });
@@ -162,6 +165,7 @@ for (const startsAt of [120, -10]) {
 test("a control may start at either end of its range", () => {
   for (const startsAt of [0, 100]) {
     expect(checkReply(replyWith({ dataModel: { cups: startsAt } }))).toEqual({
+      citations: [],
       words: "Here is the stand's day.",
       built: [expect.objectContaining({ amounts: { cups: startsAt } })],
       amountsSet: [],
@@ -173,6 +177,7 @@ test("a Widget whose block never closes fails, and the words before it are kept"
   const reply = replyWith().replace("\n</a2ui-json>", "");
 
   expect(checkReply(reply)).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     failed: expect.stringContaining("</a2ui-json>"),
   });
@@ -190,6 +195,7 @@ ${JSON.stringify([
 </a2ui-json>`);
 
   expect(checked).toEqual({
+    citations: [],
     words: "Cups are now 60.",
     failed: expect.stringContaining("W5"),
   });
@@ -220,6 +226,7 @@ ${JSON.stringify([
   );
 
   expect(checked).toEqual({
+    citations: [],
     words: "Cups are now 60.",
     built: [],
     amountsSet: [{ widget: "W1", amount: "cups", label: "Cups sold", to: 60 }],
@@ -306,6 +313,7 @@ for (const standardPiece of [
 ]) {
   test(`a Widget built from A2UI's standard ${standardPiece.component} fails: it is not a Building block`, () => {
     expect(checkReply(replyWith({ components: [standardPiece] }))).toEqual({
+      citations: [],
       words: "Here is the stand's day.",
       failed: expect.stringContaining(
         `Unknown component type '${standardPiece.component}'`,
@@ -420,6 +428,42 @@ test("the description of the Building blocks names the new blocks and says how w
   expect(description).toContain(
     "[what is left for Maya](amount:Left for Maya)",
   );
+});
+
+test("each web citation keeps its place in the words, on either side of a Widget", () => {
+  const before = "Stands sold more ([a.test](https://a.test)).";
+  const after = "Carts paid down loans ([b.test](https://b.test)).";
+  // The Widget title repeats the later words. Only their occurrence outside
+  // its A2UI block is a displayed passage to which a citation can belong.
+  const widget = replyWith({
+    components: [
+      { ...frame("sales", "cups"), title: after },
+      sales(),
+      slider(),
+    ],
+  }).replace("Here is the stand's day.", before);
+  const reply = `${widget}\n\n  ${after}`;
+  const cite = (text: string, link: string, address: string) => ({
+    start: reply.lastIndexOf(text) + text.indexOf(link),
+    end: reply.lastIndexOf(text) + text.indexOf(link) + link.length,
+    title: address,
+    address,
+  });
+
+  const { words, citations } = checkReply(
+    reply,
+    [],
+    [
+      cite(before, "([a.test](https://a.test))", "https://a.test"),
+      cite(after, "([b.test](https://b.test))", "https://b.test"),
+    ],
+  );
+
+  expect(words).toBe(`${before}\n\n${after}`);
+  expect(citations.map(({ start, end }) => words.slice(start, end))).toEqual([
+    "([a.test](https://a.test))",
+    "([b.test](https://b.test))",
+  ]);
 });
 
 for (const brief of ["W4", "W5", "W6", "W7"]) {

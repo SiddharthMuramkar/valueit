@@ -12,7 +12,18 @@
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
-  text-wrap: balance;
+  /* pretty, not balance: balance squeezed the line into a narrow box and
+     broke "Lesson" from its "1". */
+  text-wrap: pretty;
+}
+
+/* On a phone the status line is reading text, not a caption: body size. */
+@container page (width < 40rem) {
+  .status {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+  }
 }
 
 .date {

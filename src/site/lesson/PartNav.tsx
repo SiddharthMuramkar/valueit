@@ -1,7 +1,7 @@
 "use client";
 
-import { type KeyboardEvent, useRef } from "react";
 import { sampleLesson as t } from "@/site/content/sample-lesson";
+import { buttonClasses } from "@/site/ui/ButtonLink";
 import { ArrowRightIcon } from "@/site/ui/icons";
 import styles from "./PartNav.module.css";
 import { type PartNumber, partCount } from "./player";
@@ -11,120 +11,76 @@ const numbers = Array.from(
   (_, at) => (at + 1) as PartNumber,
 );
 
-const keyMoves: Record<string, (part: number) => number> = {
-  ArrowRight: (part) => (part % partCount) + 1,
-  ArrowLeft: (part) => ((part + partCount - 2) % partCount) + 1,
-  Home: () => 1,
-  End: () => partCount,
-};
-
 /**
- * Under the screen: the eight parts as tabs, Previous and Next, the current
- * caption (said politely when it changes), then all eight as plain text.
- * Focus stays on whatever the visitor used; arrow keys move along the tabs.
+ * The recording's controls, in the frame's strip: the eight parts as
+ * numbered steps (a real sequence, so they keep their numbers), then
+ * Previous and Next. At the last part "Start again" comes in before them, so
+ * Previous and Next never move under a pointer. Whatever is pressed keeps
+ * focus.
  */
 export function PartNav({
   part,
-  panelId,
   onGo,
   onPrevious,
   onNext,
+  onRestart,
 }: {
   part: PartNumber;
-  /** The Lesson screen, the panel these tabs show. */
-  panelId: string;
   onGo: (part: PartNumber) => void;
   onPrevious: () => void;
   onNext: () => void;
+  onRestart: () => void;
 }) {
-  const tabs = useRef(new Map<number, HTMLButtonElement>());
-  const current = t.parts[part - 1];
-
-  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const moveTo = keyMoves[event.key];
-    if (!moveTo) return;
-    event.preventDefault();
-    const next = moveTo(part) as PartNumber;
-    tabs.current.get(next)?.focus();
-    onGo(next);
-  }
-
+  const first = part === 1;
+  const last = part === partCount;
   return (
     <div className={styles.nav}>
-      <div className={styles.tabs} role="tablist" aria-label={t.controls.name}>
-        {numbers.map((n) => {
-          const on = n === part;
-          return (
-            <button
-              key={n}
-              ref={(node) => {
-                if (node) tabs.current.set(n, node);
-                else tabs.current.delete(n);
-              }}
-              type="button"
-              role="tab"
-              id={`${panelId}-part-${n}`}
-              className={styles.tab}
-              aria-selected={on}
-              aria-controls={panelId}
-              tabIndex={on ? 0 : -1}
-              onClick={() => onGo(n)}
-              onKeyDown={onKeyDown}
-            >
-              <span className={styles.bar} data-on={on || undefined} />
-              <span className={styles.number}>{n}</span>
-              <span className={styles.name}>{t.parts[n - 1].name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className={styles.below}>
-        <div className={styles.now}>
-          <div aria-live="polite" aria-atomic="true">
-            <p className={styles.nowName}>{current.name}</p>
-            <p className={styles.caption}>{current.caption}</p>
-          </div>
-          <div className={styles.steps}>
+      {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
+      <ol role="list" className={styles.steps} aria-label={t.controls.name}>
+        {numbers.map((n) => (
+          <li key={n}>
             <button
               type="button"
               className={styles.step}
-              aria-disabled={part === 1 || undefined}
-              onClick={part === 1 ? undefined : onPrevious}
-            >
-              {t.controls.previous}
-            </button>
-            <button
-              type="button"
-              className={styles.step}
-              aria-disabled={part === partCount || undefined}
-              onClick={part === partCount ? undefined : onNext}
-            >
-              <span>{t.controls.next}</span>
-              <ArrowRightIcon />
-            </button>
-          </div>
-        </div>
-
-        <ol className={styles.list}>
-          {numbers.map((n) => (
-            <li
-              key={n}
-              className={styles.item}
+              data-at={n < part ? "before" : n > part ? "after" : undefined}
               aria-current={n === part ? "step" : undefined}
+              aria-keyshortcuts={String(n)}
+              onClick={() => onGo(n)}
             >
-              <span className={styles.itemNumber}>{n}</span>
-              <span className={styles.itemWords}>
-                <span className={styles.itemName}>{t.parts[n - 1].name}</span>
-                {n === part ? null : (
-                  <span className={styles.itemCaption}>
-                    {t.parts[n - 1].caption}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ol>
+              {n}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className={styles.moves}>
+        {last ? (
+          <button
+            type="button"
+            className={buttonClasses("secondary", "compact")}
+            onClick={onRestart}
+          >
+            {t.controls.restart}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={buttonClasses("secondary", "compact")}
+          aria-disabled={first || undefined}
+          aria-keyshortcuts="ArrowLeft"
+          onClick={first ? undefined : onPrevious}
+        >
+          {t.controls.previous}
+        </button>
+        <button
+          type="button"
+          className={buttonClasses("primary", "compact")}
+          aria-disabled={last || undefined}
+          aria-keyshortcuts="ArrowRight"
+          onClick={last ? undefined : onNext}
+        >
+          <span>{t.controls.next}</span>
+          <ArrowRightIcon />
+        </button>
       </div>
     </div>
   );

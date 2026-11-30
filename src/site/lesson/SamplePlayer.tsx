@@ -1,9 +1,9 @@
 "use client";
 
 import {
+  type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -16,11 +16,16 @@ import { registry } from "@/site/kit/registry";
 import { startingValues } from "@/site/kit/state";
 import type { WidgetHandle } from "@/site/kit/types";
 import { Widget } from "@/site/kit/Widget";
+import { Heading } from "@/site/ui/Heading";
+import { Prose } from "@/site/ui/Prose";
+import { recordingNoteId } from "@/site/ui/Tag";
 import { Conversation } from "./Conversation";
 import { fill, withoutVerdict } from "./fill";
+import { partKeyMove } from "./keys";
 import { motionAllowed, narrowQuery, useMedia } from "./media";
 import { PartNav } from "./PartNav";
 import {
+  LessonButton,
   lessonWords,
   MessageBox,
   RecordingLabel,
@@ -66,7 +71,7 @@ const splitStart = {
 
 type Played = {
   place: Place;
-  /** Counts arrivals by Next, Previous, a tab or Go on; not picks. */
+  /** Counts arrivals by Next, Previous, a step, a key or Go on; not picks. */
   visit: number;
 };
 
@@ -75,6 +80,10 @@ type Played = {
  * the screen to a known state (see player.ts); the Widgets stay the
  * visitor's to move in every part. Nothing advances by itself and nothing
  * here calls the Chatbot: every word is written ahead.
+ *
+ * The controls sit in the frame's strip. Left and Right, and 1 to 8, work
+ * while focus is anywhere inside the player, except in a field, a coloured
+ * word or a Widget, which keep their keys.
  */
 export function SamplePlayer() {
   const [played, setPlayed] = useState<Played>({ place: firstPlace, visit: 0 });
@@ -87,17 +96,18 @@ export function SamplePlayer() {
     tab: WidgetTabId;
   } | null>(null);
 
-  const panelId = useId();
   const narrow = useMedia(narrowQuery);
   const splitRef = useRef<WidgetHandle>(null);
   const sheetRef = useRef<WidgetHandle>(null);
   const splitNow = useRef(splitStart);
   const settled = useRef<Promise<unknown>>(Promise.resolve());
+  const playerRef = useRef<HTMLDivElement>(null);
   const turnsRef = useRef<HTMLDivElement>(null);
   const ownRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const testRef = useRef<HTMLDivElement>(null);
   const focusOwn = useRef(false);
+  const keepFocus = useRef(false);
 
   const play = useCallback(
     (step: Move, then?: { focusOwn?: boolean }) => {
@@ -110,6 +120,10 @@ export function SamplePlayer() {
           visit: arrival ? was.visit + 1 : was.visit,
         }));
       focusOwn.current = then?.focusOwn ?? false;
+      // Focus inside the player stays inside it, even when what had it
+      // belongs to the part being left.
+      keepFocus.current =
+        playerRef.current?.contains(document.activeElement) ?? false;
       if (
         arrival &&
         motionAllowed() &&
@@ -126,6 +140,21 @@ export function SamplePlayer() {
   );
 
   const doAct = (act: Act) => play({ type: "act", act });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = partKeyMove({
+      key: event.key,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+      metaKey: event.metaKey,
+      defaultPrevented: event.defaultPrevented,
+      isComposing: event.nativeEvent.isComposing,
+      target: event.target,
+    });
+    if (!step) return;
+    event.preventDefault();
+    play(step);
+  };
 
   // On entering a part: the amounts it needs, set once the step has settled,
   // so the Chatbot's hand never moves in the middle of a transition.
@@ -164,7 +193,8 @@ export function SamplePlayer() {
   // Wide screens scroll each pane inside itself. On arrival in a part, its
   // own words go to the top of the conversation; after a press inside it,
   // the conversation shows its newest line. The question is kept in view in
-  // the Widget pane. After Go on or Start again, focus goes to the new words.
+  // the Widget pane. After Go on or Start again, focus goes to the new words,
+  // and so it does when what had focus went with the part it belonged to.
   const arrival = `${visit}-${screen.part}`;
   const lastArrival = useRef(arrival);
   const said = `${screen.turns.length}-${test?.hint}`;
@@ -177,11 +207,13 @@ export function SamplePlayer() {
     if (turns && own) {
       if (arrived) turns.scrollTop += top(own) - top(turns) - 24;
       else turns.scrollTop = turns.scrollHeight;
-      if (focusOwn.current) {
-        focusOwn.current = false;
-        own.focus({ preventScroll: true });
-      }
+      const lost =
+        keepFocus.current &&
+        !playerRef.current?.contains(document.activeElement);
+      if (focusOwn.current || lost) own.focus({ preventScroll: true });
     }
+    focusOwn.current = false;
+    keepFocus.current = false;
     const pane = paneRef.current;
     const question = testRef.current;
     if (!pane) return;
@@ -273,23 +305,43 @@ export function SamplePlayer() {
   ];
 
   return (
-    <div className={styles.player}>
+    // The keys are heard here, from whatever inside the player has focus;
+    // the player itself takes no focus.
+    // biome-ignore lint/a11y/noStaticElementInteractions: listens for keys pressed on the buttons and words inside it
+    <div ref={playerRef} className={styles.player} onKeyDown={onKeyDown}>
+      <p className={styles.device}>{t.device}</p>
       <LinkedScope>
-        <div
-          id={panelId}
-          role="tabpanel"
-          aria-label={fill(t.a11y.screen, { n: screen.part, name: part.name })}
-          className={styles.frame}
-        >
+        <div className={styles.frame}>
           <div className={styles.strip}>
-            <RecordingLabel text={t.strip.recording} />
-            <p className={styles.counter}>
-              {fill(t.strip.counter, { n: screen.part })}
-            </p>
+            <div className={styles.where}>
+              <RecordingLabel text={t.strip.recording} first />
+              <p className={styles.counter}>
+                <span>{fill(t.strip.counter, { n: screen.part })}</span>
+                <span className={styles.dot} aria-hidden="true">
+                  ·
+                </span>
+                <span className={styles.name}>{part.name}</span>
+              </p>
+            </div>
+            <PartNav
+              part={screen.part}
+              onGo={(n) => play({ type: "go", part: n })}
+              onPrevious={() => play({ type: "previous" })}
+              onNext={() => play({ type: "next" })}
+              onRestart={() => play({ type: "restart" }, { focusOwn: true })}
+            />
           </div>
           <div className={styles.bar}>
-            <p className={styles.barTitle}>{t.topbar}</p>
-            <p className={styles.notes}>{fill(t.notes, { count: 0 })}</p>
+            <p className={styles.barTitle}>
+              <span className={styles.lesson}>{t.bar.lesson}</span>{" "}
+              {t.bar.title}
+            </p>
+            <LessonButton
+              kind="notes"
+              count={0}
+              unavailable
+              describedBy={recordingNoteId}
+            />
           </div>
           <section className={styles.chat} aria-label={t.a11y.chatPane}>
             <div className={styles.turns} ref={turnsRef}>
@@ -299,7 +351,6 @@ export function SamplePlayer() {
                 actions={{
                   save: () => doAct({ type: "save" }),
                   goOn: () => play({ type: "goOn" }, { focusOwn: true }),
-                  restart: () => play({ type: "restart" }, { focusOwn: true }),
                   showTab: (id) =>
                     setChosenTab({ visit, part: screen.part, tab: id }),
                 }}
@@ -332,14 +383,15 @@ export function SamplePlayer() {
           </section>
         </div>
       </LinkedScope>
-      <PartNav
-        part={screen.part}
-        panelId={panelId}
-        onGo={(n) => play({ type: "go", part: n })}
-        onPrevious={() => play({ type: "previous" })}
-        onNext={() => play({ type: "next" })}
-      />
-      <p className={styles.device}>{t.device}</p>
+      {/* The part on screen, named once: said again whenever it changes. */}
+      <div className={styles.about} aria-live="polite" aria-atomic="true">
+        <Heading level={2} size="title">
+          {part.name}
+        </Heading>
+        <Prose className={styles.caption}>
+          <p>{part.caption}</p>
+        </Prose>
+      </div>
     </div>
   );
 }

@@ -5,28 +5,23 @@
 }
 
 .lead {
-  max-inline-size: var(--measure);
-  margin-block-start: var(--s4);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-text);
-  color: var(--color-ink-quiet);
-  text-wrap: pretty;
+  margin-block-start: var(--s2);
 }
 
+/* On the split line, small: the band stays short. */
 .webNote {
   max-inline-size: var(--measure);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
-  font-weight: var(--font-weight-text);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
   text-wrap: pretty;
 }
 
-/* Below a 64rem page the note about web search follows the Lesson, so the
-   recording starts sooner. One copy shows at a time. */
+/* Below a 64rem page the note about web search follows the Lesson, as
+   whatever sits on the split line does in one column. One copy shows at a
+   time. */
 .narrowOnly {
   display: none;
 }
@@ -38,5 +33,10 @@
 
   .narrowOnly {
     display: block;
+  }
+
+  /* The band's second column is empty here: no gap before it. */
+  .page .band {
+    row-gap: 0;
   }
 }

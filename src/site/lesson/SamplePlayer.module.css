@@ -4,7 +4,7 @@
   min-inline-size: 0;
 }
 
-/* Said after the parts, only where the screen stacks. */
+/* Said above the screen, only where the screen stacks. */
 .device {
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
@@ -13,12 +13,21 @@
   color: var(--color-ink);
 }
 
-/* The Lesson screen, from gutter to gutter. Its edge is an inset outline, so
-   the raised pane still starts exactly on the split line. No overflow clip:
-   the recording strip has to stick. */
+/* The Lesson screen (docs/design-spec.md §8.1), from gutter to gutter: one
+   outer line and radius, a line between the panes, no shadow inside. Its
+   edge is an inset outline, so the raised pane still starts exactly on the
+   split line. No overflow clip: the strip has to stick. Stacked, the Widget
+   comes first and the conversation under it; focus follows what is seen
+   where the browser allows. */
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "strip"
+    "bar"
+    "pane"
+    "chat";
+  reading-flow: grid-rows;
   min-inline-size: 0;
   border-radius: var(--radius-4);
   outline: 1px solid var(--color-line);
@@ -26,30 +35,34 @@
   background-color: var(--color-canvas);
 }
 
+/* The strip: what this is, where the visitor is, and the way on. */
 .strip {
-  position: sticky;
-  inset-block-start: var(--header-height);
+  grid-area: strip;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s2) var(--s4);
-  min-block-size: 2.5rem;
-  padding: 0.375rem var(--s5);
+  gap: var(--s2) var(--s5);
+  padding: var(--s2) var(--s5);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
   background-color: var(--color-sunken);
 }
 
-/* The label's own pill edge would be a second frame inside the strip. */
-.strip > :first-child {
-  padding-inline: 0;
-  border: 0;
+/* The recording's tag with its sentence, then "Part 3 of 8 · its name". */
+.where {
+  display: grid;
+  flex: 1 1 18rem;
+  justify-items: start;
+  row-gap: var(--s1);
+  min-inline-size: 0;
 }
 
 .counter {
-  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.375rem;
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
@@ -58,23 +71,30 @@
   color: var(--color-ink-quiet);
 }
 
+.name {
+  color: var(--color-ink);
+}
+
+/* The bar of the real screen: the Lesson and its title, and Notes. */
 .bar {
+  grid-area: bar;
   display: none;
 }
 
 .barTitle {
   min-inline-size: 0;
-  font-weight: var(--font-weight-ui);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink-quiet);
+}
+
+.lesson {
+  margin-inline-end: var(--s1);
+  font-weight: var(--font-weight-strong);
   color: var(--color-ink);
 }
 
-.notes {
-  flex: none;
-  color: var(--color-ink-quiet);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
 .chat {
+  grid-area: chat;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-inline-size: 0;
@@ -95,12 +115,12 @@
 }
 
 .pane {
+  grid-area: pane;
   container: stage / inline-size;
   min-inline-size: 0;
   min-block-size: 0;
   padding: var(--s4) var(--s5) var(--s5);
-  border-end-start-radius: inherit;
-  border-end-end-radius: inherit;
+  border-block-end: 1px solid var(--color-line);
   background-color: var(--color-raised);
   view-transition-name: sample-stage;
 }
@@ -119,7 +139,7 @@
 
 /* While a question is open on a wide pane, the split and the question sit
    side by side, so the picture the Chatbot draws stays in view beside it. */
-@container stage (width >= 40rem) {
+@container stage (width >= 36rem) {
   .panel:has(> .test) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--s5);
@@ -136,6 +156,17 @@
   color: var(--color-ink-quiet);
 }
 
+/* Under the frame, once: the part on screen and its sentence. */
+.about {
+  display: grid;
+  row-gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.caption {
+  color: var(--color-ink);
+}
+
 @container page (width < 40rem) {
   .frame {
     border-radius: var(--radius-3);
@@ -146,12 +177,19 @@
   .pane {
     padding-inline: var(--s4);
   }
+
+  /* On a phone the strip says "Part 3 of 8"; the name is under the frame. */
+  .dot,
+  .name {
+    display: none;
+  }
 }
 
-/* The real screen: a top bar across, the conversation on canvas to the
-   split line, the Widget raised from it. The Widget pane sets the height and
-   grows to its content (a taller screen beats an inner scrollbar); the
-   conversation adds no height of its own and scrolls inside itself. */
+/* The real screen: the strip and the bar across, the conversation on canvas
+   to the split line, the Widget raised from it. The frame is as tall as the
+   window allows under the header, so the whole screen and its controls fit
+   in one view; each pane scrolls inside itself. The strip stays under the
+   header while the frame is in view. */
 @container page (width >= 64rem) {
   .device {
     display: none;
@@ -160,16 +198,16 @@
   .frame {
     grid-template-columns: calc(var(--split-x) - var(--inset)) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
-    min-block-size: min(100svh - 15rem, 46rem);
+    grid-template-areas:
+      "strip strip"
+      "bar bar"
+      "chat pane";
+    block-size: min(100svh - var(--header-height) - 4.5rem, 52rem);
   }
 
-  .chat {
-    contain: size;
-  }
-
-  .strip,
-  .bar {
-    grid-column: 1 / -1;
+  .strip {
+    position: sticky;
+    inset-block-start: var(--header-height);
   }
 
   .bar {
@@ -198,7 +236,28 @@
   }
 
   .pane {
-    border-end-start-radius: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-edge) transparent;
+    border-block-end: 0;
+    border-inline-start: 1px solid var(--color-line);
+    border-end-end-radius: inherit;
+  }
+
+  .about {
+    grid-template-columns: var(--split-columns);
+  }
+
+  .about > * {
+    grid-column: text;
+  }
+}
+
+/* A control focused under the stuck strip is scrolled clear of it, as well
+   as of the header. */
+@media (width >= 64rem) {
+  :root:has(.player) {
+    scroll-padding-block-start: calc(var(--header-height) + 5rem);
   }
 }
 
@@ -214,11 +273,5 @@
 
   .strip {
     border-block-end: 1px solid CanvasText;
-  }
-
-  @container page (width >= 64rem) {
-    .pane {
-      border-inline-start: 1px solid CanvasText;
-    }
   }
 }

@@ -37,8 +37,10 @@ export const sampleLesson = {
     recording: shared.recordingLabel,
     counter: "Part {n} of 8",
   },
-  topbar: "Sample Lesson · Maya's coffee cart, a made-up company",
-  notes: "Notes ({count})",
+  bar: {
+    lesson: "Sample Lesson",
+    title: "Maya's coffee cart, a made-up company",
+  },
   messageBox: {
     placeholder: "Ask, or answer the Chatbot",
     closed: "In this recording you cannot type. Press Next.",
@@ -149,7 +151,6 @@ export const sampleLesson = {
   test,
 
   a11y: {
-    screen: "The Lesson screen, recorded. Part {n} of 8: {name}.",
     chatPane: "The Chatbot, recorded",
     widgetPane: "The Widget, sample",
   },

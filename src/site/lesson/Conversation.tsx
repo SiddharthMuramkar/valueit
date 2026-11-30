@@ -49,7 +49,6 @@ const answerText = Object.fromEntries(
 export type ConversationActions = {
   save: () => void;
   goOn: () => void;
-  restart: () => void;
   showTab: (tab: WidgetTabId) => void;
 };
 
@@ -169,18 +168,8 @@ function TurnView({
     case "ownLine":
       return <OwnLine saved={turn.saved} onSave={actions.save} />;
     case "end":
-      return (
-        <div className={styles.end}>
-          <p className={styles.quiet}>{t.script.eight.end}</p>
-          <button
-            type="button"
-            className={styles.restart}
-            onClick={actions.restart}
-          >
-            {t.controls.restart}
-          </button>
-        </div>
-      );
+      // "Start again" is in the strip, with the recording's other controls.
+      return <p className={styles.quiet}>{t.script.eight.end}</p>;
   }
 }
 

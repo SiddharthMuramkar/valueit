@@ -32,7 +32,7 @@ export const routes: readonly SiteRoute[] = [
     nav: "A Lesson",
     title: "A sample Lesson",
     description:
-      "Step through a recording of one Lesson: Maya's coffee cart, a made-up company, and the Widget that goes with it.",
+      "Step through a sample Lesson written ahead for this site: the Chatbot on the left, a Widget on the right, and Maya's coffee cart.",
   },
   {
     key: "widgets",
@@ -40,7 +40,7 @@ export const routes: readonly SiteRoute[] = [
     nav: "Widgets",
     title: "Widgets",
     description:
-      "Playable samples of the Building blocks a Lesson is made from. Move one amount and every linked amount moves.",
+      "Playable samples of the Building blocks the Chatbot builds each Widget from. Move one amount and every linked amount moves with it.",
   },
   {
     key: "course",
@@ -48,7 +48,7 @@ export const routes: readonly SiteRoute[] = [
     nav: "The Course",
     title: "The Course",
     description:
-      "Five Topics in a fixed order, from Accounting 101 to Portfolio Management, and what is open today.",
+      "Five Topics in a fixed order, from Accounting 101 to Portfolio Management. Accounting 101's twelve Lessons are fixed; the rest are provisional.",
   },
   {
     key: "about",
@@ -62,7 +62,7 @@ export const routes: readonly SiteRoute[] = [
     path: "/access",
     title: "How access works",
     description:
-      "ValueIt is opening by invitation. How to get in, and what happens after you sign in.",
+      "ValueIt is opening by invitation. How to ask for access, and what happens after you sign in with Google.",
   },
   {
     key: "privacy",

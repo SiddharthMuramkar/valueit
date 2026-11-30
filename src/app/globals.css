@@ -103,7 +103,7 @@ article:has(> .widget-pair) {
   padding: 0.5rem 1rem;
 }
 article:has(> .widget-pair) > a2ui-react-sidebyside > figure {
-  min-height: 12rem;
+  min-height: 11.25rem;
 }
 article:has(> .widget-pair)
   a2ui-react-sidebyside

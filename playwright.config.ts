@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-const serverURL = new URL("http://127.0.0.1:3100");
+const serverURL = new URL(
+  `http://127.0.0.1:${process.env.VALUEIT_E2E_PORT ?? 3100}`,
+);
 
 export default defineConfig({
   testDir: "./tests/e2e",

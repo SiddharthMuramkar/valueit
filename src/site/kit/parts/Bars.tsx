@@ -96,6 +96,7 @@ export function Bars({
                     {row.noBar ? null : (
                       <span
                         className={styles.bar}
+                        data-fall={row.value < 0 || undefined}
                         style={vars({
                           "--o": low / span,
                           "--v": Math.abs(row.value) / span,

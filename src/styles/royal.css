@@ -176,7 +176,7 @@
   --radius-3: 0.75rem;
   --radius-4: 1rem;
   --radius-pill: 62rem;
-  /* The free end of a stack. */
+  /* The free end of a stack: the top of a standing one, the far end of a bar. */
   --radius-block: 0.375rem;
 
   /* Motion: curves. A damped spring lands a hair past, then settles; the soft one does not. */

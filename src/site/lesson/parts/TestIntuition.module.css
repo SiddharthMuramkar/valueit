@@ -47,7 +47,9 @@
 @container (min-width: 34rem) {
   .answers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+    /* A struck answer opens its "why"; its neighbour keeps its own height
+       rather than stretching into an empty box beside it. */
+    align-items: start;
   }
 }
 
@@ -82,14 +84,23 @@
   touch-action: manipulation;
 }
 
-/* The ring goes round the whole answer, its reason included. */
+/* The ring goes round the whole answer, its reason included, and is drawn
+   on the button itself where :has() is missing. */
 .pick:focus-visible {
-  outline: none;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.answer:has(.pick:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+@supports selector(:has(*)) {
+  .pick:focus-visible {
+    outline: none;
+  }
+
+  .answer:has(.pick:focus-visible) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+    border-color: var(--color-accent);
+  }
 }
 
 /* One line of the answer tall, so the letter sits on its first line. */

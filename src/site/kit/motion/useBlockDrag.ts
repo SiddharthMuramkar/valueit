@@ -70,10 +70,12 @@ class Readout {
   element: HTMLElement;
   amount: HTMLElement;
   change: HTMLElement;
+  host: HTMLElement;
   box: DOMRect;
   size = { width: 0, height: 0 };
 
   constructor(host: HTMLElement, control: ControlDef) {
+    this.host = host;
     this.element = document.createElement("span");
     this.element.className = styles.readout;
     this.element.setAttribute("aria-hidden", "true");
@@ -101,6 +103,8 @@ class Readout {
    * nor the totals at the end of a bar lying down are covered.
    */
   place(x: number, y: number, touch: boolean) {
+    // Measured again on each move: the page may have scrolled under the hold.
+    this.box = this.host.getBoundingClientRect();
     const { width, height } = this.size;
     const left = x - this.box.left + (touch ? -width - 28 : 18);
     const top = y - this.box.top + (touch ? -height - 12 : -height / 2);

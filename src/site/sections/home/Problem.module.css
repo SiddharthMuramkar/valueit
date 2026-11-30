@@ -51,6 +51,14 @@
   & a svg {
     display: inline;
   }
+
+  /* A link on its own line: a thumb-sized target, with no extra room in
+     the line, so the note still sits on its sentence's baseline. */
+  & a {
+    display: inline-block;
+    padding-block: calc((var(--target) - 1.5em) / 2);
+    margin-block: calc((1.5em - var(--target)) / 2);
+  }
 }
 
 @container page (width >= 64rem) {

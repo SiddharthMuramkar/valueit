@@ -29,6 +29,7 @@
 }
 
 .caption {
+  margin: 0;
   max-inline-size: 34em;
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
@@ -46,13 +47,13 @@
   column-gap: 1ch;
 }
 
-.lessons > li:first-child > span:last-child {
+.lessons > li:first-child > span:last-of-type {
   grid-column: 3;
   grid-row: 1;
   padding-inline-start: calc(var(--s5) - 1ch);
 }
 
-.lessons > li:first-child .minutes {
+.lessons > li:first-child > div {
   grid-column: 2 / -1;
   grid-row: 2;
 }
@@ -65,7 +66,7 @@
     row-gap: 0;
   }
 
-  .lessons > li > span:last-child {
+  .lessons > li > span:last-of-type {
     padding-inline-start: 4ch;
     text-align: start;
   }
@@ -74,20 +75,20 @@
     grid-template-columns: 3ch minmax(0, 1fr);
   }
 
-  .lessons > li:first-child > span:last-child {
+  .lessons > li:first-child > span:last-of-type {
     grid-column: 2;
     grid-row: 2;
     padding-inline-start: 0;
   }
 
-  .lessons > li:first-child .minutes {
+  .lessons > li:first-child > div {
     grid-column: 2;
     grid-row: 3;
   }
 }
 
 .lessons > li:first-child > span:first-child,
-.lessons > li:first-child > span:first-child > span:last-child {
+.lessons > li:first-child > span:first-child > span:last-of-type {
   display: contents;
 }
 

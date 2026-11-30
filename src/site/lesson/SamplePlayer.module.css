@@ -6,9 +6,9 @@
 
 /* Said above the screen only where the screen stacks. */
 .device {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink);
 }
@@ -115,6 +115,16 @@
   display: grid;
   row-gap: var(--s4);
   min-inline-size: 0;
+}
+
+/* While a question is open on a wide pane, the split and the question sit
+   side by side, so the picture the Chatbot draws stays in view beside it. */
+@container stage (width >= 40rem) {
+  .panel:has(> .test) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s5);
+    align-items: start;
+  }
 }
 
 .drawn,

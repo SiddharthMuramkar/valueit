@@ -71,14 +71,7 @@ export function WaitLive() {
   }
 
   return (
-    <Stage
-      slot={
-        <span className={styles.labels}>
-          <SampleLabel text={shared.recordingLabel} />
-          <SampleLabel text={shared.sampleLabel} />
-        </span>
-      }
-    >
+    <Stage slot={<SampleLabel text={shared.recordingLabel} />}>
       <div className={styles.play}>
         <Widget
           id="balance-sheet"

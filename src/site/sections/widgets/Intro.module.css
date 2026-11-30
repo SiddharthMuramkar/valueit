@@ -1,6 +1,7 @@
 .text {
   display: grid;
   row-gap: var(--s5);
+  text-wrap: pretty;
 }
 
 .runsHere {

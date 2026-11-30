@@ -17,10 +17,10 @@
 
 .webNote {
   max-inline-size: var(--measure);
-  font-size: var(--text-ui);
-  line-height: 1.5;
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--font-weight-text);
   color: var(--color-ink-quiet);
   text-wrap: pretty;
 }

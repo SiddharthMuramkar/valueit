@@ -22,8 +22,8 @@ test("it names nobody but Damodaran's class", () => {
   expect(words).not.toMatch(/Siddharth|Muramkar/);
 });
 
-test("the independence sentence appears in full", () => {
-  expect(text).toContain(`|${shared.independence}|`);
+test("the body leaves the independence sentence to the footer", () => {
+  expect(text).not.toContain(shared.independence);
 });
 
 test("the colophon takes its figures from the content modules", () => {

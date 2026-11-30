@@ -47,7 +47,7 @@ export const widgetsPage = {
     result:
       "Sold for {price}: the bank gets {bank}, Maya gets {maya}, {gain} against her 6,000.",
     resultNothing:
-      "Sold for {price}: the bank gets all of it. Maya gets nothing, and owes nothing more.",
+      "Sold for {price}: the bank gets {bank} of the {owed} it is owed. Maya gets nothing, loses her 6,000, and owes nothing more.",
   },
 
   twoMachines: {

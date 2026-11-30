@@ -123,7 +123,7 @@ export const sampleLesson = {
     },
     six: {
       chatbot:
-        "Not this one, and it is an easy slip. 6,000 is what Maya put in, not what she gets. I've drawn the split: [the bank]{owes} is paid first, up to the 5,000 it is owed. [Maya]{equity} gets only what comes after. Have another go.",
+        "Not this one, and it is an easy slip. On the Widget I've drawn the first slot, filled to the 5,000 [the bank]{owes} is owed. The slot after it is for [Maya]{equity}. How much of the 8,000 reaches it? Have another go.",
     },
     seven: {
       chatbot:

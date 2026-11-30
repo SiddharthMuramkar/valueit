@@ -160,7 +160,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 @container (height < 1.05rem) or (width < 2.75rem) {
@@ -184,6 +185,8 @@
    the fill so where it ends always shows. */
 .slot {
   z-index: 2;
+  container-type: size;
+  color: var(--color-ink-quiet);
   outline: 1.5px dashed var(--c-top);
   outline-offset: -1.5px;
   pointer-events: none;
@@ -232,9 +235,14 @@
 }
 
 @container (height < 1.1rem) or (width < 1.5rem) {
-  .plate {
+  .picture[data-lay] .hole .plate {
     display: none;
   }
+}
+
+/* Lying down the holes are too small for words: the end-labels carry them. */
+.plate {
+  display: none;
 }
 
 .block[data-grip] {
@@ -326,25 +334,33 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Being built: dashed outlines only, nothing solid and no holes yet. */
-.picture[data-build="plan"] .face,
-.picture[data-build="plan"] .hole {
+/* Being built: dashed outlines only, nothing solid and no holes yet. In
+   "first" only the bank's fill is solid; what was put in stays a plan. */
+.picture:is([data-build="plan"], [data-build="first"])
+  .column:not([data-sale])
+  .face {
   background: none;
   box-shadow: none;
   color: var(--color-ink-quiet);
 }
 
-.picture[data-build="plan"] .block {
+.picture:is([data-build="plan"], [data-build="first"])
+  .column:not([data-sale])
+  .block {
   outline: 1.5px dashed var(--c-top);
   outline-offset: -1.5px;
 }
 
-.picture[data-build="plan"] .block::before,
-.picture[data-build="plan"] .block::after {
+.picture:is([data-build="plan"], [data-build="first"])
+  .column:not([data-sale])
+  .block::before,
+.picture:is([data-build="plan"], [data-build="first"])
+  .column:not([data-sale])
+  .block::after {
   visibility: hidden;
 }
 
-.picture[data-build="plan"] .order {
+.end[data-open] .order {
   background: none;
   outline: 1.5px dashed var(--c-top);
   outline-offset: -1.5px;
@@ -455,6 +471,14 @@
     border-block-end: 2px dashed var(--c-top);
   }
 
+  .picture[data-lay="stand"] .plate {
+    display: block;
+  }
+
+  .picture[data-lay="stand"] .lyingOnly {
+    display: none;
+  }
+
   .picture[data-lay="stand"] .block[data-grip] {
     touch-action: none;
   }
@@ -490,7 +514,16 @@
 
 @media (forced-colors: active) {
   .face {
-    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+    border: 2px solid Canvas;
+    background: CanvasText;
+    color: Canvas;
+  }
+  .picture:is([data-build="plan"], [data-build="first"])
+    .column:not([data-sale])
+    .face {
+    background: Canvas;
+    color: CanvasText;
   }
   .block::before,
   .block::after {
@@ -512,4 +545,16 @@
   .block[data-lit] .face {
     outline: 3px solid Highlight;
   }
+}
+
+/* The Widget's plan hides what every piece carries; a split's plan keeps its
+   names, so the dashed slots read as places to fill, not a broken picture. */
+.picture[data-build="plan"] :is(.block, .slot) > .label,
+.picture[data-build="plan"] :is(.block) > .face,
+.picture[data-build="plan"] .ends > .end > * {
+  opacity: 1;
+}
+
+.picture[data-build="plan"] .column > .head {
+  opacity: 1;
 }

@@ -16,8 +16,8 @@ export const home = {
     facts: [
       "Five Topics planned, about 137 Lessons",
       "About 25 minutes a Lesson",
-      "There is no score",
-      "Opening, by invitation",
+      "One idea at a time",
+      "By invitation: signing in is how you ask",
     ],
     factsName: "Facts",
   },
@@ -45,7 +45,7 @@ export const home = {
 
   teacher: {
     h2: "Chatbot and Widget, one teacher.",
-    para: "The Chatbot sees what you set on the Widget, and it can change it. When it does, the blocks move and a line says what it changed. They are one teacher.",
+    para: "The Chatbot sees what you set on the Widget, and it can change it. When it does, the blocks move and a line says what it changed.",
     /** [Maya] and [The bank] are coloured words that light their blocks. */
     recorded: {
       opening: "Maya's company got its money from two places.",

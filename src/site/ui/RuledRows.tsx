@@ -10,6 +10,8 @@ export type RuledRow = {
   value?: ReactNode;
   /** Before the label, right-aligned in 3ch: a Lesson's number. */
   number?: ReactNode;
+  /** Under the label and value, across the whole row ("ol" and "ul" only). */
+  below?: ReactNode;
 };
 
 type Props = {
@@ -71,6 +73,9 @@ export function RuledRows({
           </Label>
           {row.value !== undefined && (
             <Value className={styles.value}>{row.value}</Value>
+          )}
+          {row.below !== undefined && as !== "dl" && (
+            <div className={styles.below}>{row.below}</div>
           )}
         </Row>
       ))}

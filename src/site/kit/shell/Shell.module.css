@@ -31,7 +31,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  /* The amount sits on the name's first line, even when the name wraps. */
+  align-items: baseline;
   column-gap: var(--s3);
   min-inline-size: 0;
 }
@@ -56,7 +57,9 @@
 .swatch {
   --c: var(--color-edge);
   flex: none;
-  align-self: center;
+  /* On the first line when the name wraps. */
+  align-self: flex-start;
+  margin-block-start: calc((1lh - 0.625rem) / 2);
   inline-size: 0.625rem;
   block-size: 0.625rem;
   border-radius: 2px;
@@ -467,6 +470,13 @@
   content: "";
   position: absolute;
   inset: -0.25rem;
+}
+
+/* A thumb's size where the pointer is a finger. */
+@media (pointer: coarse) {
+  .reset {
+    min-block-size: 2.75rem;
+  }
 }
 
 .reset:active {

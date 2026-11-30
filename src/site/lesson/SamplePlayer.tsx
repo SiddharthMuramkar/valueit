@@ -12,6 +12,8 @@ import {
 import { flushSync } from "react-dom";
 import { sampleLesson as t } from "@/site/content/sample-lesson";
 import { LinkedScope } from "@/site/kit/linked/LinkedScope";
+import { registry } from "@/site/kit/registry";
+import { startingValues } from "@/site/kit/state";
 import type { WidgetHandle } from "@/site/kit/types";
 import { Widget } from "@/site/kit/Widget";
 import { Conversation } from "./Conversation";
@@ -55,8 +57,12 @@ const answers = t.test.answers.map((answer) => {
   };
 }) as unknown as TestIntuitionAnswers;
 
-/** Where the payment-order Widget starts, as the kit's Plan figures say. */
-const splitStart = { loan: 5_000, price: 11_000 };
+/** Where the payment-order Widget starts, read from the kit's own controls. */
+const splitValues = startingValues(registry["sale-split"].controls);
+const splitStart = {
+  loan: splitValues.loan ?? 0,
+  price: splitValues.price ?? 0,
+};
 
 type Played = {
   place: Place;
@@ -209,7 +215,13 @@ export function SamplePlayer() {
         showTitle={false}
         headingLevel={2}
         lay={lay}
-        build={screen.split.drawn === "all" ? "done" : "plan"}
+        build={
+          screen.split.drawn === "all"
+            ? "done"
+            : screen.split.drawn === "bank"
+              ? "first"
+              : "plan"
+        }
         onChange={(values) => {
           splitNow.current = { loan: values.loan, price: values.price };
         }}

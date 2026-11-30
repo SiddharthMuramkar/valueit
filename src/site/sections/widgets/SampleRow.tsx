@@ -46,12 +46,15 @@ export function SampleRow({
       data-sample={anchor}
       style={{ "--aspect": aspect } as CSSProperties}
     >
-      <div className={styles.head}>
-        <Heading level={2} size="title" id={nameId}>
-          {name}
-        </Heading>
-        <p className={styles.sentence}>{sentence}</p>
-        {aside}
+      <div className={styles.text}>
+        <div className={styles.head}>
+          <Heading level={2} size="title" id={nameId}>
+            {name}
+          </Heading>
+          <p className={styles.sentence}>{sentence}</p>
+          {aside}
+        </div>
+        <div className={styles.result}>{result}</div>
       </div>
       <div className={styles.stage}>
         <Stage
@@ -68,7 +71,6 @@ export function SampleRow({
           {children}
         </Stage>
       </div>
-      <div className={styles.result}>{result}</div>
     </section>
   );
 }

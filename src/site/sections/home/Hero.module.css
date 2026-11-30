@@ -19,7 +19,7 @@
   line-height: var(--text-lead--line-height);
   letter-spacing: var(--text-lead--letter-spacing);
   color: var(--color-ink-quiet);
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .stageArea {
@@ -125,6 +125,14 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Under 30rem the stacks lie down and the loan's grip moves left and right,
+   so the arrow turns with it. */
+@container stage (width < 30rem) {
+  .icon {
+    rotate: 90deg;
+  }
 }
 
 /* Where anchors work and the stacks stand, the instruction stands over the

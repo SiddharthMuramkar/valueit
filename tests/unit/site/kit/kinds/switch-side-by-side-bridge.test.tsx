@@ -51,14 +51,15 @@ describe("two-way switch (W5)", () => {
 });
 
 describe("side by side (W6)", () => {
-  test("prints the shared figures once, marked both, and draws a tick per machine", () => {
+  test("each sheet heads with its own total, the ledger marks shared rows both, and a tick per machine", () => {
     const markup = renderToStaticMarkup(
       <Widget id="two-machines" start={{ top: 8_000, often: 1_500 }} />,
     );
     expect(count(markup, /class="[^"]*tick/g)).toBe(2);
     expect(markup).toContain("A buyer would pay 8,000");
     expect(markup).toContain("A buyer would pay 1,500");
-    expect(count(markup, />both</g)).toBeGreaterThanOrEqual(2);
+    expect(count(markup, />11,000</g)).toBeGreaterThanOrEqual(4);
+    expect(count(markup, /\bboth\b/g)).toBeGreaterThanOrEqual(2);
   });
 });
 

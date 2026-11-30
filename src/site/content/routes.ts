@@ -22,7 +22,7 @@ export const routes: readonly SiteRoute[] = [
   {
     key: "home",
     path: "/",
-    title: "A guided course in finance",
+    title: "A guided Course in finance",
     description:
       "ValueIt teaches finance one idea at a time, following Aswath Damodaran's classes. It is built for learning, not for advice.",
   },

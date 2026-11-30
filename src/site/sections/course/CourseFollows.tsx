@@ -1,4 +1,5 @@
 import { coursePage } from "@/site/content/course-page";
+import { home } from "@/site/content/home";
 import { route } from "@/site/content/routes";
 import { shared } from "@/site/content/shared";
 import { ButtonLink } from "@/site/ui/ButtonLink";
@@ -15,8 +16,11 @@ export function CourseFollows() {
       <Split
         second={
           <div className={styles.second}>
+            {/* The short note, not the full paragraph: the order sentence
+                beside it already says what the Course follows, and the
+                footer below carries the paragraph whole. */}
             <Prose quiet>
-              <p>{shared.independence}</p>
+              <p>{home.problem.independenceNote}</p>
             </Prose>
             <ButtonLink
               href={route("sampleLesson").path}

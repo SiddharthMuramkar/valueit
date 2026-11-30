@@ -161,6 +161,13 @@ export function Block({
   );
 }
 
+/** A face's words split at its first comma: the name, then a short note. */
+function splitFace(face: string | undefined): [string?, string?] {
+  if (face === undefined) return [];
+  const at = face.indexOf(", ");
+  return at < 0 ? [face] : [face.slice(0, at), face.slice(at + 2)];
+}
+
 /** A dashed outline where an amount stood, or would stand. */
 export function Ghost({ o, v }: { o: number; v: number }) {
   return <span className={styles.ghost} style={vars({ "--o": o, "--v": v })} />;
@@ -318,17 +325,16 @@ function StackColumn({
         ))}
         {stack.amounts.map((amount, index) => {
           const part = parts[index];
+          // "Coffee machine, today's estimate": the name keeps the face's two
+          // lines and the rest takes the note's place, so neither is clipped.
+          const [faceName, faceNote] = splitFace(faces?.[amount.key]);
           return (
             <Block
               key={amount.key}
               amount={amount}
               part={part}
-              face={
-                part.hole
-                  ? (amount.belowZero ?? amount.name)
-                  : faces?.[amount.key]
-              }
-              note={part.hole ? undefined : amount.group}
+              face={part.hole ? (amount.belowZero ?? amount.name) : faceName}
+              note={part.hole ? undefined : (faceNote ?? amount.group)}
               lit={lit.has(amount.key)}
               guess={guesses?.has(amount.key)}
               grip={grips[amount.key]}

@@ -55,7 +55,6 @@ export function TeacherLive() {
       <Frame
         className={styles.frame}
         stripStart={<SampleLabel text={shared.recordingLabel} wide />}
-        stripEnd={<SampleLabel text={shared.sampleLabel} wide />}
         stage={
           <div className={styles.stagePane}>
             <Widget

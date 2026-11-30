@@ -3,11 +3,6 @@
   row-gap: var(--s5);
 }
 
-.labels {
-  display: grid;
-  row-gap: var(--s2);
-}
-
 .play {
   display: grid;
   row-gap: var(--s5);

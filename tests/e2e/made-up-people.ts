@@ -35,6 +35,16 @@ async function forget(email: string) {
   `;
 }
 
+/** Lets in a person a test invented, as the owner's Approve button does. */
+async function approve(email: string) {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL is required to approve");
+  await neon(databaseUrl)`
+    UPDATE people SET access = 'approved'
+    WHERE email = ${email} AND id LIKE 'stand-in:%'
+  `;
+}
+
 type SomeoneNew = { email: string; page: Page };
 
 export const test = base.extend<{
@@ -49,6 +59,10 @@ export const test = base.extend<{
   }) => Promise<SomeoneNew>;
   /** A person signing in for the first time, in a browser of their own. */
   newPerson: SomeoneNew;
+  /** An approved Student who has opened no Lesson yet, on the Topic page. */
+  newStudent: SomeoneNew;
+  /** A second such Student, in a browser of their own. */
+  anotherStudent: SomeoneNew;
   /** The made-up owner, in a browser of their own. */
   ownerPage: Page;
 }>({
@@ -73,6 +87,12 @@ export const test = base.extend<{
   newPerson: async ({ enterAsSomeoneNew }, use) => {
     await use(await enterAsSomeoneNew());
   },
+  newStudent: async ({ enterAsSomeoneNew }, use) => {
+    await use(await enterAsNewStudent(enterAsSomeoneNew));
+  },
+  anotherStudent: async ({ enterAsSomeoneNew }, use) => {
+    await use(await enterAsNewStudent(enterAsSomeoneNew));
+  },
   ownerPage: async ({ browser }, use) => {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -81,6 +101,13 @@ export const test = base.extend<{
     await context.close();
   },
 });
+
+async function enterAsNewStudent(enterAsSomeoneNew: () => Promise<SomeoneNew>) {
+  const student = await enterAsSomeoneNew();
+  await approve(student.email);
+  await student.page.goto("/accounting-101");
+  return student;
+}
 
 function newEmail() {
   return `newcomer-${randomUUID().slice(0, 8)}@example.test`;

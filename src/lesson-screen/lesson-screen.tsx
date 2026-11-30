@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { accounting101 } from "@/course/accounting-101";
+import { type Attempt, hasOpenedIdea } from "@/lesson-attempts/lesson-attempts";
+import { ChatbotPane } from "./chatbot-pane";
+
+/**
+ * The Lesson screen: the Chatbot on the left, the Widget on the right. The
+ * screen itself never scrolls. Only the conversation does.
+ */
+export function LessonScreen({
+  lesson,
+  attempt,
+}: {
+  lesson: number;
+  attempt: Attempt;
+}) {
+  const { idea, plan } = attempt;
+  const topicAddress = `/${accounting101.slug}`;
+
+  return (
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+      <header className="flex items-baseline gap-6 border-b border-border px-8 py-3 text-sm">
+        <Link
+          href={topicAddress}
+          className="text-muted-foreground underline-offset-4 hover:underline"
+        >
+          ← {accounting101.name}
+        </Link>
+        <h1 className="font-semibold">
+          Lesson {lesson}: {plan.title}
+        </h1>
+      </header>
+      <main className="grid min-h-0 grid-cols-[48%_52%]">
+        <section aria-label="Chatbot" className="flex min-h-0 flex-col">
+          <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
+            <p className="text-sm text-muted-foreground">
+              Idea {idea.number} of {plan.ideas.length}
+            </p>
+            <h2 className="text-3xl font-bold tracking-tight text-balance">
+              {idea.title}
+            </h2>
+          </div>
+          <ChatbotPane
+            turnAddress={`${topicAddress}/${lesson}/turn`}
+            saved={attempt.conversation}
+            toOpen={!hasOpenedIdea(attempt)}
+          />
+        </section>
+        <section
+          aria-label="Widget"
+          className="border-l border-border bg-card"
+        />
+      </main>
+    </div>
+  );
+}

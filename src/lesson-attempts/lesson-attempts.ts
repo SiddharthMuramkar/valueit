@@ -1,0 +1,136 @@
+// Lesson attempts: one Student's run through one Lesson. Code holds where the
+// Student is and what was said. The Chatbot is told, and does not decide.
+//
+// Every function here takes the Student and reads only that Student's records,
+// so no request can reach another Student's conversation.
+
+import { and, asc, eq } from "drizzle-orm";
+import type { Person } from "@/access/access";
+import { accounting101 } from "@/course/accounting-101";
+import { database } from "@/db/database";
+import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
+import { latestPlanVersion, readPlan } from "@/lesson-plans/published-plans";
+import type { Idea, LessonPlan } from "@/lesson-plans/read-lesson-plan";
+import type { Exchange, StudentDid } from "./exchange";
+
+const topic = accounting101.slug;
+
+export type Attempt = {
+  id: string;
+  /** The Plan version the attempt started on, and stays on. */
+  plan: LessonPlan;
+  /** That Plan as written. */
+  planAsWritten: string;
+  /** The idea the Student is on. */
+  idea: Idea;
+  /** Every turn that has ended, oldest first. */
+  conversation: Exchange[];
+};
+
+/**
+ * Lesson 1 is open to every approved Student. Each later Lesson opens when the
+ * one before is finished, and nothing finishes a Lesson yet.
+ */
+export function isOpen(lesson: number) {
+  return lesson === 1;
+}
+
+/**
+ * The Student's attempt at a Lesson. Opening the Lesson for the first time
+ * starts it, on the latest version of the Plan.
+ */
+export async function attemptAt(
+  student: Person,
+  lesson: number,
+): Promise<Attempt> {
+  const attempt = await findAttempt(student, lesson);
+  if (attempt) return attempt;
+
+  const planVersionId = await latestPlanVersion(topic, lesson);
+  await database()
+    .insert(lessonAttempts)
+    .values({ studentId: student.id, topic, lesson, planVersionId })
+    // Two first requests at once: the other one started it.
+    .onConflictDoNothing();
+  const started = await findAttempt(student, lesson);
+  if (!started) throw new Error(`Lesson ${lesson} could not be started`);
+  return started;
+}
+
+/** Whether the Chatbot has opened the idea the Student is on. */
+export function hasOpenedIdea({ idea, conversation }: Attempt) {
+  return conversation.some(
+    (exchange) =>
+      exchange.idea === idea.number && exchange.did.kind === "opened",
+  );
+}
+
+/**
+ * Saves a turn that has ended, as the next exchange of the conversation.
+ * Returns nothing when another turn ended first and took that place.
+ */
+export async function saveExchange(
+  attempt: Attempt,
+  did: StudentDid,
+  reply: string,
+): Promise<Exchange | undefined> {
+  const exchange = { idea: attempt.idea.number, did, reply };
+  const saved = await database()
+    .insert(exchanges)
+    .values({
+      attemptId: attempt.id,
+      place: attempt.conversation.length + 1,
+      ...exchange,
+    })
+    .onConflictDoNothing()
+    .returning({ id: exchanges.id });
+  return saved.length > 0 ? exchange : undefined;
+}
+
+async function findAttempt(
+  student: Person,
+  lesson: number,
+): Promise<Attempt | undefined> {
+  const db = database();
+  const [found] = await db
+    .select({
+      id: lessonAttempts.id,
+      currentIdea: lessonAttempts.currentIdea,
+      planAsWritten: lessonPlanVersions.markdown,
+    })
+    .from(lessonAttempts)
+    .innerJoin(
+      lessonPlanVersions,
+      eq(lessonPlanVersions.id, lessonAttempts.planVersionId),
+    )
+    .where(
+      and(
+        eq(lessonAttempts.studentId, student.id),
+        eq(lessonAttempts.topic, topic),
+        eq(lessonAttempts.lesson, lesson),
+      ),
+    );
+  if (!found) return undefined;
+
+  const plan = readPlan(found.planAsWritten);
+  const idea = plan.ideas.find(({ number }) => number === found.currentIdea);
+  if (!idea) {
+    throw new Error(`Lesson ${lesson}'s Plan has no idea ${found.currentIdea}`);
+  }
+  const conversation = await db
+    .select({
+      idea: exchanges.idea,
+      did: exchanges.did,
+      reply: exchanges.reply,
+    })
+    .from(exchanges)
+    .where(eq(exchanges.attemptId, found.id))
+    .orderBy(asc(exchanges.place));
+  return {
+    id: found.id,
+    plan,
+    planAsWritten: found.planAsWritten,
+    idea,
+    conversation,
+  };
+}

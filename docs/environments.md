@@ -53,6 +53,14 @@ Checked by hand on 30 November 2026, against a disposable branch of the test cop
 
 Object Storage credentials for the later import must be scoped to the correct branch. Do not pull or reuse a credential anchored on Production while working with the test branch.
 
+## The AI services, and their stand-in
+
+Every call to OpenAI goes through one boundary in the app. Local work and GitHub checks never pay for a call: they use a scripted stand-in instead, which gives the same reply to the same turn every time and sends nothing out of the app.
+
+- `VALUEIT_AI_SERVICES=stand-in` chooses the stand-in. `pnpm dev:test` and the browser tests set it, and the browser tests also empty `OPENAI_API_KEY`.
+- On Production (`VERCEL_ENV=production`) the boundary refuses to choose it, so a Lesson turn fails rather than answer from a script. Any other value is refused too. Unset means OpenAI, with `OPENAI_API_KEY`.
+- `pnpm check` proves the refusal, and checks what the real path sends to OpenAI against a fake in place of OpenAI's servers.
+
 ## Local work and GitHub checks
 
 Link the checkout with `vercel link`. It appends lines to `.gitignore` and writes `.env.local` with a short-lived Vercel token: discard both. Then use Development variables in memory, for example:
@@ -62,7 +70,7 @@ vercel env run --environment development -- pnpm dev
 vercel env run --environment development -- pnpm check
 ```
 
-Local work and automatic checks use the test copy; use scripted stand-ins once the AI services are implemented. Without a `DATABASE_URL`, `pnpm check` skips the tests that need the test copy. With a pooled test `DATABASE_URL`, `pnpm test:db` confirms the test-only database role is present before checking for the made-up Student, and the browser tests enter as the made-up accounts.
+Local work and automatic checks use the test copy and the scripted stand-in for the AI services. Without a `DATABASE_URL`, `pnpm check` skips the tests that need the test copy. With a pooled test `DATABASE_URL`, `pnpm test:db` confirms the test-only database role is present before checking for the made-up Student, and the browser tests enter as the made-up accounts.
 
 To click through the app as a made-up account, run `vercel env run --environment development -- pnpm dev:test`.
 

@@ -15,7 +15,7 @@ test("a heading's level and size are chosen apart", () => {
   expect(html).toMatch(/^<h2 class="[^"]*_hero_[^"]*">Words<\/h2>$/);
 });
 
-test("an h2 at the title step, an h1 and a total carry their own weights", () => {
+test("an h2 at the title step, an h1, a lead and a total carry their own weights", () => {
   expect(
     renderToStaticMarkup(
       <Heading level={2} size="title">
@@ -23,6 +23,13 @@ test("an h2 at the title step, an h1 and a total carry their own weights", () =>
       </Heading>,
     ),
   ).toMatch(/class="[^"]*_weightHeading_/);
+  expect(
+    renderToStaticMarkup(
+      <Heading level={2} size="lead">
+        Words
+      </Heading>,
+    ),
+  ).toMatch(/class="[^"]*_weightProse_/);
   for (const size of ["hero", "headline"] as const) {
     expect(
       renderToStaticMarkup(

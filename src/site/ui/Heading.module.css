@@ -6,7 +6,7 @@
 }
 
 /* What a heading says is set in the serif. A total is measured: it stays in
-   Inter, with figures that hold still. */
+   Inter. */
 .hero,
 .headline,
 .title,
@@ -33,7 +33,6 @@
   font-size: var(--text-total);
   line-height: var(--text-total--line-height);
   letter-spacing: var(--text-total--letter-spacing);
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .title {
@@ -64,6 +63,10 @@
 
 .focus {
   font-weight: var(--font-weight-focus);
+}
+
+.weightProse {
+  font-weight: var(--font-weight-prose);
 }
 
 .weightDisplay {

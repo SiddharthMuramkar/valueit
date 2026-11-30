@@ -2,12 +2,12 @@
 // the Ledger spec gives (docs/design-spec.md §4.2): the two families and their
 // files, the scale from a 390px window to a 1440px one, and the weights.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
+import { readSource, repoRoot } from "./content/source-scan";
 
-const repoRoot = join(import.meta.dirname, "../../..");
-const royal = readFileSync(join(repoRoot, "src/styles/royal.css"), "utf8");
+const royal = readSource("src/styles/royal.css");
 
 /** The tokens of royal.css's @theme block, by name. */
 function themeTokens(css: string): Map<string, string> {
@@ -118,14 +118,12 @@ test("nothing in src still uses --text-display or --font-weight-hero", () => {
   expect(files).toContain("src/site/ui/Heading.module.css");
   expect(
     files.filter((file) =>
-      /--text-display|--font-weight-hero/.test(
-        readFileSync(join(repoRoot, file), "utf8"),
-      ),
+      /--text-display|--font-weight-hero/.test(readSource(file)),
     ),
   ).toEqual([]);
 });
 
-const fonts = readFileSync(join(repoRoot, "src/styles/fonts.css"), "utf8");
+const fonts = readSource("src/styles/fonts.css");
 
 /** Each @font-face rule of a stylesheet, as its descriptors. */
 function faces(css: string): Map<string, string>[] {

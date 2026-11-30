@@ -28,7 +28,7 @@
 }
 
 .words :where(b, strong) {
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-focus);
 }
 
 /* What the Chatbot says is set in the serif, to a measure taken at its size.

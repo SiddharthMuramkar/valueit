@@ -4,19 +4,26 @@ import styles from "./Heading.module.css";
 
 export type HeadingSize = "hero" | "headline" | "total" | "title" | "lead";
 
-export type Weight = "text" | "ui" | "strong" | "focus" | "display" | "heading";
+export type Weight =
+  | "text"
+  | "ui"
+  | "strong"
+  | "focus"
+  | "prose"
+  | "display"
+  | "heading";
 
 /**
  * A heading is said, so it is set in the serif: an h1 at the hero or headline
- * size at 560, a title or a lead-size heading at 580. A total is measured, so
- * it stays in Inter, at 640.
+ * size at 560, a title at 580, a lead-size heading at the lead's 400. A total
+ * is measured, so it stays in Inter, at 640.
  */
 const usualWeight: Record<HeadingSize, Weight> = {
   hero: "display",
   headline: "display",
   total: "strong",
   title: "heading",
-  lead: "heading",
+  lead: "prose",
 };
 
 const weightClass: Record<Weight, string | undefined> = {
@@ -24,6 +31,7 @@ const weightClass: Record<Weight, string | undefined> = {
   ui: styles.ui,
   strong: styles.strong,
   focus: styles.focus,
+  prose: styles.weightProse,
   display: styles.weightDisplay,
   heading: styles.weightHeading,
 };

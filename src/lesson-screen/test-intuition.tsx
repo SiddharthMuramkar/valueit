@@ -73,6 +73,7 @@ export function TestIntuition({
         <ul role="list" className="grid grid-cols-2 gap-2">
           {answers.map(({ letter, text }) => {
             const pick = picks.find(({ answer }) => answer === letter);
+            const verdict = pick && verdictOf(pick);
             const asked =
               answering?.kind === "picked" && answering.answer === letter;
             return (
@@ -89,21 +90,29 @@ export function TestIntuition({
                   disabled={!!answering || right || !!pick}
                   aria-busy={asked || undefined}
                   className={cn(
-                    "flex w-full cursor-pointer items-start gap-3 rounded-lg border-2 border-border px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-default",
-                    pick?.right && "border-(--tone-green)",
-                    pick && !pick.right && "border-(--tone-rust)",
+                    "flex w-full cursor-pointer items-start gap-3 rounded-lg border border-edge px-3 py-2 text-left text-base leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-default",
+                    verdict?.answer,
                     asked && "border-primary",
                     !pick && !asked && answering && "opacity-60",
-                    !pick && right && "opacity-60",
+                    // The rest, once it is over: a hairline and quiet ink.
+                    !pick && right && "border-border text-muted-foreground",
                   )}
                 >
-                  <span className="font-medium">{letter}</span>
+                  <Letter letter={letter} verdict={verdict} />
                   <span className="flex-1">
                     {text}
-                    {pick && (
+                    {verdict && (
                       <>
                         {" "}
-                        <Mark right={pick.right} />
+                        {/* Its word beside its mark: never colour alone. */}
+                        <span
+                          className={cn(
+                            "verdict-arrives text-micro font-strong whitespace-nowrap",
+                            verdict.wordColour,
+                          )}
+                        >
+                          {verdict.word}
+                        </span>
                       </>
                     )}
                   </span>
@@ -117,15 +126,67 @@ export function TestIntuition({
   );
 }
 
-/** A pick's mark: a tick and a word, or a cross and a word. Never colour alone. */
-function Mark({ right }: { right: boolean }) {
-  return right ? (
-    <span className="shrink-0 font-semibold whitespace-nowrap text-[#6fe3b0]">
-      <span aria-hidden="true">✓</span> Right
-    </span>
-  ) : (
-    <span className="shrink-0 font-semibold whitespace-nowrap text-[#ff9f85]">
-      <span aria-hidden="true">✗</span> Wrong
+/**
+ * How a picked answer is drawn (docs/design-spec.md §8.5): right, with a green
+ * edge on its wash and its letter box filled green with a tick; or wrong, never
+ * red, with a broken edge, no fill and a cross in its letter box. Each keeps
+ * its word beside its mark.
+ */
+const verdicts = {
+  right: {
+    answer: "border-correct-edge bg-correct-wash",
+    box: "bg-correct-edge text-on-correct",
+    mark: "M4.5 12.5 9.5 17.5 19.5 6.5",
+    word: "Right",
+    wordColour: "text-correct",
+  },
+  wrong: {
+    answer: "border-dashed",
+    box: "bg-wash-strong text-foreground",
+    mark: "M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5",
+    word: "Wrong",
+    wordColour: "text-foreground",
+  },
+} as const;
+
+type Verdict = (typeof verdicts)[keyof typeof verdicts];
+
+const verdictOf = (pick: Picked): Verdict =>
+  verdicts[pick.right ? "right" : "wrong"];
+
+/**
+ * An answer's letter, in its box. A pick puts its tick or its cross in the box
+ * in place of the letter, which a screen reader still hears. The mark fades in
+ * with its word.
+ */
+function Letter({ letter, verdict }: { letter: string; verdict?: Verdict }) {
+  return (
+    <span
+      className={cn(
+        "grid size-[1.625rem] shrink-0 place-items-center rounded-1 text-micro font-strong",
+        verdict?.box ?? "bg-wash-strong text-muted-foreground",
+      )}
+    >
+      {verdict ? (
+        <>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+            className="verdict-arrives size-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={verdict.mark} />
+          </svg>
+          <span className="sr-only">{letter}</span>
+        </>
+      ) : (
+        letter
+      )}
     </span>
   );
 }

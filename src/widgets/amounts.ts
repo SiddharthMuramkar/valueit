@@ -5,7 +5,12 @@
 // saved Widget opens with.
 
 import { z } from "zod";
-import { isSwitchBlock, type WidgetMessages } from "./building-blocks";
+import {
+  isSwitchBlock,
+  isTone,
+  type Tone,
+  type WidgetMessages,
+} from "./building-blocks";
 
 /** A Widget's amounts, by the name each slider is bound to: `{ loan: 600 }`. */
 export type Amounts = Record<string, number | string>;
@@ -87,12 +92,7 @@ export function switchesOf(widget: WidgetMessages) {
   for (const piece of piecesOf(widget).values()) {
     if (!isSwitchBlock(piece.component) || !Array.isArray(piece.sides))
       continue;
-    const value = piece.value;
-    const key = amountAt(
-      value && typeof value === "object" && "@path" in value
-        ? value["@path"]
-        : undefined,
-    );
+    const key = amountAt(pathOf(piece.value));
     if (key)
       choices.set(
         key,
@@ -109,11 +109,7 @@ export function asControl(
   component: Record<string, unknown>,
 ): Control | undefined {
   const { component: block, label, value, min, max, step } = component;
-  const bound =
-    typeof value === "object" && value !== null && "@path" in value
-      ? value["@path"]
-      : undefined;
-  const amount = amountAt(bound);
+  const amount = amountAt(pathOf(value));
   if (
     block !== "AmountSlider" ||
     amount === undefined ||
@@ -133,6 +129,44 @@ export function asControl(
  */
 export function amountAt(path: unknown) {
   return typeof path === "string" ? /^\/([^/]+)$/.exec(path)?.[1] : undefined;
+}
+
+/** The data model path a value is bound to, `{"@path": "/loan"}`: none for a figure or a rule. */
+export function pathOf(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || !("@path" in value)) {
+    return undefined;
+  }
+  const path = value["@path"];
+  return typeof path === "string" ? path : undefined;
+}
+
+/**
+ * The tone of what a slider moves: the one tone of the blocks bound to the
+ * slider's own path, wherever the Widget draws them. A block names its tone,
+ * or takes the tone of the claim or step it is in. A slider that moves no
+ * block, or blocks of more than one tone, has none.
+ */
+export function toneMovedBy(
+  slider: unknown,
+  pieces: Iterable<Record<string, unknown>>,
+): Tone | undefined {
+  const path = pathOf(slider);
+  if (path === undefined) return undefined;
+  const found = new Set<Tone>();
+  const look = (value: unknown, tone?: Tone): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) look(item, tone);
+      return;
+    }
+    if (typeof value !== "object" || value === null) return;
+    const own = "tone" in value && isTone(value.tone) ? value.tone : tone;
+    if (own && "amount" in value && pathOf(value.amount) === path) {
+      found.add(own);
+    }
+    for (const inner of Object.values(value)) look(inner, own);
+  };
+  for (const piece of pieces) look(piece);
+  return found.size === 1 ? [...found][0] : undefined;
 }
 
 /** Whether a slider can hold a value: a figure inside its range and on its step. */

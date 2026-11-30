@@ -338,22 +338,17 @@ test("touching the Chatbot's words about an amount lights that amount in the Wid
   });
   const aboutSales = conversation.getByRole("button", { name: "sales" });
 
-  // Each carries the colour of its amount: underlined in it, and written in
-  // its lighter tint.
-  const barColour = (name: string) =>
-    lineOn(page, name)
-      .locator("[data-bar]")
-      .evaluate((bar) => getComputedStyle(bar).backgroundColor);
-  await expect(aboutGrossProfit).toHaveCSS(
-    "text-decoration-color",
-    await barColour("Gross profit"),
-  );
-  await expect(aboutSales).toHaveCSS(
-    "text-decoration-color",
-    await barColour("Sales"),
-  );
+  // Each carries the colour of its amount: written in the tint its block's
+  // colour takes for words on a page, and underlined in that tint too
+  // (tests/e2e/lesson-look.spec.ts names the tints).
   const colourOf = (words: Locator) =>
     words.evaluate((element) => getComputedStyle(element).color);
+  for (const words of [aboutGrossProfit, aboutSales]) {
+    await expect(words).toHaveCSS(
+      "text-decoration-color",
+      await colourOf(words),
+    );
+  }
   expect(await colourOf(aboutGrossProfit)).not.toBe(await colourOf(aboutSales));
 
   // Under the pointer, the words light their amount, and only that one.

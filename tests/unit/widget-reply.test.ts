@@ -104,15 +104,23 @@ test("a worked-out figure stored as an input fails, and the reason names it", ()
   expect(checked.failed).toContain("no AmountSlider changes it");
 });
 
-test("a worked-out total fixed in place beside amounts that move fails, and the reason names it", () => {
-  const checked = checkReply(
-    replyWith({ components: [frame("sales", "cups"), sales(60), slider()] }),
-  );
-
-  expect(checked.failed).toBe(
-    'The stack "Sales" in the BlockStacks "sales" has its total fixed at 60, though its blocks move: work the total out by calling the add finance rule.',
-  );
-});
+test.each(["BlockStacks", "LedgerStacks"])(
+  "%s rejects a fixed total beside amounts that move",
+  (component) => {
+    const checked = checkReply(
+      replyWith({
+        components: [
+          frame("sales", "cups"),
+          { ...sales(60), component },
+          slider(),
+        ],
+      }),
+    );
+    expect(checked.failed).toBe(
+      `The stack "Sales" in the ${component} "sales" has its total fixed at 60, though its blocks move: work the total out by calling the add finance rule.`,
+    );
+  },
+);
 
 test("a stack of fixed figures may have a fixed total", () => {
   const checked = checkReply(
@@ -320,6 +328,9 @@ test("the description of the Building blocks names every block and finance rule"
   for (const name of [
     "Widget",
     "BlockStacks",
+    "LedgerStacks",
+    "ItemisedBridge",
+    "MarkedSwitch",
     "AmountSlider",
     "add",
     "subtract",

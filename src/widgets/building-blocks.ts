@@ -22,6 +22,7 @@ export type WidgetMessages = AgentToRendererMessage[];
  * 2 tells the Chatbot how to set an amount on a Widget on screen.
  * 3 adds PaymentSplit, StepDown and linked highlighting.
  * 5 adds Bridge, SideBySide, Links and TwoWaySwitch.
+ * readable-charts adds LedgerStacks, ItemisedBridge and MarkedSwitch for new Widgets.
  * personal-widgets adds the AskChatbot control and checked piece updates.
  */
 export const buildingBlockSetNames = [
@@ -30,6 +31,7 @@ export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/3",
   "https://value-it.xyz/building-blocks/personal-widgets",
   "https://value-it.xyz/building-blocks/5",
+  "https://value-it.xyz/building-blocks/readable-charts",
 ] as const;
 
 /** The name of this version of the Building block set. */
@@ -71,12 +73,15 @@ export const WidgetFrameApi = {
   allowedParents: ["Surface"],
   allowedChildren: [
     "BlockStacks",
+    "LedgerStacks",
     "PaymentSplit",
     "StepDown",
     "Bridge",
+    "ItemisedBridge",
     "SideBySide",
     "Links",
     "TwoWaySwitch",
+    "MarkedSwitch",
     "AmountSlider",
     "AskChatbot",
   ],
@@ -104,7 +109,7 @@ export const WidgetFrameApi = {
 export const BlockStacksApi = {
   name: "BlockStacks",
   rows: 4,
-  allowedParents: ["Widget", "SideBySide", "TwoWaySwitch"],
+  allowedParents: ["Widget", "SideBySide", "TwoWaySwitch", "MarkedSwitch"],
   schema: z
     .object({
       date: z
@@ -364,11 +369,17 @@ export const BridgeApi = {
     ),
 };
 
+/** New drawings get their own names so saved Widgets keep their original presentation. */
+export const LedgerStacksApi = { ...BlockStacksApi, name: "LedgerStacks" };
+export const ItemisedBridgeApi = { ...BridgeApi, name: "ItemisedBridge" };
+export const isStackBlock = (name: unknown) =>
+  name === BlockStacksApi.name || name === LedgerStacksApi.name;
+
 export const SideBySideApi = {
   name: "SideBySide",
   rows: 0,
   allowedParents: ["Widget"],
-  allowedChildren: ["BlockStacks", "StepDown"],
+  allowedChildren: ["LedgerStacks", "BlockStacks", "StepDown"],
   schema: z
     .object({
       lowest: z
@@ -455,7 +466,7 @@ export const TwoWaySwitchApi = {
   name: "TwoWaySwitch",
   rows: 1,
   allowedParents: ["Widget"],
-  allowedChildren: ["BlockStacks"],
+  allowedChildren: ["LedgerStacks", "BlockStacks"],
   schema: z
     .object({
       label: z
@@ -490,6 +501,10 @@ export const TwoWaySwitchApi = {
       "A two-way switch: the Student chooses one of two options, and the Widget shows that option's Building block in its place. Use it where a Widget brief shows the same thing two ways, such as at what it cost or at today's estimate. Work out each side's figures with the finance rules; the switch only chooses which side is shown.",
     ),
 };
+
+export const MarkedSwitchApi = { ...TwoWaySwitchApi, name: "MarkedSwitch" };
+export const isSwitchBlock = (name: unknown) =>
+  name === TwoWaySwitchApi.name || name === MarkedSwitchApi.name;
 
 export const AmountSliderApi = {
   name: "AmountSlider",
@@ -541,12 +556,15 @@ export const buildingBlockApis = [
   AskChatbotApi,
   WidgetFrameApi,
   BlockStacksApi,
+  LedgerStacksApi,
   PaymentSplitApi,
   StepDownApi,
   BridgeApi,
+  ItemisedBridgeApi,
   SideBySideApi,
   LinksApi,
   TwoWaySwitchApi,
+  MarkedSwitchApi,
   AmountSliderApi,
 ];
 
@@ -640,6 +658,7 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call, at most five calls deep. Where that would go deeper, put the amounts of a sum straight into one add or subtract, which take any number of amounts, rather than calling add or subtract inside it. A percent is given in points: 10 means 10%.
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
 - Linked highlighting: in your words, point at an amount on screen by writing [your words](amount:Label), with the label the Widget shows for it: [what is left for Maya](amount:Left for Maya). The words take the amount's colour, and touching them lights it in the Widget.
+- Build new balance sheets with LedgerStacks, cash bridges with ItemisedBridge and two-way choices with MarkedSwitch. Keep the original block names when editing a saved Widget.
 - Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, AskChatbot one, and an AmountSlider ${AmountSliderApi.rows}. Bridge takes four and Links three. SideBySide takes the larger of its cases, and TwoWaySwitch takes one plus its larger side. A pair of children in a frame takes the larger child’s rows.
 
 To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Never set a fixed or worked-out figure. Change a Widget the cheapest way that works. If setting an amount cannot do it, send updateComponents for its existing surfaceId: replace a piece by id, or add a new piece and include its id in its parent's children. Preserve the other pieces and amounts. Include an AskChatbot button only when the Student should be able to ask about this view. When the Student asks for a separate example, or the existing Widget cannot show it, create a whole new surface with its own unique id. ValueIt puts it in a tab tagged "Built for you".`;

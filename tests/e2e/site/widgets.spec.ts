@@ -29,6 +29,9 @@ test.describe("home, the balance sheet in the hero", () => {
 
     await expect(loan).toHaveValue("6000");
     await expect(loan).toHaveAttribute("aria-valuetext", "6,000");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Both sides" }).first(),
+    ).toContainText("to 12,000");
     // Both totals: Owns 12,000 and Owes + what's left 12,000.
     await expect(totals(hero)).toContainText(["12,000", "12,000"]);
     await expect(
@@ -69,6 +72,9 @@ test.describe("home, the balance sheet in the hero", () => {
     const value = Number(await loan.inputValue());
     const total = (6000 + value).toLocaleString("en-GB");
     await expect(totals(hero)).toContainText([total, total]);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Both sides" }).first(),
+    ).toContainText(`to ${total}`);
     await expect(hero).toContainText("6,000");
   });
 

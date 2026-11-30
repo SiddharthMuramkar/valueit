@@ -140,7 +140,7 @@ export function theCartsBalanceSheet(
           },
           {
             id: "sheet",
-            component: "BlockStacks",
+            component: "LedgerStacks",
             date: "Day one",
             lowest: -2000,
             highest: 16000,
@@ -444,7 +444,7 @@ function firstDayToLastDay() {
       },
       {
         id: "dayOne",
-        component: "BlockStacks",
+        component: "LedgerStacks",
         ...scale,
         stacks: [
           {
@@ -480,7 +480,7 @@ function firstDayToLastDay() {
       },
       {
         id: "yearEnd",
-        component: "BlockStacks",
+        component: "LedgerStacks",
         ...scale,
         stacks: [
           {
@@ -529,7 +529,7 @@ function firstDayToLastDay() {
       },
       {
         id: "year",
-        component: "Bridge",
+        component: "ItemisedBridge",
         date: "Over the year",
         // Cash at its highest on the way, as Test intuition 3 sets it.
         lowest: 0,
@@ -665,7 +665,7 @@ function whatItCostOrMightSellFor() {
   const [cart, grinder, cash, owesTheBank] = [3000, 3000, 5500, 4000];
   const yearEnd = (id: string, machine: unknown, leftForMaya: unknown) => ({
     id,
-    component: "BlockStacks",
+    component: "LedgerStacks",
     date: "At the year's end",
     // The highest estimate, 8,000, makes both sides 19,500.
     lowest: 0,
@@ -703,7 +703,7 @@ function whatItCostOrMightSellFor() {
       },
       {
         id: "recordedAt",
-        component: "TwoWaySwitch",
+        component: "MarkedSwitch",
         label: "The coffee machine is recorded at",
         value: recordedAt,
         sides: [
@@ -736,7 +736,7 @@ function twoCartsTwoMachines() {
   const scale = { lowest: 0, highest: 12000 };
   const balanceSheet = (id: string) => ({
     id,
-    component: "BlockStacks",
+    component: "LedgerStacks",
     ...scale,
     stacks: [
       {

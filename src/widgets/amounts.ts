@@ -5,7 +5,7 @@
 // saved Widget opens with.
 
 import { z } from "zod";
-import type { WidgetMessages } from "./building-blocks";
+import { isSwitchBlock, type WidgetMessages } from "./building-blocks";
 
 /** A Widget's amounts, by the name each slider is bound to: `{ loan: 600 }`. */
 export type Amounts = Record<string, number | string>;
@@ -80,7 +80,7 @@ export function controlsOf(widget: WidgetMessages): Map<string, Control> {
 export function switchesOf(widget: WidgetMessages) {
   const choices = new Map<string, string[]>();
   for (const piece of piecesOf(widget).values()) {
-    if (piece.component !== "TwoWaySwitch" || !Array.isArray(piece.sides))
+    if (!isSwitchBlock(piece.component) || !Array.isArray(piece.sides))
       continue;
     const value = piece.value;
     const key = amountAt(
@@ -100,7 +100,9 @@ export function inputNames(widget: WidgetMessages) {
   return new Set([...controlsOf(widget).keys(), ...switchesOf(widget).keys()]);
 }
 
-function asControl(component: Record<string, unknown>): Control | undefined {
+export function asControl(
+  component: Record<string, unknown>,
+): Control | undefined {
   const { component: block, label, value, min, max, step } = component;
   const bound =
     typeof value === "object" && value !== null && "@path" in value

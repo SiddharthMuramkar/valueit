@@ -69,11 +69,12 @@ const TurnsContext = createContext<Turns>({
 });
 const PaneContext = createContext<{
   building: boolean;
+  earlier: Shown[];
   tabs: Shown[];
   selected?: string;
   arriving?: string;
   select: (id: string) => void;
-}>({ building: false, tabs: [], select: () => {} });
+}>({ building: false, earlier: [], tabs: [], select: () => {} });
 
 const PaneTurnsContext = createContext<PaneTurns>({
   endedHere: [],
@@ -96,6 +97,7 @@ export function WidgetStage({
   amountsAddress,
   attemptNumber,
   replayOnly = false,
+  revisit = false,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
@@ -104,6 +106,7 @@ export function WidgetStage({
   amountsAddress: string;
   attemptNumber: number;
   replayOnly?: boolean;
+  revisit?: boolean;
   children: ReactNode;
 }) {
   const [tabs, setTabs] = useState<Shown[]>([]);
@@ -117,6 +120,16 @@ export function WidgetStage({
   const listener = useRef<((did: TurnAsked) => void) | undefined>(undefined);
   const current = useRef<Shown[]>([]);
   const active = useRef<string>(undefined);
+  const earlierIds = useMemo(() => {
+    const last = saved.findLast((w) => !w.builtForYou);
+    return new Set(
+      revisit
+        ? saved
+            .filter((w) => !w.builtForYou && w !== last)
+            .map((w) => w.surfaceId)
+        : [],
+    );
+  }, [revisit, saved]);
   const select = useCallback((id: string) => {
     active.current = id;
     setSelected(id);
@@ -138,10 +151,12 @@ export function WidgetStage({
       },
       amounts: () =>
         Object.fromEntries(
-          current.current.map(({ surface }) => [
-            surface.id,
-            amountsOn(surface),
-          ]),
+          current.current
+            .filter(
+              ({ surface }) =>
+                !earlierIds.has(surface.id) || surface.id === active.current,
+            )
+            .map(({ surface }) => [surface.id, amountsOn(surface)]),
         ),
       ended(exchange) {
         setAnswering(undefined);
@@ -176,7 +191,12 @@ export function WidgetStage({
               tabs = tabs.map((tab) => (tab === prior ? next : tab));
             } else {
               tabs = [
-                ...tabs.filter((tab) => next.builtForYou || tab.builtForYou),
+                ...tabs.filter(
+                  (tab) =>
+                    next.builtForYou ||
+                    tab.builtForYou ||
+                    earlierIds.has(tab.surface.id),
+                ),
                 next,
               ];
               select(widget.surfaceId);
@@ -189,7 +209,7 @@ export function WidgetStage({
         flush.current?.();
       },
     }),
-    [select],
+    [select, earlierIds],
   );
 
   useEffect(() => {
@@ -254,7 +274,14 @@ export function WidgetStage({
       >
         <LinkedHighlighting>
           <PaneContext
-            value={{ building: !!answering, tabs, selected, select, arriving }}
+            value={{
+              building: !!answering,
+              earlier: tabs.filter((t) => earlierIds.has(t.surface.id)),
+              tabs: tabs.filter((t) => !earlierIds.has(t.surface.id)),
+              selected,
+              select,
+              arriving,
+            }}
           >
             <AskFromWidget
               value={
@@ -324,9 +351,10 @@ function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
 export function WidgetPane() {
-  const { building, tabs, selected, select, arriving } =
+  const { building, earlier, tabs, selected, select, arriving } =
     useContext(PaneContext);
-  const shown = tabs.find((tab) => tab.surface.id === selected);
+  const revisiting = earlier.find((tab) => tab.surface.id === selected);
+  const shown = revisiting ?? tabs.find((tab) => tab.surface.id === selected);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (selected)
@@ -335,9 +363,29 @@ export function WidgetPane() {
         ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected]);
   if (shown) {
-    const tabbed = tabs.length > 1 || shown.builtForYou;
+    const tabbed = !revisiting && (tabs.length > 1 || shown.builtForYou);
     return (
       <>
+        {earlier.length > 0 && (
+          <label className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1 text-sm">
+            Widget to revisit
+            <select
+              className="rounded border border-border bg-card px-2 py-1"
+              value={revisiting?.surface.id ?? ""}
+              onChange={(event) => {
+                const id = event.target.value || tabs.at(-1)?.surface.id;
+                if (id) select(id);
+              }}
+            >
+              <option value="">Current Widget</option>
+              {earlier.map((tab, i) => (
+                <option key={tab.surface.id} value={tab.surface.id}>
+                  Earlier Widget {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {tabbed && (
           <div
             ref={list}

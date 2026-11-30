@@ -122,7 +122,7 @@ test("W4 at the year's figures: cash goes from 2,000 to 5,500 across the bridge,
   await expect(stepsOn(page, "Over the year")).toHaveText([
     "Cash at the start 2,000",
     "Cash from operations +12,500 Net income 10,500 Wear added back 2,000",
-    "Cash for investing −3,000 Grinder",
+    "Cash for investing −3,000 Grinder 3,000",
     "Cash for financing −6,000 Loan repaid 1,000 Paid to Maya 5,000",
     "Cash at the end 5,500",
   ]);

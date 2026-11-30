@@ -10,8 +10,11 @@ export function LessonViewport({ children }: { children: ReactNode }) {
     const screen = frame.current;
     if (!viewport || !screen) return;
     const fitVisibleScreen = () => {
-      // Leave pinch zoom under the Student's control.
-      if (viewport.scale === 1 && viewport.height < window.innerHeight - 1) {
+      // At ordinary zoom, Safari covers a part of the layout viewport with the keyboard.
+      const covered =
+        viewport.scale === 1 && viewport.height < window.innerHeight - 1;
+      screen.style.setProperty("--keyboard", covered ? "open" : "closed");
+      if (covered) {
         screen.style.height = `${viewport.height}px`;
         screen.style.top = `${viewport.offsetTop}px`;
       } else {

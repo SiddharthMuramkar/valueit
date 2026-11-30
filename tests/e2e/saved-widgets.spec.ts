@@ -11,7 +11,7 @@ test.skip(
 const lessonOne = "/accounting-101/1";
 const turnAddress = `${lessonOne}/turn`;
 const amountsAddress = `${lessonOne}/amounts`;
-const currentSet = "https://value-it.xyz/building-blocks/5";
+const currentSet = "https://value-it.xyz/building-blocks/readable-charts";
 const olderSet = "https://value-it.xyz/building-blocks/1";
 
 const sql = () => neon(process.env.DATABASE_URL ?? "");
@@ -412,10 +412,67 @@ test("a saved Widget carries the name of its Building block set, and one saved u
 
   await expect(sliderOn(page, "Bank loan")).toHaveValue("300");
   await expect(stackOn(page, "Assets")).toContainText("Total 1,300");
+  // The old drawing carries its words inside the painted segment.
+  await expect(stackOn(page, "Assets").getByRole("listitem").first()).toHaveCSS(
+    "position",
+    "absolute",
+  );
   await sliderOn(page, "Bank loan").fill("500");
   await expect(stackOn(page, "Liabilities + equity")).toContainText(
     "Total 1,500",
   );
+});
+
+test("a cash bridge saved with the earlier set keeps the written amount of its only part", async ({
+  newStudent,
+}) => {
+  const { email, page } = newStudent;
+  await page.goto(lessonOne);
+  await expect(saidOn(page)).toHaveCount(1);
+  const surfaceId = "MadeUp";
+  await saveWidgetFor(email, [
+    {
+      version: "1.0",
+      createSurface: {
+        surfaceId,
+        catalogId: "https://value-it.xyz/building-blocks/5",
+      },
+    },
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId,
+        components: [
+          {
+            id: "root",
+            component: "Widget",
+            title: "Opening the stand",
+            children: ["bridge"],
+          },
+          {
+            id: "bridge",
+            component: "Bridge",
+            lowest: 0,
+            highest: 2000,
+            start: { label: "Opening cash", tone: "grey", amount: 0 },
+            steps: [
+              {
+                label: "Cash in",
+                tone: "green",
+                amount: 500,
+                parts: [{ label: "From Maya", amount: 500 }],
+              },
+            ],
+            end: { label: "Closing cash", tone: "royal", amount: 500 },
+          },
+        ],
+      },
+    },
+  ]);
+  await page.reload();
+  await expect(
+    widgetPaneOn(page).getByRole("listitem").filter({ hasText: "Cash in" }),
+  ).toHaveText("Cash in +500 From Maya 500");
 });
 
 for (const [failing, broken] of [

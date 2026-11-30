@@ -355,7 +355,7 @@ test("no standard A2UI piece is visible to the Student: the Widget is drawn from
   ]);
   expect(a2uiElements.sort()).toEqual([
     "a2ui-react-amountslider",
-    "a2ui-react-blockstacks",
+    "a2ui-react-ledgerstacks",
     "a2ui-react-widget",
   ]);
 });

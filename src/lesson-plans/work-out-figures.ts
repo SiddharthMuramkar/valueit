@@ -2,6 +2,7 @@
 // set by the Student, or worked out by a finance rule called by name.
 
 import { FinanceRuleError, runFinanceRule } from "../widgets/finance-rules";
+import { writeFigure } from "./figures";
 import type { WidgetBrief } from "./read-lesson-plan";
 
 export class WorkingError extends Error {
@@ -37,7 +38,7 @@ export function fitsRange(control: AmountControl, value: number) {
 }
 
 export function figureOf(control: AmountControl, value: number) {
-  return `${value.toLocaleString("en-US")}${control.percent ? "%" : ""}`;
+  return writeFigure(value, { percent: control.percent });
 }
 
 export function rangeOf(control: AmountControl) {

@@ -7,6 +7,12 @@ import {
   isFinanceRuleName,
 } from "../widgets/finance-rules";
 import {
+  figurePattern as figure,
+  readFigure,
+  roundTo,
+  writeFigure,
+} from "./figures";
+import {
   type Block,
   itemAsMarkdown,
   type ListItem,
@@ -20,10 +26,8 @@ import {
   nameKey,
   rangeOf,
   WorkingError,
-} from "./widget-maths";
+} from "./work-out-figures";
 
-// A figure as a Plan writes it: 5,000, −6,000, 840.28 or 25%.
-const figure = String.raw`[−-]?\d[\d,]*(?:\.\d+)?%?`;
 const amountControl = new RegExp(
   String.raw`(${figure}) to (${figure}) in steps of (${figure})(?: \(starts at (${figure})\))?`,
   "g",
@@ -36,7 +40,7 @@ export type Idea = {
   number: number;
   title: string;
   mustLand: string[];
-  widget: string;
+  widgetBrief: string;
   testIntuition?: number;
 };
 
@@ -89,13 +93,13 @@ export type Answer = {
   text: string;
   right: boolean;
   mistake?: string;
-  showsWhy: { text: string; widgets: string[] };
+  showsWhy: { text: string; widgetBriefs: string[] };
 };
 
 export type TestIntuition = {
   number: number;
   afterIdea: number;
-  widget: string;
+  widgetBrief: string;
   before?: string;
   question: string;
   answers: Answer[];
@@ -154,7 +158,7 @@ class Problems {
     for (const check of this.onceRead) check(plan);
   }
 
-  widgetNamed(id: string, line: number, where: string) {
+  widgetBriefMustExist(id: string, line: number, where: string) {
     this.checkOnceRead((plan) => {
       if (!plan.widgetBriefs.some((brief) => brief.id === id)) {
         this.add(
@@ -288,7 +292,7 @@ function readIdeas(section: Section | undefined, problems: Problems): Idea[] {
       );
     }
     if (widget && widgetId)
-      problems.widgetNamed(widgetId, widget.line, ideaWhere);
+      problems.widgetBriefMustExist(widgetId, widget.line, ideaWhere);
     const testIntuition = optionalLabelledText(heading, "Test intuition:");
     const testIntuitionNumber =
       testIntuition && /Test intuition (\d+)/.exec(testIntuition.text)?.[1];
@@ -326,7 +330,7 @@ function readIdeas(section: Section | undefined, problems: Problems): Idea[] {
         number,
         title: match[2],
         mustLand: (mustLand ?? []).map((item) => itemAsMarkdown(item)),
-        widget: widgetId ?? "",
+        widgetBrief: widgetId ?? "",
         ...(testIntuitionNumber
           ? { testIntuition: Number(testIntuitionNumber) }
           : {}),
@@ -486,6 +490,10 @@ function readWidgetBriefs(
   });
 }
 
+function headedBy(table: { header: string[] }, header: string[]) {
+  return table.header.join("|") === header.join("|");
+}
+
 function tableAfter(
   section: Section,
   label: string,
@@ -503,7 +511,7 @@ function tableAfter(
     return undefined;
   }
   const table = section.blocks[index + 1];
-  if (table?.kind !== "table" || table.header.join("|") !== header.join("|")) {
+  if (table?.kind !== "table" || !headedBy(table, header)) {
     problems.add(
       block.line,
       where,
@@ -705,36 +713,11 @@ function checkSettings(
         problems.add(
           setting.line,
           settingWhere,
-          `The Plan says ${stated.amount} is ${stated.written}, but the finance rules give ${written(worked, decimals)}.`,
+          `The Plan says ${stated.amount} is ${stated.written}, but the finance rules give ${writeFigure(worked, { decimals })}.`,
         );
       }
     }
   }
-}
-
-function roundTo(value: number, decimals: number) {
-  const scale = 10 ** decimals;
-  return Math.round(value * scale) / scale;
-}
-
-function written(value: number, decimals: number) {
-  const figure = Math.abs(value).toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-  return roundTo(value, decimals) < 0 ? `−${figure}` : figure;
-}
-
-function readFigure(written: string) {
-  const match = /^([−-])?(\d[\d,]*)(?:\.(\d+))?(%)?$/.exec(written.trim());
-  if (!match) return undefined;
-  const [, minus, whole, fraction, percent] = match;
-  const value = Number(`${whole.replaceAll(",", "")}.${fraction ?? "0"}`);
-  return {
-    value: minus ? -value : value,
-    decimals: fraction?.length ?? 0,
-    percent: percent === "%",
-  };
 }
 
 function readControls(
@@ -842,7 +825,7 @@ function readTestIntuitions(
     const number = Number(match[1]);
     const afterIdea = Number(match[2]);
     const where = `Test intuition ${number}`;
-    problems.widgetNamed(match[3], heading.line, where);
+    problems.widgetBriefMustExist(match[3], heading.line, where);
     problems.checkOnceRead((plan) => {
       const idea = plan.ideas.find((each) => each.number === afterIdea);
       if (!idea) {
@@ -898,7 +881,7 @@ function readTestIntuitions(
       {
         number,
         afterIdea,
-        widget: match[3],
+        widgetBrief: match[3],
         ...(before ? { before } : {}),
         question: question ? question.text.slice(2, -2) : "",
         answers,
@@ -912,7 +895,7 @@ function readAnswers(
   where: string,
   problems: Problems,
 ): Answer[] {
-  if (table.header.join("|") !== answersHeader.join("|")) {
+  if (!headedBy(table, answersHeader)) {
     problems.add(
       table.line,
       where,
@@ -951,7 +934,7 @@ function readAnswers(
     }
     const widgets = [...new Set(showsWhy?.match(/\bW\d+\b/g) ?? [])];
     for (const widget of widgets)
-      problems.widgetNamed(widget, row.line, answerWhere);
+      problems.widgetBriefMustExist(widget, row.line, answerWhere);
     if (widgets.length === 0) {
       problems.add(
         row.line,
@@ -965,7 +948,7 @@ function readAnswers(
         text: text ?? "",
         right,
         ...(right ? {} : { mistake }),
-        showsWhy: { text: showsWhy ?? "", widgets },
+        showsWhy: { text: showsWhy ?? "", widgetBriefs: widgets },
       },
     ];
   });
@@ -1042,10 +1025,7 @@ function readMaterial(
   if (!section) return material;
   const where = "Damodaran's material";
   const table = section.blocks.find((block) => block.kind === "table");
-  if (
-    table?.kind !== "table" ||
-    table.header.join("|") !== materialHeader.join("|")
-  ) {
+  if (table?.kind !== "table" || !headedBy(table, materialHeader)) {
     problems.add(
       section.line,
       where,

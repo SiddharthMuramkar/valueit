@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { readLessonPlan } from "@/lesson-plans/read-lesson-plan";
-import { workOutFigures } from "@/lesson-plans/widget-maths";
+import { workOutFigures } from "@/lesson-plans/work-out-figures";
+import { financeRuleNames } from "@/widgets/finance-rules";
 
 const lessonOne = readFileSync(
   "docs/lesson-plans/accounting-101/01-what-a-company-owns-owes-and-earns.md",
@@ -39,7 +40,7 @@ describe("reading Lesson 1", () => {
       "4. Where the cash went: the cash flow statement, and how the three connect",
       "5. The rules behind the numbers",
     ]);
-    expect(ideas.map(({ widget }) => widget)).toEqual([
+    expect(ideas.map(({ widgetBrief }) => widgetBrief)).toEqual([
       "W1",
       "W2",
       "W3",
@@ -162,15 +163,15 @@ describe("reading Lesson 1", () => {
     const { testIntuitions } = read(lessonOne);
 
     expect(
-      testIntuitions.map(({ number, afterIdea, widget }) => ({
+      testIntuitions.map(({ number, afterIdea, widgetBrief }) => ({
         number,
         afterIdea,
-        widget,
+        widgetBrief,
       })),
     ).toEqual([
-      { number: 1, afterIdea: 2, widget: "W2" },
-      { number: 2, afterIdea: 3, widget: "W3" },
-      { number: 3, afterIdea: 4, widget: "W4" },
+      { number: 1, afterIdea: 2, widgetBrief: "W2" },
+      { number: 2, afterIdea: 3, widgetBrief: "W3" },
+      { number: 3, afterIdea: 4, widgetBrief: "W4" },
     ]);
     expect(testIntuitions[0].before).toBe(
       "Before showing it, the Chatbot sets W2's bank loan to 0.",
@@ -182,7 +183,7 @@ describe("reading Lesson 1", () => {
       letter: "c",
       text: "It stays the same. The company owns 5,000 more and owes 5,000 more.",
       right: true,
-      showsWhy: { text: "W2 with the loan at 5,000.", widgets: ["W2"] },
+      showsWhy: { text: "W2 with the loan at 5,000.", widgetBriefs: ["W2"] },
     });
     expect(testIntuitions[0].answers[3]).toEqual({
       letter: "d",
@@ -191,14 +192,14 @@ describe("reading Lesson 1", () => {
       mistake: "The balance sheet shows what things are worth.",
       showsWhy: {
         text: "W6: two machines, the same 5,000 on both balance sheets.",
-        widgets: ["W6"],
+        widgetBriefs: ["W6"],
       },
     });
     expect(
       testIntuitions.map(({ answers }) =>
         answers.map(
           ({ letter, right, showsWhy }) =>
-            `${letter}${right ? "✓" : ""} ${showsWhy.widgets.join("+")}`,
+            `${letter}${right ? "✓" : ""} ${showsWhy.widgetBriefs.join("+")}`,
         ),
       ),
     ).toEqual([
@@ -383,8 +384,7 @@ describe("the Plan check", () => {
       to: "| Profit | `minus` |",
       at: "| Profit |",
       where: 'W1 · The stand\'s day, Worked out by the finance rules, "Profit"',
-      problem:
-        '"`minus`" is neither "fixed" nor a finance rule. The rules are: add, subtract, smaller, percentage, tax, presentValue, presentValueOfPayments.',
+      problem: `"\`minus\`" is neither "fixed" nor a finance rule. The rules are: ${financeRuleNames.join(", ")}.`,
     },
     {
       broken: "an amount is worked out from one that is not there",

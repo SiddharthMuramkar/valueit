@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import styles from "./Split.module.css";
+import { StickyColumn } from "./StickyColumn";
 
 type Props = {
   /** The text column, on the left. */
@@ -13,6 +14,13 @@ type Props = {
   bleed?: boolean;
   /** How the two columns sit against each other in two columns. */
   align?: "start" | "end" | "stretch";
+  /**
+   * In two columns, keep this column in view beside the other while the
+   * other scrolls past: "text" beside its stage, or "second" beside a long
+   * text. It sits at the start of the row and sticks only while it fits in
+   * the window under the header.
+   */
+  sticky?: "text" | "second";
   className?: string;
 };
 
@@ -27,6 +35,7 @@ export function Split({
   stageFirst = false,
   bleed = false,
   align = "start",
+  sticky,
   className,
 }: Props) {
   return (
@@ -39,8 +48,28 @@ export function Split({
         className,
       )}
     >
-      <div className={styles.text}>{children}</div>
-      <div className={styles.second}>{second}</div>
+      <Column sticks={sticky === "text"} className={styles.text}>
+        {children}
+      </Column>
+      <Column sticks={sticky === "second"} className={styles.second}>
+        {second}
+      </Column>
     </div>
+  );
+}
+
+function Column({
+  sticks,
+  className,
+  children,
+}: {
+  sticks: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  return sticks ? (
+    <StickyColumn className={className}>{children}</StickyColumn>
+  ) : (
+    <div className={className}>{children}</div>
   );
 }

@@ -19,6 +19,7 @@ test("the ValueIt home page opens", async ({ page }) => {
   await expect(wordmark).toHaveAttribute("href", "/");
 
   await expect(page.locator("body")).toHaveCSS("font-family", /Inter Variable/);
+  await expect(page.locator("h1")).toHaveCSS("font-family", /Source Serif 4/);
 });
 
 test("on a phone the pages sit behind the menu, which Escape closes", async ({
@@ -27,7 +28,9 @@ test("on a phone the pages sit behind the menu, which Escape closes", async ({
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
 
-  const widgets = page.getByRole("link", { name: "Widgets" });
+  const widgets = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Widgets" });
   const menu = page.getByRole("button", { name: "Menu" });
   await expect(widgets).toBeHidden();
 

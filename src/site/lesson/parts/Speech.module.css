@@ -28,10 +28,29 @@
 }
 
 .words :where(b, strong) {
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
 }
 
-/* The Student's words: set apart quietly, on the right. */
+/* What the Chatbot says is set in the serif, to a measure taken at its size.
+   Only its sentences: the thinking row in its turn is not words, and stays
+   in Inter. The Student's words stay in Inter, at the body size. */
+.speech[data-who="chatbot"] .words {
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+}
+
+.speech[data-who="chatbot"] .words > :where(p, ul, ol) {
+  font-family: var(--font-serif);
+  font-weight: var(--font-weight-prose);
+}
+
+.speech[data-who="chatbot"] .words :where(b, strong) {
+  font-weight: var(--font-weight-prose-strong);
+}
+
+/* The Student's words: a sunken block on the right, its corner at the foot
+   on the speaking side drawn tighter. Not a bubble. */
 .speech[data-who="student"] {
   inline-size: fit-content;
   max-inline-size: min(100%, 27em);
@@ -39,19 +58,21 @@
 }
 
 .speech[data-who="student"] .words {
-  padding: 0.75rem 1rem;
-  background: var(--color-raised);
+  padding: var(--s3) var(--s4);
+  background: var(--color-sunken);
   /* invisible here; forced colours draw it, so the block keeps its edge */
   border: 1px solid transparent;
   border-radius: var(--radius-3);
+  border-end-end-radius: var(--radius-1);
 }
 
-/* Where an answer about today came from. */
+/* Where an answer about today came from: a row of links out of the site,
+   each with its north-east arrow, at the UI size. */
 .sources {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 1rem;
+  column-gap: var(--s4);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
@@ -64,42 +85,14 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1rem;
+  column-gap: var(--s4);
   min-inline-size: 0;
 }
 
+/* A finger-sized row for each link; the link draws its own colour. */
 .link {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
   min-block-size: var(--target);
-  color: var(--color-accent-text);
   font-weight: var(--font-weight-ui);
-  text-decoration: underline;
-  text-decoration-thickness: 0.06em;
-  text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(
-    in oklab,
-    var(--color-accent-text) 50%,
-    transparent
-  );
-  border-radius: var(--radius-1);
-  transition: text-decoration-color var(--t-fast) var(--ease-out);
-}
-
-.link:hover {
-  text-decoration-color: var(--color-accent-text);
-}
-
-.link:active {
-  color: var(--color-ink);
-}
-
-.link:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.linkIcon {
-  font-size: 1rem;
 }

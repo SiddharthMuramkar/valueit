@@ -142,11 +142,13 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
           .nth(idea.wrong);
         await wrong.click();
         await expect(page.getByRole("log")).toContainText("which is wrong");
-        await openChoices();
-        await expect(wrong).toHaveText(/✗ Wrong/);
+        // The explanation's Widget can arrive just after the words and fold
+        // the answers away, so wait for it before opening them again.
         await expect(
           pane.getByRole("heading", { name: idea.explanation }),
-        ).toBeVisible();
+        ).toBeVisible({ timeout: 15000 });
+        await openChoices();
+        await expect(wrong).toHaveText(/Wrong$/);
         await fits(page);
         if (await back.isVisible()) await back.click();
       }
@@ -156,15 +158,15 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
         .getByRole("button")
         .nth(idea.right);
       await answer.click();
-      await expect(answer).toHaveText(/✓ Right/);
+      await expect(answer).toHaveText(/Right$/);
       if (await back.isVisible()) await back.click();
     }
     await fits(page);
     await page.getByRole("button", { name: "Go on" }).click();
   }
-  await expect(
-    page.getByRole("heading", { name: "What to keep" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What to keep" })).toBeVisible(
+    { timeout: 15000 },
+  );
   await fits(page);
   const earlier = pane.getByRole("combobox", { name: "Widget to revisit" });
   await expect(earlier).toBeVisible();

@@ -1,0 +1,44 @@
+/* A quiet link in words: quiet ink at the UI size, underlined in the edge
+   colour. Under a pointer the underline turns ink and 2px; pressed, the
+   words turn ink. A finger-sized row to press. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: none;
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-align: start;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--color-edge);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    color var(--t-fast) var(--ease-out),
+    text-decoration-color var(--t-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-color: var(--color-ink);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.link:active {
+  color: var(--color-ink);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}

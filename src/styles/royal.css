@@ -94,48 +94,81 @@
   --color-profit-top: var(--color-profit-edge);
   --color-profit-side: var(--color-profit-edge);
 
-  /* Type: size follows width, never height. The first seven steps are the Lesson's. */
-  --text-micro: 0.78125rem;
-  --text-micro--line-height: 1.3;
-  --text-micro--letter-spacing: 0.004em;
+  /* Type: two families. The serif speaks: headings, the site's own sentences,
+     the Chatbot's words. Inter measures: navigation, buttons, labels, amounts,
+     Widget titles, the Student's words. Inter is --font-sans, in globals.css. */
+  --font-serif:
+    "Source Serif 4 Variable", "Source Serif 4 Fallback", Georgia, serif;
+
+  /* Size follows width, never height: straight from a 390px window to a
+     1440px one. The serif runs larger than Inter beside it: its x-height is
+     0.475 of its size, Inter's 0.546, so 19px and 16.5px look alike in one
+     line. Said, in the serif: the Home h1, every other h1, a section's h2,
+     a statement, the sentence under an h1, running text, a question. */
+  --text-hero: clamp(2.25rem, 1.7393rem + 2.0952vw, 3.625rem);
+  --text-hero--line-height: 1.03;
+  --text-hero--letter-spacing: -0.024em;
+  --text-headline: clamp(1.875rem, 1.55rem + 1.3333vw, 2.75rem);
+  --text-headline--line-height: 1.06;
+  --text-headline--letter-spacing: -0.022em;
+  --text-title: clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.018em;
+  --text-statement: clamp(1.375rem, 1.2357rem + 0.5714vw, 1.75rem);
+  --text-statement--line-height: 1.25;
+  --text-statement--letter-spacing: -0.012em;
+  --text-lead: clamp(1.1875rem, 1.1179rem + 0.2857vw, 1.375rem);
+  --text-lead--line-height: 1.42;
+  --text-lead--letter-spacing: -0.006em;
+  --text-prose: clamp(1.0625rem, 1.0161rem + 0.1905vw, 1.1875rem);
+  --text-prose--line-height: 1.6;
+  --text-prose--letter-spacing: 0em;
+  --text-question: clamp(1.1875rem, 1.1411rem + 0.1905vw, 1.3125rem);
+  --text-question--line-height: 1.3;
+  --text-question--letter-spacing: -0.008em;
+  /* Measured, in Inter: a stack's total, the Student's words (and table
+     cells, answers), a Widget's title, buttons and controls, labels. */
+  --text-total: clamp(1.75rem, 1.5643rem + 0.7619vw, 2.25rem);
+  --text-total--line-height: 1.05;
+  --text-total--letter-spacing: -0.02em;
+  --text-body: clamp(1rem, 0.9768rem + 0.0952vw, 1.0625rem);
+  --text-body--line-height: 1.55;
+  --text-body--letter-spacing: -0.004em;
+  --text-figure: 1.0625rem;
+  --text-figure--line-height: 1.3;
+  --text-figure--letter-spacing: -0.01em;
   --text-ui: 0.875rem;
   --text-ui--line-height: 1.35;
   --text-ui--letter-spacing: -0.003em;
+  --text-micro: 0.78125rem;
+  --text-micro--line-height: 1.3;
+  --text-micro--letter-spacing: 0.004em;
   /* A sentence set small (a note, a footer line): never under 16px on a phone,
      the ui size from 40rem. Labels of a word or two keep --text-ui or --text-micro. */
   --text-note: 1rem;
   --text-note--line-height: 1.45;
-  --text-body: clamp(1.03125rem, 0.7716rem + 0.3846vw, 1.125rem);
-  --text-body--line-height: 1.6;
-  --text-body--letter-spacing: -0.004em;
-  --text-lead: clamp(1.125rem, 0.6925rem + 0.641vw, 1.28125rem);
-  --text-lead--line-height: 1.28;
-  --text-lead--letter-spacing: -0.014em;
-  --text-title: clamp(1.5rem, 0.4611rem + 1.5385vw, 1.875rem);
-  --text-title--line-height: 1.1;
-  --text-title--letter-spacing: -0.028em;
-  --text-total: clamp(2rem, 0.2692rem + 2.5641vw, 2.625rem);
-  --text-total--line-height: 1;
-  --text-total--letter-spacing: -0.035em;
-  --text-display: clamp(2.375rem, 0.298rem + 3.077vw, 3.125rem);
-  --text-display--line-height: 1.04;
-  --text-display--letter-spacing: -0.036em;
-  /* Two larger steps for the public pages, set tight. hero: 36 to 56, the
-     Home h1 only. headline: 28 to 44, every other page's h1. */
-  --text-headline: clamp(1.75rem, 1.35rem + 1.65vw, 2.75rem);
-  --text-headline--line-height: 1.04;
-  --text-headline--letter-spacing: -0.036em;
-  --text-hero: clamp(2.25rem, 1.8rem + 1.85vw, 3.5rem);
-  --text-hero--line-height: 1.02;
-  --text-hero--letter-spacing: -0.036em;
+  /* The page's own size, outside the site's frame (which sets --text-body):
+     the live Lesson and the signed-in pages inherit it and lay out from it,
+     until each takes Ledger's type. */
+  --text-page: clamp(1.03125rem, 0.7716rem + 0.3846vw, 1.125rem);
+  --text-page--line-height: 1.6;
+  --text-page--letter-spacing: -0.004em;
 
-  /* Weight: bold is for the thing to look at next */
+  /* Weight: bold is for the thing to look at next, and nothing is heavier
+     than 680. Inter: running text, controls, strong and every amount, then
+     the wordmark. */
   --font-weight-text: 430;
   --font-weight-ui: 520;
   --font-weight-strong: 640;
-  --font-weight-focus: 740;
-  /* The Home h1 alone, a touch heavier than any other heading. */
-  --font-weight-hero: 760;
+  --font-weight-focus: 680;
+  /* The serif: running text, strong inside it, a statement, an h1, an h2,
+     a question. */
+  --font-weight-prose: 400;
+  --font-weight-prose-strong: 650;
+  --font-weight-statement: 430;
+  --font-weight-display: 560;
+  --font-weight-heading: 580;
+  --font-weight-question: 600;
 
   /* Corners: they nest */
   --radius-1: 0.25rem;
@@ -200,8 +233,8 @@
   --s8: 4rem;
   --s9: 6rem;
   --s10: 8rem;
-  /* Between two sections: 8rem in two columns, 6rem at 820, 4rem at 390. */
-  --section-space: var(--s8);
+  /* Between two sections: 6rem in two columns, 4rem at 820, 3rem at 390. */
+  --section-space: var(--s7);
 
   /* The page edge: 1rem at 320, 1.25rem at 390, 1.5rem at 820, 2rem at 1180,
      2.5rem at 1470. The steps are at the end of this file. */
@@ -232,6 +265,10 @@
   --split-columns: [text-start]
     calc(var(--split-x) - var(--inset) - var(--split-gap)) [text-end]
     var(--split-gap) [second-start] minmax(0, 1fr) [second-end];
+  /* Where a column that stays in view beside its stage stops: --s5 under the
+     header. One offset for every page; a page with a bar of its own under
+     the header adds the bar's height to it there. */
+  --sticky-top: calc(var(--header-height) + var(--s5));
 
   /* Depth: how far a block reaches back, and the same seen from the front */
   --depth: 0.75rem;
@@ -250,14 +287,39 @@
     0 24px 48px -16px light-dark(rgb(21 31 50 / 0.22), rgb(0 0 0 / 0.65));
   --shadow-thumb: 0 1px 3px rgb(0 0 0 / 0.25);
 
-  /* The live Lesson's royal blue, for the pin in src/styles/theme.css that
-     keeps the live Lesson on Slate as it looked before Ledger. Its own ticket
-     (#103) gives it Ledger's colours and removes these with the pin. */
-  --color-lesson-accent: #3d63db;
-  --color-lesson-accent-hi: #4d73ea;
-  --color-lesson-accent-lo: #3152c0;
-  --color-lesson-accent-text: #9bb6ff;
-  --color-lesson-on-accent: #f6f8fd;
+  /* The live Lesson's Building blocks name each amount's colour by a tone,
+     and its Chatbot can put any two tones side by side. Each tone is drawn
+     as a Ledger series: its face, its 1px edge, the words on its face and
+     its tint for words or an underline on a page. Royal is equity, plum the
+     machine, rust what is owed and grey the cart. Green takes profit's light
+     face, as the live Lesson's green was its light tone: drawn as cash it
+     would come within 7.4 of the machine on Paper and 7.7 of what is owed on
+     Slate under simulated colour blindness (OKLab ×100), short of Appendix
+     B's 8. As drawn, every two tones are at least 15.4 apart as they are and
+     8.9 under simulation, in both themes (tests/unit/site/colour-pairs.test.ts). */
+  --tone-royal: var(--color-equity);
+  --tone-royal-edge: var(--color-equity-edge);
+  --tone-royal-ink: var(--color-on-data);
+  --tone-royal-words: var(--color-equity-text);
+  --tone-green: var(--color-profit);
+  --tone-green-edge: var(--color-profit-edge);
+  --tone-green-ink: var(--color-on-profit);
+  --tone-green-words: var(--color-profit-text);
+  --tone-plum: var(--color-machine);
+  --tone-plum-edge: var(--color-machine-edge);
+  --tone-plum-ink: var(--color-on-data);
+  --tone-plum-words: var(--color-machine-text);
+  --tone-rust: var(--color-owes);
+  --tone-rust-edge: var(--color-owes-edge);
+  --tone-rust-ink: var(--color-on-data);
+  --tone-rust-words: var(--color-owes-text);
+  --tone-grey: var(--color-cart);
+  --tone-grey-edge: var(--color-cart-edge);
+  --tone-grey-ink: var(--color-on-data);
+  --tone-grey-words: var(--color-cart-text);
+  /* A loss in the live Lesson is a hole in quiet ink, as the kit draws one:
+     never the colour of an amount, and never red. */
+  --loss: var(--color-ink-quiet);
 
   /* Motion: times */
   --t-press: 90ms;
@@ -280,7 +342,7 @@
 @media (width >= 40rem) {
   :root {
     --gutter: 1.5rem;
-    --section-space: var(--s9);
+    --section-space: var(--s8);
     --text-note: var(--text-ui);
   }
 }
@@ -288,7 +350,7 @@
 @media (width >= 64rem) {
   :root {
     --gutter: 2rem;
-    --section-space: var(--s10);
+    --section-space: var(--s9);
     --header-height: 4rem;
   }
 }

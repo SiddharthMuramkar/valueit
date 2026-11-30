@@ -57,20 +57,24 @@
   gap: 0.25rem;
   padding-inline-start: calc(var(--bar-width) + 0.4rem);
 }
+/* Each block's line in the list is keyed in its tone's edge, which stands at
+   least 3:1 off the stage where a light face would not. */
 .stack-plot li {
   order: var(--legend-order);
-  border-inline-start: 3px solid var(--segment-tone);
+  border-inline-start: 3px solid var(--edge);
   padding-inline-start: 0.25rem;
   font-size: 0.8125rem;
   line-height: 1.2;
 }
+/* A block's face, flat, with its tone's 1px edge inside it. */
 .stack-plot [data-bar] {
   position: absolute;
   bottom: var(--segment-start);
   height: var(--segment-width);
   left: 0;
   width: var(--bar-width);
-  background: var(--segment-tone);
+  background: var(--face);
+  box-shadow: inset 0 0 0 1px var(--edge);
   transition:
     bottom 200ms,
     top 200ms,
@@ -83,6 +87,8 @@
 .stack-plot [data-adjustable]:active {
   cursor: grabbing;
 }
+/* Each block of a stack has its own spacing of lines, so blocks stay apart
+   without their colour. The lines are in the colour of the words on its face. */
 .stack-plot [data-bar]::after {
   content: "";
   position: absolute;
@@ -91,7 +97,7 @@
   background: repeating-linear-gradient(
     0deg,
     transparent 0 var(--pattern-gap),
-    #111 0 calc(var(--pattern-gap) + 1px)
+    var(--ink) 0 calc(var(--pattern-gap) + 1px)
   );
 }
 .stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
@@ -113,34 +119,6 @@
   --primary-foreground: var(--color-on-accent);
   --muted-foreground: var(--color-ink-quiet);
   --border: var(--color-line);
-
-  /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
-  --original-tone-green: #0f7c55;
-  --original-tone-plum: #a8408f;
-  --original-tone-rust: #b73c1c;
-  --original-tone-grey: #5e6a79;
-  --tone-royal: #3d63db;
-  --tone-green: #97edb6;
-  --tone-plum: #b28ce1;
-  --tone-rust: #cd782e;
-  --tone-grey: #515766;
-
-  --tone-royal-ink: #fff;
-  --tone-grey-ink: #fff;
-  --tone-plum-ink: var(--background);
-  --tone-green-ink: var(--background);
-  --tone-rust-ink: var(--background);
-
-  /* Each tone's lighter tint, for the Chatbot's words about an amount. */
-  --tone-royal-words: #9bb6ff;
-  --tone-green-words: #97edb6;
-  --tone-plum-words: #d9baff;
-  --tone-rust-words: #f8b882;
-  --tone-grey-words: #b9c5d5;
-  --link: #9bb6ff;
-
-  /* A loss is never drawn in the colour of a profit, or of any amount. */
-  --loss: #ff7b8a;
 }
 
 @theme inline {
@@ -225,13 +203,14 @@ article:has(> .widget-pair)
 
 /*
  * Linked highlighting. The Chatbot's words about an amount carry its colour:
- * underlined in it and written in its tint. Touching them puts the lamp on the
- * amount, and the rest of the Widget falls into shade.
+ * written and underlined in its tint, the shade of it made for words on a page.
+ * Touching them puts the lamp on the amount, and the rest of the Widget falls
+ * into shade.
  */
 .words-about-an-amount {
   color: var(--words-tint);
   font-weight: 600;
-  text-decoration: underline 2px var(--words-tone);
+  text-decoration: underline 2px var(--words-tint);
   text-underline-offset: 0.2em;
   border-radius: 0.25rem;
   cursor: pointer;
@@ -241,8 +220,9 @@ article:has(> .widget-pair)
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+/* Lit, as anything chosen or lit is: the words keep their tint on it. */
 .words-about-an-amount[data-lit] {
-  background-color: color-mix(in srgb, var(--words-tone) 30%, transparent);
+  background-color: var(--color-wash-strong);
 }
 [data-amount] {
   transition: opacity 140ms;
@@ -272,35 +252,85 @@ article:has(> .widget-pair)
   animation: widget-arrives 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-/* The Chatbot's thinking mark: three small bars that stack and clear. */
-@keyframes thinking-bar {
-  0%,
-  100% {
-    opacity: 0.25;
-    scale: 0.6 1;
-  }
-  50% {
-    opacity: 1;
-    scale: 1 1;
+/* A Test intuition's verdict, its mark and its word, fades in. It does not pop. */
+@keyframes verdict-arrives {
+  from {
+    opacity: 0;
   }
 }
+.verdict-arrives {
+  animation: verdict-arrives var(--t-fast) var(--ease-out) both;
+}
+
+/* The Chatbot's thinking mark: a small stack being built, as the Chatbot is
+   building its reply. Three flat bars in quiet ink, 4px tall and 1px apart,
+   16, 12 and 8px wide from the bottom up. Drawn as borders, so forced colours
+   keep them. */
 .thinking-mark {
   display: inline-grid;
-  gap: 0.25rem;
+  justify-items: center;
+  gap: 1px;
+  color: var(--color-ink-quiet);
 }
 .thinking-mark > span {
   display: block;
-  width: 2rem;
-  height: 0.25rem;
-  border-radius: 9999px;
-  background: var(--primary);
-  animation: thinking-bar 1.2s ease-in-out infinite;
+  height: 0;
+  border-top: 0.25rem solid currentColor;
+}
+.thinking-mark > span:nth-child(1) {
+  width: 0.5rem;
 }
 .thinking-mark > span:nth-child(2) {
-  animation-delay: 0.2s;
+  width: 0.75rem;
 }
 .thinking-mark > span:nth-child(3) {
-  animation-delay: 0.4s;
+  width: 1rem;
+}
+
+/* They appear one every 400ms from the bottom, then clear together. With
+   reduced motion they stand still, all three shown. */
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-mark > span {
+    animation-duration: 1.6s;
+    animation-timing-function: step-end;
+    animation-iteration-count: infinite;
+  }
+  .thinking-mark > span:nth-child(1) {
+    animation-name: thinking-top;
+  }
+  .thinking-mark > span:nth-child(2) {
+    animation-name: thinking-middle;
+  }
+  .thinking-mark > span:nth-child(3) {
+    animation-name: thinking-bottom;
+  }
+}
+@keyframes thinking-bottom {
+  0% {
+    opacity: 0;
+  }
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes thinking-middle {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes thinking-top {
+  0% {
+    opacity: 0;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -309,7 +339,7 @@ article:has(> .widget-pair)
     transition: none;
   }
   .widget-arrives,
-  .thinking-mark > span {
+  .verdict-arrives {
     animation: none;
   }
 }
@@ -332,9 +362,9 @@ article:has(> .widget-pair)
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    letter-spacing: var(--text-body--letter-spacing);
+    font-size: var(--text-page);
+    line-height: var(--text-page--line-height);
+    letter-spacing: var(--text-page--letter-spacing);
     font-weight: var(--font-weight-text);
     font-optical-sizing: auto;
     font-synthesis-style: none;
@@ -354,40 +384,53 @@ article:has(> .widget-pair)
     text-wrap: pretty;
   }
 
-  ::selection {
-    background-color: var(--color-accent);
-    color: var(--color-on-accent);
+  /* Emphasis is weight, and nothing is heavier than 680: left to the browser,
+     a strong is "bolder", 700 or more. Text in the serif sets its own. */
+  b,
+  strong {
+    font-weight: var(--font-weight-strong);
   }
 
-  /* A link in running text: light blue, always underlined, the same once
-     visited. A link with a class of its own is styled by its component. */
+  /* Selection takes the strong wash and leaves the words their colour: an
+     ink fill is too heavy across running serif (docs/design-spec.md §4.7). */
+  ::selection {
+    background-color: var(--color-wash-strong);
+  }
+
+  /* A link in running text (§6.2): ink, underlined 1px in the edge colour.
+     With a pointer over it the underline turns ink and 2px; the same once
+     visited; quiet ink while pressed. A link with a class of its own is
+     styled by its component, and TextLink draws this same look. */
   a:not([class]) {
     color: var(--color-accent-text);
     text-decoration-line: underline;
+    text-decoration-color: var(--color-edge);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
     border-radius: var(--radius-1);
   }
 
+  a:not([class]):visited {
+    color: var(--color-accent-text);
+  }
+
   a:not([class]):active {
-    color: var(--color-ink);
+    color: var(--color-ink-quiet);
   }
 
   @media (hover: hover) {
     a:not([class]):hover {
+      text-decoration-color: var(--color-ink);
       text-decoration-thickness: 2px;
     }
   }
 
-  /* One focus ring everywhere: light blue, two pixels, standing off. */
+  /* One focus ring everywhere (§4.7): 2px of ink, standing 2px off, so the
+     gap shows the surface and the ring reads on a block, on a primary button
+     and on paper alike. */
   :focus-visible {
-    outline: 2px solid var(--color-accent-text);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
-  }
-
-  /* On a raised stage the ring is ink, which stands off the blue blocks. */
-  [data-stage] :focus-visible {
-    outline-color: var(--color-ink);
   }
 
   /* A heading or main that takes focus from a skip link shows no ring. */
@@ -395,11 +438,53 @@ article:has(> .widget-pair)
     outline: none;
   }
 
+  /* Anything pressable shows the pointer, and an unavailable one does not
+     (§4.7). A part that is dragged sets its own. */
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    label:has(> input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="submit"],
+      [type="button"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+
+  :where(:disabled, [aria-disabled="true"]) {
+    cursor: default;
+  }
+
+  /* An in-page jump lights where it lands (§4.5): the heading or question it
+     names, or the h2 of the section it names, runs from the strong wash to
+     clear. Never a whole page: the main a skip link names is left out. */
+  :is(h1, h2, h3, h4, dt):target,
+  section:target h2:not([data-stage] *) {
+    border-radius: var(--radius-1);
+    animation: target-flash 1.2s var(--ease-in);
+  }
+
   @media (forced-colors: active) {
-    :focus-visible,
-    [data-stage] :focus-visible {
+    :focus-visible {
       outline-color: Highlight;
     }
+  }
+}
+
+@keyframes target-flash {
+  from {
+    background-color: var(--color-wash-strong);
   }
 }
 

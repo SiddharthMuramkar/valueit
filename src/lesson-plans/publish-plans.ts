@@ -19,7 +19,7 @@ export async function publishPlans(folder = "docs/lesson-plans") {
     const markdown = readFileSync(location, "utf8");
     try {
       const plan = readPlan(markdown);
-      const name = /^([^/]+)\/(\d+)-.+\.md$/.exec(file);
+      const name = /^([^/]+)\/(\d{2})-[^/]+\.md$/.exec(file);
       if (!name || Number(name[2]) !== plan.lesson)
         throw new Error("The filename must name the Topic and Lesson number.");
       const topic = name[1];

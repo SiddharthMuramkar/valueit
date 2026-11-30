@@ -125,7 +125,13 @@ export function asRecorded(
   const answer = testIntuition?.asked.answers.find(
     ({ letter }) => letter === asked.answer,
   );
-  if (!testIntuition || !answer) return undefined;
+  if (
+    !answer ||
+    !testIntuition ||
+    asked.shown?.versionId !== attempt.versionId ||
+    asked.shown.question !== testIntuition.asked.number
+  )
+    return undefined;
   const { asked: question, picks } = testIntuition;
   if (picks.some((pick) => pick.right || pick.answer === asked.answer)) {
     return undefined;
@@ -151,6 +157,13 @@ export async function goOn(student: Person, lesson: number) {
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
   const last = attempt.idea.number === attempt.plan.ideas.length;
+  if (
+    last &&
+    !attempt.plan.testIntuitions.every((question) =>
+      picksOn(question.number, attempt.conversation).some((pick) => pick.right),
+    )
+  )
+    return false;
   const moved = await database()
     .update(lessonAttempts)
     .set(
@@ -172,7 +185,7 @@ export async function goOn(student: Person, lesson: number) {
 }
 
 /** A turn that has ended, as it is saved. */
-export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
+export type EndedTurn = Omit<Exchange, "widget" | "planChanged"> & {
   /** The reply exactly as the model wrote it. */
   replyAsWritten: string;
   /** The amounts on each Widget on screen, as the Chatbot was given them. */
@@ -192,6 +205,7 @@ export async function saveExchange(
   attempt: Attempt,
   {
     did,
+    idea,
     reply,
     amountsSet,
     replyAsWritten,
@@ -201,7 +215,7 @@ export async function saveExchange(
   }: EndedTurn,
 ): Promise<Exchange | undefined> {
   const exchange = {
-    idea: correctedIdea ?? attempt.idea.number,
+    idea,
     did,
     reply,
     amountsSet,
@@ -223,18 +237,16 @@ export async function saveExchange(
     )
     .for("update");
   try {
-    await database().batch([
-      database()
-        .insert(exchanges)
-        .values({
-          // A stale tab cannot append to an idea or version the Student has left.
-          // A missing id makes the whole batch roll back, including its Widgets.
-          attemptId: sql`(${samePosition})`,
-          place: attempt.conversation.length + 1,
-          ...exchange,
-          replyAsWritten,
-          amounts: given,
-        }),
+    await db.batch([
+      db.insert(exchanges).values({
+        // A stale tab cannot append to an idea or version the Student has left.
+        // A missing id makes the whole batch roll back, including its Widgets.
+        attemptId: sql`(${samePosition})`,
+        place: attempt.conversation.length + 1,
+        ...exchange,
+        replyAsWritten,
+        amounts: given,
+      }),
       ...(correction
         ? [
             db
@@ -251,14 +263,14 @@ export async function saveExchange(
       ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
   } catch (error) {
-    if (tookThePlace(error)) return undefined;
+    if (attemptMoved(error)) return undefined;
     throw error;
   }
   return exchange;
 }
 
-/** Whether saving failed because another turn had saved that place first. */
-function tookThePlace(error: unknown) {
+/** Another tab changed the idea or Plan, or already saved this place. */
+function attemptMoved(error: unknown) {
   const conflict = (cause: unknown) =>
     typeof cause === "object" &&
     cause !== null &&

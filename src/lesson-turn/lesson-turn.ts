@@ -4,7 +4,11 @@
 
 import type { Person } from "@/access/access";
 import { aiServices } from "@/ai-services/ai-services";
-import type { Exchange, TurnAsked } from "@/lesson-attempts/exchange";
+import {
+  type Exchange,
+  picksOn,
+  type TurnAsked,
+} from "@/lesson-attempts/exchange";
 import {
   asRecorded,
   attemptAt,
@@ -40,13 +44,29 @@ export async function takeTurn(
   if (!did || (did.kind === "opened") === hasOpenedIdea(attempt)) {
     return undefined;
   }
-  const correction = !attempt.finished && attempt.corrections.at(-1);
+  const correction = attempt.corrections.at(-1);
+  const adopting = !!correction && !attempt.finished;
   const plan = correction ? readPlan(correction.markdown) : attempt.plan;
-  const idea = plan.ideas[Math.min(attempt.idea.number, plan.ideas.length) - 1];
   const replaced = correction ? replacedQuestions(attempt.plan, plan) : [];
-  const recorded = replaced.length
-    ? { ...did, replacedQuestions: replaced }
-    : did;
+  const recorded =
+    adopting && replaced.length ? { ...did, replacedQuestions: replaced } : did;
+  const previousIdea =
+    plan.ideas[Math.min(attempt.idea.number, plan.ideas.length) - 1];
+  const earlierQuestion =
+    adopting &&
+    plan.ideas.find(
+      (idea) =>
+        idea.number < previousIdea.number &&
+        idea.testIntuition !== undefined &&
+        (replaced.includes(idea.testIntuition) ||
+          !picksOn(idea.testIntuition, attempt.conversation).some(
+            (pick) => pick.right,
+          )),
+    );
+  const resumeAt = earlierQuestion || previousIdea;
+  // Explain a pick against the question that was on screen, even if the
+  // Student now needs to revisit an earlier question before finishing.
+  const idea = did.kind === "picked" ? previousIdea : resumeAt;
   const testIntuition = testIntuitionOn({ ...attempt, plan, idea });
   if (testIntuition && replaced.includes(testIntuition.asked.number))
     testIntuition.picks = [];
@@ -71,12 +91,13 @@ export async function takeTurn(
   const { words, built, amountsSet } = readReply(reply, widgets);
   const exchange = await saveExchange(attempt, {
     did: recorded,
-    reply: correction
+    reply: adopting
       ? [...attempt.corrections.map(({ sentence }) => sentence), words].join(
           "\n\n",
         )
       : words,
-    correctedIdea: correction ? idea.number : undefined,
+    correctedIdea: adopting ? resumeAt.number : undefined,
+    idea: idea.number,
     amountsSet,
     replyAsWritten: reply,
     given: amountsOf(widgets),
@@ -85,7 +106,7 @@ export async function takeTurn(
   return (
     exchange && {
       ...exchange,
-      ...(correction && { planChanged: true }),
+      ...(adopting && { planChanged: true }),
       ...(built[0] && { widget: built[0] }),
     }
   );

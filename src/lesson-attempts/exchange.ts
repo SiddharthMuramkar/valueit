@@ -30,13 +30,21 @@ export type StudentDid = StudentAction & {
 /** A pick, as code recorded it. */
 export type Picked = Extract<StudentDid, { kind: "picked" }>;
 
+export function pickedOnEarlierQuestion(did: Picked) {
+  return did.replacedQuestions?.includes(did.testIntuition) === true;
+}
+
 /**
  * What the browser asks a turn for. A pick names only its answer: whether it
  * is right is the server's to say.
  */
 export type TurnAsked =
   | Exclude<StudentDid, Picked>
-  | { kind: "picked"; answer: string };
+  | {
+      kind: "picked";
+      answer: string;
+      shown?: { versionId: string; question: number };
+    };
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {

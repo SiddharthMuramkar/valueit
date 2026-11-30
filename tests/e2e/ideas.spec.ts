@@ -573,7 +573,12 @@ test("a finished attempt reopens with the correction beside its original summary
     await goOnOn(page).click();
     await expect(page.getByText("Lesson finished")).toBeVisible();
     const exchanges = await saidOn(page).allTextContents();
-    await publish(correctedLesson);
+    await publish(
+      correctedLesson.replace(
+        "### 3. What the cart owns and owes",
+        "### 3. The corrected balance sheet",
+      ),
+    );
     await page.reload();
     await expect(page.getByText(correction, { exact: true })).toBeVisible();
     await expect(
@@ -589,6 +594,10 @@ test("a finished attempt reopens with the correction beside its original summary
         name: "The cart's balance sheet",
       }),
     ).toBeVisible();
+    await stuckOn(page).click();
+    await expect(
+      saidOn(page).filter({ hasText: "Scripted reply" }).last(),
+    ).toContainText("The corrected balance sheet");
   });
 });
 
@@ -602,6 +611,9 @@ test("a correction changing a Test intuition keeps the old pick in the conversat
     await goOnTo(page, 2);
     const newQuestion =
       "After the lender has been paid, what can Maya receive?";
+    const stale = await page.context().newPage();
+    await stale.goto(lessonOne);
+    await expect(answerOn(stale, firstRight)).toBeEnabled();
     await publish(correctedLesson.replace(first.question, newQuestion));
     await answerOn(page, firstRight).click();
     await expect(testIntuitionOn(page)).toContainText(newQuestion);
@@ -610,8 +622,45 @@ test("a correction changing a Test intuition keeps the old pick in the conversat
       correction,
     ]);
     await expect(answerOn(page, firstRight)).toBeEnabled();
+    const staleResponse = stale.waitForResponse((response) =>
+      response.url().endsWith(turnAddress),
+    );
+    await answerOn(stale, firstRight).click();
+    expect((await staleResponse).status()).toBe(409);
+    await expect(testIntuitionOn(stale)).toContainText(newQuestion);
+    await expect(answerOn(stale, firstRight)).toBeEnabled();
+    await stale.close();
     await expect(goOnOn(page)).toHaveCount(0);
     await pick(page, firstRight);
     await expect(goOnOn(page)).toBeVisible();
+  });
+});
+
+test("an earlier Test intuition changed by a correction must be answered before finishing", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await onEarlierPlan(email, async (publish) => {
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveCount(1);
+    await goOnTo(page, 2);
+    await pick(page, firstRight);
+    await goOnTo(page, 3);
+    await publish(
+      correctedLesson.replace(
+        first.question,
+        "After the bank is paid, what can Maya receive?",
+      ),
+    );
+    await stuckOn(page).click();
+    await expect(saidOn(page).last()).toContainText(correction);
+    await expect(page.getByText("Idea 2 of 3")).toBeVisible();
+    expect((await page.request.post(goOnAddress)).status()).toBe(409);
+    await pick(page, firstRight);
+    await goOnOn(page).click();
+    await expect(page.getByText("Idea 3 of 3")).toBeVisible();
+    await pick(page, secondRight);
+    await goOnOn(page).click();
+    await expect(page.getByText("Lesson finished")).toBeVisible();
   });
 });

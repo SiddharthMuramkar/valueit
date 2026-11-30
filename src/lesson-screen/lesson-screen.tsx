@@ -93,6 +93,7 @@ export function LessonScreen({
             <WidgetPane />
             {testIntuition && (
               <TestIntuition
+                versionId={attempt.versionId}
                 number={testIntuition.asked.number}
                 question={testIntuition.asked.question}
                 // Which answer is right never leaves the server before a pick.

@@ -70,7 +70,7 @@ export const lessonAttempts = pgTable(
       .references(() => people.id, { onDelete: "cascade" }),
     topic: text().notNull(),
     lesson: integer().notNull(),
-    /** The Plan version the attempt started on. */
+    /** The pinned version, updated only when a turn adopts a teaching correction. */
     planVersionId: uuid("plan_version_id")
       .notNull()
       .references(() => lessonPlanVersions.id),

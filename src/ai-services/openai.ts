@@ -1,5 +1,9 @@
 import OpenAI from "openai";
-import type { Picked, StudentDid } from "@/lesson-attempts/exchange";
+import {
+  type Picked,
+  pickedOnEarlierQuestion,
+  type StudentDid,
+} from "@/lesson-attempts/exchange";
 import type { SavedWidget } from "@/widgets/amounts";
 import type { AiServices, TeachingTurn } from "./ai-services";
 
@@ -114,10 +118,7 @@ function whereTheTestIntuitionStands(
   const { asked } = testIntuition;
   const picks = [
     ...testIntuition.picks,
-    ...(did.kind === "picked" &&
-    !did.replacedQuestions?.includes(did.testIntuition)
-      ? [did]
-      : []),
+    ...(did.kind === "picked" && !pickedOnEarlierQuestion(did) ? [did] : []),
   ];
   if (picks.some(({ right }) => right)) {
     return `The Student has picked the right answer to Test intuition ${asked.number}. They can press Go on when they are ready to move on.`;
@@ -163,7 +164,7 @@ function whatTheStudentDid(
 }
 
 function aPick(did: Picked, testIntuition: TeachingTurn["testIntuition"]) {
-  if (did.replacedQuestions?.includes(did.testIntuition)) {
+  if (pickedOnEarlierQuestion(did)) {
     return `The Student picked "${did.text}" on the earlier Plan. A correction replaced that question. Help them continue on the corrected idea.`;
   }
   const verdict = did.right ? "right" : "wrong";

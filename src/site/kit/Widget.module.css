@@ -51,13 +51,13 @@
   justify-self: end;
 }
 
-/* One step below the section heading beside it, so the page's heading
-   leads and the frame's name follows. */
+/* The frame's name, measured in Inter at the figure size: the page's serif
+   heading leads, and the Widget's title follows it. */
 .title {
   max-inline-size: 20em;
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
+  font-size: var(--text-figure);
+  line-height: var(--text-figure--line-height);
+  letter-spacing: var(--text-figure--letter-spacing);
   font-weight: var(--font-weight-strong);
   text-wrap: balance;
 }

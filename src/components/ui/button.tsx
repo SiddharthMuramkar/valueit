@@ -1,28 +1,52 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import {
+  type ButtonSize,
+  type ButtonStrength,
+  buttonClasses,
+} from "@/site/ui/ButtonLink";
+import look from "@/site/ui/ButtonLink.module.css";
 
-type Variant = "primary" | "outline";
+/**
+ * Every action's look, for a button or a link that should look like one: the
+ * one the site's buttons wear (docs/design-spec.md §6.1).
+ */
+export const buttonLook = buttonClasses;
 
-/** How a button looks, for the few links that should look like one. */
-export function buttonLook(variant: Variant = "primary") {
-  return cn(
-    "inline-flex h-10 cursor-pointer items-center justify-center rounded-md px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
-    variant === "primary"
-      ? "bg-primary text-primary-foreground"
-      : "border border-border text-foreground",
-  );
-}
+type Props = ComponentProps<"button"> & {
+  variant?: ButtonStrength;
+  size?: ButtonSize;
+  /**
+   * Waiting on what it started, as Send does for its reply: the words stay,
+   * the button is unavailable, and the thinking mark stands before them.
+   * The page ignores presses meanwhile.
+   */
+  busy?: boolean;
+};
 
 export function Button({
   className,
   variant,
+  size,
+  busy = false,
+  children,
   ...props
-}: ComponentProps<"button"> & { variant?: Variant }) {
+}: Props) {
   return (
     <button
       data-slot="button"
-      className={cn(buttonLook(variant), className)}
+      className={cn(buttonClasses(variant, size), className)}
       {...props}
-    />
+      aria-disabled={busy || props["aria-disabled"]}
+    >
+      {busy && (
+        <span className={look.mark} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      )}
+      {children}
+    </button>
   );
 }

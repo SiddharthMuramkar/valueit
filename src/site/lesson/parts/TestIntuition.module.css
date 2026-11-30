@@ -2,7 +2,7 @@
 .testIntuition {
   container-type: inline-size;
   display: grid;
-  gap: 1rem;
+  gap: var(--s4);
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -26,30 +26,35 @@
   color: var(--color-ink-quiet);
 }
 
+/* The question is said, so it is set in the serif. */
 .question {
   max-inline-size: 30em;
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-family: var(--font-serif);
+  font-size: var(--text-question);
+  line-height: var(--text-question--line-height);
+  letter-spacing: var(--text-question--letter-spacing);
+  font-weight: var(--font-weight-question);
   color: var(--color-ink);
   text-wrap: balance;
 }
 
-/* Narrow: the answers stack. Wide enough: two by two. */
+/* Stacked, and two by two from 34rem of room. Nothing stretches: an answer
+   that carries a verdict spans both columns, so its reason gets a full line
+   and its neighbour keeps its own height. */
 .answers {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
+  gap: var(--s2);
   align-items: start;
 }
 
-@container (min-width: 20rem) {
+@container (min-width: 34rem) {
   .answers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* A struck answer opens its "why"; its neighbour keeps its own height
-       rather than stretching into an empty box beside it. */
-    align-items: start;
+  }
+
+  .answer[data-verdict] {
+    grid-column: 1 / -1;
   }
 }
 
@@ -59,23 +64,25 @@
   min-inline-size: 0;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-3);
+  background-color: var(--color-raised);
   color: var(--color-ink);
   transition:
     background-color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out),
-    color var(--t-fast) var(--ease-out);
+    box-shadow var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
 }
 
 .pick {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.75rem;
+  column-gap: var(--s3);
   align-items: start;
-  min-block-size: 3.5rem;
-  padding: 0.875rem 0.875rem 0.875rem 0.75rem;
+  padding: 0.875rem;
   border-radius: inherit;
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: var(--text-body--line-height);
   letter-spacing: var(--text-body--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: inherit;
@@ -87,7 +94,7 @@
 /* The ring goes round the whole answer, its reason included, and is drawn
    on the button itself where :has() is missing. */
 .pick:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -97,9 +104,8 @@
   }
 
   .answer:has(.pick:focus-visible) {
-    outline: 3px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
-    border-color: var(--color-accent);
   }
 }
 
@@ -110,23 +116,23 @@
   block-size: 1lh;
 }
 
+/* The letter box. Its edge is invisible here; forced colours draw it. */
 .key {
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border: 1px solid var(--color-line);
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border: 1px solid transparent;
   border-radius: var(--radius-1);
-  background: var(--color-wash);
-  font-size: var(--text-ui);
+  background-color: var(--color-wash-strong);
+  font-size: var(--text-micro);
   line-height: 1;
   font-weight: var(--font-weight-strong);
   text-transform: uppercase;
   color: var(--color-ink-quiet);
   transition:
     background-color var(--t-fast) var(--ease-out),
-    border-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out);
 }
 
@@ -136,7 +142,7 @@
 
 .text {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--s1);
   min-inline-size: 0;
   text-wrap: pretty;
 }
@@ -145,7 +151,7 @@
   cursor: default;
 }
 
-/* Done, and not the one picked: quiet, out of the way. */
+/* Over, and not the one picked: quiet, out of the way. */
 .answer[data-closed]:not([data-verdict]) {
   border-color: var(--color-line);
   color: var(--color-ink-quiet);
@@ -159,85 +165,88 @@
 }
 
 .answer[data-verdict] .pick {
-  padding-block-end: 0.25rem;
+  padding-block-end: var(--s1);
 }
 
-.why {
-  padding: 0 0.875rem 0.875rem calc(0.75rem + 1.75rem + 0.75rem);
-  font-size: var(--text-ui);
+/* A verdict's reason and the hint are the Chatbot speaking: the serif at
+   16px. */
+.why,
+.hintWords {
+  font-family: var(--font-serif);
+  font-size: 1rem;
   line-height: 1.5;
-  letter-spacing: var(--text-ui--letter-spacing);
-  color: var(--color-ink);
+  font-weight: var(--font-weight-prose);
   text-wrap: pretty;
 }
 
-/* A wrong pick: a broken edge, a cross and words. Never red. */
+/* The reason sits under the answer's words. */
+.why {
+  padding: 0 0.875rem 0.875rem calc(0.875rem + 1.625rem + var(--s3));
+  color: var(--color-ink);
+}
+
+/* A wrong pick: a broken edge, no fill, a cross and words. Never red. */
 .answer[data-verdict="wrong"] {
   border-style: dashed;
   border-color: var(--color-edge);
+  background-color: transparent;
 }
 
 .answer[data-verdict="wrong"] .pick {
   color: var(--color-ink-quiet);
 }
 
-.answer[data-verdict="wrong"] .verdict {
-  color: var(--color-ink);
-}
-
+.answer[data-verdict="wrong"] .verdict,
 .answer[data-verdict="wrong"] .key {
-  border-style: dashed;
-  border-color: var(--color-edge);
-  background: none;
   color: var(--color-ink);
 }
 
-/* The right pick: calm green, a tick and the word. */
+/* The right pick: a green edge and wash, a tick in a filled box, the word. */
 .answer[data-verdict="right"] {
   border-color: var(--color-correct-edge);
-  background: var(--color-correct-wash);
+  background-color: var(--color-correct-wash);
 }
 
 .answer[data-verdict="right"] .key {
-  border-color: var(--color-correct);
-  background: none;
-  color: var(--color-correct);
+  background-color: var(--color-correct-edge);
+  color: var(--color-on-correct);
 }
 
 .answer[data-verdict="right"] .verdict {
   color: var(--color-correct);
 }
 
-/* An answer still open answers the pointer. */
-.answer:not([data-closed]):has(.pick:hover) {
-  background: var(--color-wash);
-  border-color: var(--color-ink-quiet);
+/* An answer still open answers the pointer with an ink edge and a soft ring,
+   and a press moves it 1px down onto a deeper fill. */
+@media (hover: hover) {
+  .answer:not([data-closed]):has(.pick:hover) {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-wash);
+  }
 }
 
-.answer:not([data-closed]):has(.pick:hover) .key {
-  border-color: var(--color-ink-quiet);
-  color: var(--color-ink);
-}
-
+/* The deeper fill is one colour laid over the raised fill as an image, so
+   the wash darkens what is under it. A layer, not a gradient. */
 .answer:not([data-closed]):has(.pick:active) {
-  background: var(--color-wash-strong);
+  translate: 0 1px;
+  background-image: linear-gradient(
+    var(--color-wash-strong),
+    var(--color-wash-strong)
+  );
 }
 
 .stuck {
   justify-self: start;
 }
 
+/* The hint: a bar at the start edge, a label, and the Chatbot's words. */
 .hint {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--s1);
   max-inline-size: 36em;
-  padding: 0.25rem 0 0.25rem 1rem;
+  padding: var(--s1) 0 var(--s1) var(--s4);
   border-inline-start: 2px solid var(--color-edge);
-  font-size: var(--text-ui);
-  line-height: 1.5;
-  letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink);
-  text-wrap: pretty;
 }
 
 .hintLabel {
@@ -248,41 +257,20 @@
   color: var(--color-ink-quiet);
 }
 
+/* A verdict, its mark, its reason and the hint arrive in one short fade.
+   Nothing pops. */
 @media (prefers-reduced-motion: no-preference) {
   .verdict,
   .why,
-  .hint {
-    animation: arrive var(--t-base) var(--ease-out) both;
-  }
-
+  .hint,
   .answer[data-verdict] .key svg {
-    animation: pop var(--t-move) var(--ease-spring) both;
-  }
-
-  .answer {
-    transition:
-      background-color var(--t-fast) var(--ease-out),
-      border-color var(--t-fast) var(--ease-out),
-      color var(--t-fast) var(--ease-out),
-      scale var(--t-press) var(--ease-out);
-  }
-
-  .answer:not([data-closed]):has(.pick:active) {
-    scale: 0.985;
+    animation: fade var(--t-fast) var(--ease-out) both;
   }
 }
 
-@keyframes arrive {
+@keyframes fade {
   from {
     opacity: 0;
-    translate: 0 0.375rem;
-  }
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    scale: 0.4;
   }
 }
 

@@ -1,16 +1,38 @@
-/* Lead size in ink, with room for --lines lines kept whatever it says. */
+/* The line that answers, in the serif at the prose size, with room for
+   --lines lines kept whatever it says. When it changes, the changed amounts
+   (in strong) start on a wash that fades; with reduced motion the words
+   simply change. */
 .sentence {
   margin: 0;
   max-inline-size: var(--measure);
-  min-block-size: calc(var(--lines) * var(--text-lead--line-height) * 1em);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-text);
+  min-block-size: calc(var(--lines) * var(--text-prose--line-height) * 1em);
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+  font-weight: var(--font-weight-prose);
   color: var(--color-ink);
   text-wrap: pretty;
 
   & strong {
-    font-weight: var(--font-weight-strong);
+    margin-inline: -0.125em;
+    padding-inline: 0.125em;
+    border-radius: var(--radius-1);
+    font-weight: var(--font-weight-prose-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sentence[data-changed] strong {
+    animation: wash 1.2s var(--ease-out) both;
+  }
+
+  @keyframes wash {
+    from {
+      background-color: var(--color-wash-strong);
+    }
+    to {
+      background-color: transparent;
+    }
   }
 }

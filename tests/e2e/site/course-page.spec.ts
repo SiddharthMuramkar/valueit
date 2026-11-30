@@ -1,12 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
+import { accounting101Lessons } from "../../../src/site/content/course";
 import { coursePage } from "../../../src/site/content/course-page";
 import { shared } from "../../../src/site/content/shared";
+import { accessButton } from "../../../src/site/content/status";
 import { settle } from "./visit";
 
 // The Course as a ledger (docs/design-spec.md §9.4), measured in the browser:
-// Accounting 101's name stays beside its twelve Lessons, each row in its type
-// with its state as a tag, the total under its rule, the foot's one primary
-// button, and a jump to a Topic's id, at a laptop's width and a phone's.
+// the opening and the scale's band, Accounting 101's name beside its twelve
+// Lessons, each row in its type with its state as a tag, the total under its
+// rule, the foot's buttons, and a jump to a Topic's id, at a laptop's width
+// and a phone's. The words the ticket and the spec name are written out here;
+// every other sentence, and the Lesson titles, come from content.
 
 const laptop = { width: 1180, height: 820 };
 const phone = { width: 390, height: 844 };
@@ -39,7 +43,7 @@ function lessonsOf(page: Page) {
 }
 
 for (const viewport of [laptop, phone]) {
-  test(`the opening holds the h1, the lead and the dated status line, then the Course scale stands clear of them, ${viewport.width} wide`, async ({
+  test(`the opening holds the h1, the lead and the dated status line, and the Course scale stands a section's space below them, ${viewport.width} wide`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -57,7 +61,7 @@ for (const viewport of [laptop, phone]) {
     );
     const scale = await box(page, page.locator('[data-widget="course-scale"]'));
     const clear = Number.parseFloat(
-      await resolved(page, "padding-top", "var(--s8)"),
+      await resolved(page, "padding-top", "var(--section-space)"),
     );
     expect(scale.y - (status.y + status.height)).toBeGreaterThanOrEqual(
       clear - 1,
@@ -97,7 +101,7 @@ for (const scheme of ["light", "dark"] as const) {
       );
       // On the split line, under each Topic's "Lesson titles not set yet".
       const plan = page
-        .getByText(coursePage.provisional.note, { exact: true })
+        .getByText("Lesson titles not set yet", { exact: true })
         .last();
       expect(Math.round((await box(page, total)).x)).toBe(
         Math.round((await box(page, plan)).x),
@@ -119,7 +123,9 @@ for (const scheme of ["light", "dark"] as const) {
         await resolved(page, "color", "var(--color-ink-quiet)"),
       );
       await expect(number).toHaveCSS("font-variant-numeric", /tabular-nums/);
-      const title = row.getByText("How profit is counted", { exact: true });
+      const title = row.getByText(accounting101Lessons[1].title, {
+        exact: true,
+      });
       await expect(title).toHaveCSS("font-family", /^"?Inter Variable"?,/);
       await expect(title).toHaveCSS(
         "font-size",
@@ -152,7 +158,7 @@ for (const scheme of ["light", "dark"] as const) {
       const bar = row.locator('[data-widget="lesson-minutes"]');
       await expect(bar).toBeVisible();
       await expect(bar.locator('[data-lay="flat"]')).toHaveCount(1);
-      const title = row.getByText("What a company owns, owes and earns", {
+      const title = row.getByText(accounting101Lessons[0].title, {
         exact: true,
       });
       const [barBox, titleBox] = [await box(page, bar), await box(page, title)];
@@ -184,7 +190,7 @@ for (const scheme of ["light", "dark"] as const) {
       );
     });
 
-    test("the foot has two paragraphs, then 'Go through a sample Lesson' in the primary look", async ({
+    test("the foot has two paragraphs, then 'Go through a sample Lesson' in the primary look, and the access button after it in the secondary", async ({
       page,
     }) => {
       await page.goto("/course");
@@ -206,6 +212,22 @@ for (const scheme of ["light", "dark"] as const) {
       expect((await box(page, order)).y).toBeLessThan(buttonBox.y);
       const noteBox = await box(page, note);
       expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(buttonBox.y);
+
+      const access = page
+        .getByRole("main")
+        .getByRole("link", { name: accessButton.label });
+      await expect(access).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(access).toHaveCSS(
+        "border-top-color",
+        await resolved(page, "color", "var(--color-edge)"),
+      );
+      await expect(access).toHaveCSS(
+        "color",
+        await resolved(page, "color", "var(--color-ink)"),
+      );
+      expect((await box(page, access)).x).toBeGreaterThan(
+        buttonBox.x + buttonBox.width,
+      );
     });
   });
 }
@@ -253,7 +275,9 @@ test.describe("in one column, 390 wide", () => {
     await page.goto("/course");
     await settle(page);
     const row = lessonsOf(page).nth(1);
-    const title = row.getByText("How profit is counted", { exact: true });
+    const title = row.getByText(accounting101Lessons[1].title, {
+      exact: true,
+    });
     const tag = row.getByText("Not open yet", { exact: true });
     const [titleBox, tagBox] = [await box(page, title), await box(page, tag)];
     expect(tagBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);

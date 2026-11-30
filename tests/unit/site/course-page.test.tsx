@@ -2,14 +2,17 @@
 // markup: the opening, Accounting 101's twelve ruled Lessons beside its name,
 // the provisional Topics, the total, the foot, and an id on each Topic for
 // the Course scale to link to. How it looks is measured in the browser, in
-// tests/e2e/site/course-page.spec.ts.
+// tests/e2e/site/course-page.spec.ts. The words the ticket and the spec name
+// are written out here; every other sentence, and the data the page reads,
+// come from content.
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import CoursePage from "@/app/(site)/course/page";
 import { accounting101Lessons, courseSize } from "@/site/content/course";
 import { coursePage } from "@/site/content/course-page";
-import { status } from "@/site/content/status";
+import { shared } from "@/site/content/shared";
+import { accessButton, status } from "@/site/content/status";
 
 /** The text a reader sees, from static markup. */
 function text(markup: string): string {
@@ -76,7 +79,7 @@ function tagsIn(html: string): { words: string; look: string }[] {
 const markup = renderToStaticMarkup(<CoursePage />);
 const seen = text(markup);
 
-/** The page's own sections, in order: the opening, the Topics, the foot. */
+/** The page's own bands, in order: the opening, the scale, the Topics, the foot. */
 const bands = children(`<div>${markup}</div>`);
 
 /** A Topic's section, named by its heading's id. */
@@ -87,24 +90,25 @@ function topicSection(id: string): string {
 /** Accounting 101's Lessons: the rows of its list, in order. */
 const lessonRows = children(first(topicSection("accounting-101"), /<ol /));
 
-const topicsById = [
-  ["accounting-101", "Accounting 101"],
-  ["statistics-for-finance", "Statistics for Finance"],
-  ["fundamentals-of-finance", "Fundamentals of Finance"],
-  ["corporate-finance-and-valuation", "Corporate Finance and Valuation"],
-  ["portfolio-management", "Portfolio Management"],
+/** The five Topics, in order: the id the scale links to, the name, the count. */
+const topicsInOrder = [
+  ["accounting-101", "Accounting 101", 12],
+  ["statistics-for-finance", "Statistics for Finance", 18],
+  ["fundamentals-of-finance", "Fundamentals of Finance", 16],
+  ["corporate-finance-and-valuation", "Corporate Finance and Valuation", 49],
+  ["portfolio-management", "Portfolio Management", 42],
 ] as const;
 
 describe("the Course page", () => {
   test("has one h1 and an h2 for each of the five Topics, in order", () => {
     expect(markup.match(/<h1[\s>]/g)).toHaveLength(1);
-    const at = topicsById.map(([, name]) => markup.indexOf(`>${name}</h2>`));
+    const at = topicsInOrder.map(([, name]) => markup.indexOf(`>${name}</h2>`));
     expect(at.every((index) => index > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
   test("gives each Topic an id the Course scale can link to, on its name", () => {
-    for (const [id, name] of topicsById) {
+    for (const [id, name] of topicsInOrder) {
       expect(markup).toMatch(
         new RegExp(`<h2 [^>]*\\bid="${id}"[^>]*>${name}</h2>`),
       );
@@ -114,22 +118,21 @@ describe("the Course page", () => {
 });
 
 describe("the opening", () => {
-  test("holds the h1, the lead and the dated status line, in that order, then the Course scale", () => {
-    const [opening] = bands;
+  test("holds the h1, the lead and the dated status line, in that order, and the Course scale is the band after it", () => {
+    const [opening, scale] = bands;
     const places = [
-      opening.search(/<h1 [^>]*>The Course<\/h1>/),
-      opening.indexOf(
-        "Five Topics, each a run of Lessons, all in a fixed order.",
-      ),
+      opening.search(new RegExp(`<h1 [^>]*>${coursePage.h1}</h1>`)),
+      opening.indexOf(coursePage.lead),
       opening.indexOf(`<time dateTime="${status.asOf}"`),
-      opening.indexOf('data-widget="course-scale"'),
     ];
     expect(places.every((place) => place > 0)).toBe(true);
     expect([...places].sort((a, b) => a - b)).toEqual(places);
-    const line = first(opening, /<p [^>]*><time /);
-    expect(text(line).trim()).toMatch(
-      /^\d{1,2} [A-Z][a-z]+ \d{4} \. Opening, by invitation\. Lesson 1's Lesson Plan is written\. No Lesson is open yet\.$/,
-    );
+    const line = text(first(opening, /<p [^>]*><time /)).trim();
+    expect(line).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4} \. /);
+    expect(line).toContain(`. ${status.line} ${text(coursePage.statusAfter)}`);
+    expect(opening).not.toContain("data-widget");
+    expect(scale).toMatch(/^<section[\s>]/);
+    expect(scale).toContain('data-widget="course-scale"');
   });
 });
 
@@ -139,12 +142,8 @@ describe("Accounting 101", () => {
     expect(topic.match(/data-sticky=/g)).toHaveLength(1);
     const column = first(topic, /<div [^>]*data-sticky=""/);
     expect(column).toMatch(/>Accounting 101<\/h2>/);
-    expect(text(column)).toContain(
-      "Reading a company's accounts: what it owns, owes and earns, and where its cash went.",
-    );
-    expect(text(column)).toContain(
-      "The teaching example is Maya's coffee cart, a made-up company.",
-    );
+    expect(text(column)).toContain(coursePage.accounting101.about);
+    expect(text(column)).toContain(coursePage.accounting101.example);
     expect(column).not.toContain("<ol");
     expect(topic).toContain('<ol aria-labelledby="accounting-101"');
   });
@@ -176,31 +175,20 @@ describe("Accounting 101", () => {
 
   test("opens Lesson 1, and only Lesson 1, to its 25-minute bar, lying down under its title", () => {
     const [lesson1, ...rest] = lessonRows;
-    const bar = lesson1.indexOf('data-widget="lesson-minutes"');
-    expect(bar).toBeGreaterThan(
-      lesson1.indexOf("What a company owns, owes and earns"),
+    const title = lesson1.indexOf(accounting101Lessons[0].title);
+    expect(title).toBeGreaterThan(0);
+    expect(lesson1.indexOf('data-widget="lesson-minutes"')).toBeGreaterThan(
+      title,
     );
     expect(lesson1).toContain('data-lay="flat"');
-    expect(text(lesson1)).toContain(
-      "Lesson 1, from its Lesson Plan: five ideas in about 25 minutes.",
-    );
+    expect(text(lesson1)).toContain(coursePage.minutesCaption);
     for (const row of rest) expect(row).not.toContain("data-widget");
   });
 });
 
 describe("the provisional Topics", () => {
   test("each give the name, then on the split line 'Lesson titles not set yet' and the count, with 'provisional' as a dashed tag", () => {
-    const counts = [
-      ["statistics-for-finance", "Statistics for Finance", 18],
-      ["fundamentals-of-finance", "Fundamentals of Finance", 16],
-      [
-        "corporate-finance-and-valuation",
-        "Corporate Finance and Valuation",
-        49,
-      ],
-      ["portfolio-management", "Portfolio Management", 42],
-    ] as const;
-    for (const [id, name, count] of counts) {
+    for (const [id, name, count] of topicsInOrder.slice(1)) {
       const topic = topicSection(id);
       const [nameColumn, splitLine] = children(first(topic, /<div /));
       expect(nameColumn).toMatch(new RegExp(`>${name}</h2>`));
@@ -218,11 +206,9 @@ describe("the provisional Topics", () => {
 
 describe("the total", () => {
   test("is the Course's own sum, said once after the last Topic, with no hours", () => {
-    expect(coursePage.total).toBe(
-      `About ${courseSize.lessonCount} Lessons planned`,
-    );
-    expect(seen.split(coursePage.total)).toHaveLength(2);
-    expect(markup.indexOf(`>${coursePage.total}</p>`)).toBeGreaterThan(
+    expect(courseSize.lessonCount).toBe(137);
+    expect(seen.split("About 137 Lessons planned")).toHaveLength(2);
+    expect(markup.indexOf(">About 137 Lessons planned</p>")).toBeGreaterThan(
       markup.indexOf(
         "Lesson titles not set yet",
         markup.indexOf('id="portfolio-management"'),
@@ -234,18 +220,22 @@ describe("the total", () => {
 });
 
 describe("the foot", () => {
+  const foot = bands[bands.length - 1];
+  const links = [...foot.matchAll(/<a [^>]*>/g)].map((link) =>
+    elementFrom(foot, link.index),
+  );
+
   test("has two paragraphs, then 'Go through a sample Lesson' as the primary button", () => {
-    const foot = bands[bands.length - 1];
     const paragraphs = [...foot.matchAll(/<p[\s>]/g)].map((paragraph) =>
       elementFrom(foot, paragraph.index),
     );
     expect(paragraphs.map((paragraph) => text(paragraph).trim())).toEqual([
-      "The Course follows the order of Aswath Damodaran's Classes and teaches in its own words.",
-      "Lessons need a laptop, or an iPad held sideways.",
+      coursePage.order,
+      shared.needsLaptop,
     ]);
-    const at = foot.search(/<a [^>]*href="\/sample-lesson"/);
-    expect(foot.lastIndexOf("<p")).toBeLessThan(at);
-    const button = elementFrom(foot, at);
+    expect(foot.lastIndexOf("<p")).toBeLessThan(foot.indexOf("<a "));
+    const [button] = links;
+    expect(button).toContain('href="/sample-lesson"');
     expect(text(button).trim()).toBe("Go through a sample Lesson");
     expect(looksOf(/class="([^"]*)"/.exec(button)?.[1] ?? "")).toEqual([
       "button",
@@ -253,6 +243,18 @@ describe("the foot", () => {
       "regular",
     ]);
     // The footer under it carries the independence sentence on every page.
-    expect(text(foot)).not.toContain("ValueIt is independent.");
+    expect(text(foot)).not.toContain(shared.independence);
+  });
+
+  test("puts the access button beside it as the secondary, and nothing after", () => {
+    expect(links).toHaveLength(2);
+    const [, access] = links;
+    expect(access).toContain(`href="${accessButton.href}"`);
+    expect(text(access).trim()).toBe(accessButton.label);
+    expect(looksOf(/class="([^"]*)"/.exec(access)?.[1] ?? "")).toEqual([
+      "button",
+      "outline",
+      "regular",
+    ]);
   });
 });

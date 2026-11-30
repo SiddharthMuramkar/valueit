@@ -11,3 +11,10 @@
   letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink-quiet);
 }
+
+/* The primary button, then the secondary, on one line where they fit. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}

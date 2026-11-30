@@ -6,13 +6,13 @@ import {
 } from "@/site/content/course";
 import { coursePage } from "@/site/content/course-page";
 import { Widget } from "@/site/kit/Widget";
-import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { type RuledRow, RuledRows } from "@/site/ui/RuledRows";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
 import { Tag } from "@/site/ui/Tag";
 import styles from "./Accounting101.module.css";
+import { TopicName } from "./TopicName";
 import { writtenLessons } from "./written-lessons";
 
 const accounting101 = topics[0];
@@ -86,14 +86,7 @@ export function Accounting101() {
         }
       >
         <div className={styles.name}>
-          <Heading
-            level={2}
-            size="title"
-            id={accounting101.key}
-            className={styles.heading}
-          >
-            {accounting101.name}
-          </Heading>
+          <TopicName topic={accounting101} />
           <Prose quiet>
             <p>{coursePage.accounting101.about}</p>
             <p>{coursePage.accounting101.example}</p>

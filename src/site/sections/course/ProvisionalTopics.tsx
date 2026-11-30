@@ -1,11 +1,11 @@
 import { topics } from "@/site/content/course";
 import { coursePage } from "@/site/content/course-page";
-import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
 import { Tag } from "@/site/ui/Tag";
 import styles from "./ProvisionalTopics.module.css";
+import { TopicName } from "./TopicName";
 
 const about: Readonly<Record<string, string>> = coursePage.topicAbout;
 
@@ -31,14 +31,7 @@ export function ProvisionalTopics() {
                 </p>
               }
             >
-              <Heading
-                level={2}
-                size="title"
-                id={topic.key}
-                className={styles.heading}
-              >
-                {topic.name}
-              </Heading>
+              <TopicName topic={topic} />
               {about[topic.key] ? (
                 <Prose quiet className={styles.about}>
                   <p>{about[topic.key]}</p>

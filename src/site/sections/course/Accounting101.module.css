@@ -3,12 +3,6 @@
   row-gap: var(--s4);
 }
 
-/* The Topic's name is what the Course scale links to (#accounting-101): a
-   jump lands it --s5 under the header, where it then stays in view. */
-.heading {
-  scroll-margin-block-start: var(--s5);
-}
-
 /* A Lesson's state: its tags side by side at the row's end, on the title's
    first baseline. */
 .state {

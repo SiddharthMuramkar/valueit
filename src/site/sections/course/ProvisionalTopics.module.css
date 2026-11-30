@@ -3,12 +3,6 @@
   row-gap: var(--s5);
 }
 
-/* A Topic's name is what the Course scale links to (#statistics-for-finance
-   and on): a jump lands it --s5 under the header, as Accounting 101's. */
-.heading {
-  scroll-margin-block-start: var(--s5);
-}
-
 /* What a Topic is about, said under its name as Accounting 101's sentences are. */
 .about {
   margin-block-start: var(--s4);

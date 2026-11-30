@@ -1,0 +1,65 @@
+/* On the canvas, hairlines only. The cells carry the rules, not the rows, so
+   a header row that stays in view keeps its rule with it. */
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink);
+}
+
+.table th,
+.table td {
+  padding: var(--s4) var(--s5) var(--s4) 0;
+  text-align: start;
+  vertical-align: baseline;
+  font-weight: var(--font-weight-text);
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+/* The header row: small and quiet, over a rule in the edge colour. */
+.table thead th {
+  padding-block: var(--s2);
+  border-block-end: 1px solid var(--color-edge);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* A row's own name, where it has one, at the ui weight. */
+.table tbody th {
+  font-weight: var(--font-weight-ui);
+}
+
+/* Body rows ruled apart in the line colour, and closed under the last. */
+.table tbody tr + tr > :is(th, td) {
+  border-block-start: 1px solid var(--color-line);
+}
+
+.table tbody tr:last-child > :is(th, td) {
+  border-block-end: 1px solid var(--color-line);
+}
+
+/* Two columns: the header row can stay in view under the site's header, on
+   the canvas, while the rows scroll under it. */
+@container page (width >= 64rem) {
+  .stickyHead thead th {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    z-index: 1;
+    background-color: var(--color-canvas);
+  }
+
+  /* What is scrolled to in the rows, a focused button or a linked row,
+     stops below the header row (about 2.1rem) rather than under it. */
+  .stickyHead tbody * {
+    scroll-margin-block-start: 2.5rem;
+  }
+}

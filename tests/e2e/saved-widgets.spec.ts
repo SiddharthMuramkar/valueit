@@ -218,9 +218,27 @@ test("the check carried from the prototype: loan at 600, the Chatbot reads it an
   const owes = stackOn(page, "Liabilities + equity");
   await expect(assets).toContainText("Total 1,400");
 
+  // Hold the earlier save. The turn must read 600 and persist its own 800
+  // after that write, even on a slow connection.
+  const saveStarted = Promise.withResolvers<void>();
+  const allowSave = Promise.withResolvers<void>();
+  await page.route(
+    `**${amountsAddress}`,
+    async (route) => {
+      saveStarted.resolve();
+      await allowSave.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await sliderOn(page, "Bank loan").fill("600");
   await expect(assets).toContainText("Total 1,600");
+  await saveStarted.promise;
+  const requests = countTurns(page);
   await ask(page, "What is the bank loan now? Set loan to 800");
+  await expect(page.getByText("The Chatbot is thinking")).toBeVisible();
+  expect(requests).toHaveLength(0);
+  allowSave.resolve();
 
   await expect(saidOn(page)).toHaveText([
     "Chatbot: Scripted reply 1: opening idea 1, “A company, and who pays for it”.",

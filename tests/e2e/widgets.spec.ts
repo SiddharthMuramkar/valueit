@@ -293,8 +293,8 @@ test("nothing of a Widget shows until it is whole; meanwhile the pane shows the 
 
   // The moment any of it shows, all of it is there.
   await expect(pane.getByRole("heading")).toBeVisible();
-  expect(await pane.getByRole("group").count()).toBe(2);
-  expect(await pane.getByRole("listitem").count()).toBe(4);
+  expect(await pane.getByRole("group").count()).toBe(3);
+  expect(await pane.getByRole("listitem").count()).toBe(8);
   expect(await pane.getByRole("slider").count()).toBe(2);
   expect(await pane.getByRole("spinbutton").count()).toBe(2);
   await expect(pane.getByRole("status")).toHaveCount(0);

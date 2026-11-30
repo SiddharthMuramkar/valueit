@@ -18,7 +18,7 @@ import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
-  started(did: StudentDid): void;
+  started(did: StudentDid): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
   /** The turn ended, with the exchange it saved, or came to nothing. */
@@ -29,7 +29,7 @@ type Surface = SurfaceModel<ReactCatalogComponent>;
 type Shown = { surface: Surface; arrival: number };
 
 const TurnsContext = createContext<Turns>({
-  started() {},
+  async started() {},
   amounts: () => ({}),
   ended() {},
 });
@@ -63,6 +63,10 @@ export function WidgetStage({
   // The Widget on screen, for the turns to read and change between renders.
   const onScreen = useRef<Surface>(undefined);
 
+  const takingTurn = useRef(false);
+  const saving = useRef(Promise.resolve());
+  const flushAmounts = useRef<() => void>(() => {});
+
   const turns = useMemo<Turns>(() => {
     const show = (surface: Surface) => {
       onScreen.current = surface;
@@ -73,12 +77,18 @@ export function WidgetStage({
     };
     return {
       // Opening an idea is the turn that builds the idea's Widget.
-      started: (did) => setBuilding(did.kind === "opened"),
+      started: async (did) => {
+        setBuilding(did.kind === "opened");
+        takingTurn.current = true;
+        // A save already sent must finish before the Chatbot can set an amount.
+        await saving.current;
+      },
       amounts: () => {
         const surface = onScreen.current;
         return surface ? { [surface.id]: amountsOn(surface) } : {};
       },
       ended: (exchange) => {
+        takingTurn.current = false;
         setBuilding(false);
         const surface = exchange?.widget && drawn(exchange.widget);
         if (surface) show(surface);
@@ -88,6 +98,7 @@ export function WidgetStage({
             onScreen.current.dataModel.set(`/${amount}`, to);
           }
         }
+        flushAmounts.current();
       },
     };
   }, []);
@@ -104,30 +115,40 @@ export function WidgetStage({
     const surface = shown?.surface;
     if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
-    const save = () => {
-      waiting = undefined;
-      void fetch(amountsAddress, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
-        keepalive: true,
-      }).catch(() => {
-        // Not saved: the amounts go with the next turn, and save again on the next move.
+    let changed = false;
+    const saveNow = () => {
+      clearTimeout(waiting);
+      if (!changed) return;
+      changed = false;
+      const body = JSON.stringify({
+        amounts: { [surface.id]: amountsOn(surface) },
+      });
+      saving.current = saving.current.then(async () => {
+        try {
+          await fetch(amountsAddress, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            keepalive: true,
+          });
+        } catch {
+          // The amounts also go with the next turn, and save again on the next move.
+        }
       });
     };
     const saveSoon = () => {
+      changed = true;
       clearTimeout(waiting);
-      waiting = setTimeout(save, 300);
+      waiting = setTimeout(() => {
+        // Include moves made while waiting for a reply in the save after it ends.
+        if (!takingTurn.current) saveNow();
+      }, 300);
     };
-    const saveNow = () => {
-      if (waiting) {
-        clearTimeout(waiting);
-        save();
-      }
-    };
+    flushAmounts.current = saveNow;
     const moved = surface.dataModel.subscribe("/", saveSoon);
     window.addEventListener("pagehide", saveNow);
     return () => {
+      flushAmounts.current = () => {};
       moved.unsubscribe();
       window.removeEventListener("pagehide", saveNow);
       saveNow();

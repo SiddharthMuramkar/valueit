@@ -41,6 +41,7 @@ export const WidgetFrameApi = {
 
 export const BlockStacksApi = {
   name: "BlockStacks",
+  rows: 4,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -111,6 +112,7 @@ export const BlockStacksApi = {
 
 export const AmountSliderApi = {
   name: "AmountSlider",
+  rows: 1,
   allowedParents: ["Widget"],
   schema: z
     .object({
@@ -138,6 +140,19 @@ export const buildingBlockApis = [
   BlockStacksApi,
   AmountSliderApi,
 ];
+
+/**
+ * How many rows the Widget pane holds under a Widget's title, at the smallest
+ * screen ValueIt supports, about 1366 × 650. Each Building block in a Widget
+ * takes its `rows`: a slider one, the stacks four, so that they can be read.
+ */
+export const widgetPaneRows = 10;
+
+/** The rows of the Widget pane a Building block takes. The frame takes none. */
+export function rowsTakenBy(block: string) {
+  const api = buildingBlockApis.find(({ name }) => name === block);
+  return api && "rows" in api ? api.rows : 0;
+}
 
 /** Each finance rule, as a function a Widget calls by name. */
 export const financeRuleApis = financeRules.map(
@@ -168,4 +183,5 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - The data model holds only the amounts the Student can change, each at its starting value. Give each one an AmountSlider bound to it with {"@path": "/name"}, with the brief's range and step.
 - Write a fixed figure as a plain number.
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call. A percent is given in points: 10 means 10%.
-- Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.`;
+- Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
+- Fit the Widget pane: it holds ${widgetPaneRows} rows. A BlockStacks takes ${BlockStacksApi.rows} and an AmountSlider ${AmountSliderApi.rows}.`;

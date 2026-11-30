@@ -33,6 +33,7 @@ export const openAi: AiServices = {
           { role: "assistant", phase: "final_answer", content: reply } as const,
         ]),
         whatTheStudentDid(turn.did),
+        ...(turn.repair ? repairOf(turn.repair) : []),
       ],
     });
     const reply = response.output_text.trim();
@@ -65,6 +66,24 @@ ValueIt shows the Student your words exactly as you write them, as plain text. A
 Build a Widget from the Building blocks below, following its Widget brief. The Student moves its amounts in the browser, without you.
 
 ${buildingBlocks.trim()}`;
+}
+
+/** The reply whose Widget failed the Widget check, and the ask to send it again. */
+function repairOf({
+  reply,
+  reason,
+}: NonNullable<TeachingTurn["repair"]>): OpenAI.Responses.ResponseInput {
+  return [
+    { role: "assistant", phase: "final_answer", content: reply },
+    {
+      role: "developer",
+      content: `ValueIt did not show the Widget in your reply. It failed the Widget check:
+
+${reason}
+
+Send the Widget again, fixed, as one new surface in one <a2ui-json> block. Your words stand as you wrote them, so send no words.`,
+    },
+  ];
 }
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */

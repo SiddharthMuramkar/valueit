@@ -27,6 +27,11 @@ export type TeachingTurn = {
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */
   did: StudentDid;
+  /**
+   * Set when the Widget in the model's reply failed the Widget check: that
+   * reply, and why its Widget failed. The model is asked for the Widget again.
+   */
+  repair?: { reply: string; reason: string };
 };
 
 /**

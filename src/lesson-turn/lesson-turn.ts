@@ -3,19 +3,20 @@
 // exchange once the turn has ended.
 
 import type { Person } from "@/access/access";
-import { aiServices } from "@/ai-services/ai-services";
+import { aiServices, type TeachingTurn } from "@/ai-services/ai-services";
 import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
 import {
   attemptAt,
   hasOpenedIdea,
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
-import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
+import { checkReply, describeBuildingBlocks } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
 /**
  * Takes one turn of the Student's attempt at a Lesson, and returns the saved
- * exchange with the Widget the reply built. Returns nothing when what the Student did cannot start a turn now:
+ * exchange with the Widget the reply built, once it has passed the Widget
+ * check. Returns nothing when what the Student did cannot start a turn now:
  * the Chatbot opens an idea once and speaks first, and two turns at once
  * cannot both end.
  */
@@ -27,7 +28,7 @@ export async function takeTurn(
   const attempt = await attemptAt(student, lesson);
   if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
 
-  const reply = await aiServices().teach({
+  const turn: TeachingTurn = {
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
     idea: {
@@ -39,10 +40,35 @@ export async function takeTurn(
     buildingBlocks: describeBuildingBlocks(),
     conversation: attempt.conversation,
     did,
-  });
-  // Read whole before anything is saved: a turn whose Widget cannot be shown
-  // has not ended.
-  const { words, widget } = readReply(reply);
+  };
+  const reply = await aiServices().teach(turn);
+  // Checked whole before anything is saved or shown.
+  const { words, widget } = await withCheckedWidget(turn, reply);
   const exchange = await saveExchange(attempt, did, words);
   return exchange && { ...exchange, ...(widget && { widget }) };
+}
+
+/**
+ * The reply's words, and its Widget once that has passed the Widget check. A
+ * Widget that fails goes back to the model once, with the reason. If it fails
+ * again, or the repair comes to nothing, the Chatbot answers in words alone and
+ * the Widget already on screen stays.
+ */
+async function withCheckedWidget(turn: TeachingTurn, reply: string) {
+  const checked = checkReply(reply);
+  if (!checked.failed) return checked;
+  console.warn("A Widget failed its check:", checked.failed);
+
+  // One more call to the model, a call of its own, and never a third.
+  const repaired = await aiServices()
+    .teach({ ...turn, repair: { reply, reason: checked.failed } })
+    .catch((error: unknown) => {
+      console.error("The Widget's repair came to nothing:", error);
+      return undefined;
+    });
+  const rechecked = repaired === undefined ? undefined : checkReply(repaired);
+  if (rechecked?.failed) {
+    console.warn("A repaired Widget failed its check:", rechecked.failed);
+  }
+  return { words: checked.words, widget: rechecked?.widget };
 }

@@ -149,6 +149,24 @@ test("on an opening the real path tells the model what the Student did, with no 
   expect(input.filter(({ role }) => role === "user")).toHaveLength(0);
 });
 
+test("a repair call sends the reply whose Widget failed and the reason it failed, after what the Student did", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("<a2ui-json>[]</a2ui-json>"));
+  const failed = "Here is the stand.\n<a2ui-json>[]</a2ui-json>";
+  const reason =
+    "/sales is in the data model, but no AmountSlider changes it: a worked-out figure is stored as an input.";
+
+  await aiServices().teach({ ...question, repair: { reply: failed, reason } });
+
+  expect(sent).toHaveLength(1);
+  const { input } = sent[0].body as Sent;
+  expect(input.slice(-3)).toMatchObject([
+    { role: "user", content: "What is profit?" },
+    { role: "assistant", content: failed },
+    { role: "developer", content: expect.stringContaining(reason) },
+  ]);
+  expect(input.at(-1)?.content).toContain("Send the Widget again");
+});
+
 test("a call that fails is not made again by itself", async () => {
   const sent = inPlaceOfOpenAi(
     () => new Response("overloaded", { status: 503 }),

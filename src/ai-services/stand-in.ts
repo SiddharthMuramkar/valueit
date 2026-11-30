@@ -1,7 +1,10 @@
 import type { Citation, TryAgain } from "@/lesson-attempts/exchange";
 import type { AboutToday, Call, ModelPath, Taught } from "./ai-services";
+import { passageSetting, searchPhraseSetting } from "./embedding-settings";
 import { amountsGiven, changesAskedFor } from "./scripted-changes";
 import { scriptedWidgets } from "./scripted-widgets";
+import type { Search } from "./searching";
+import { madeUpVector } from "./stand-in-vectors";
 
 /**
  * The scripted stand-in for the AI services. Nothing leaves the app, so a test
@@ -23,6 +26,15 @@ import { scriptedWidgets } from "./scripted-widgets";
  * and that it is unclear when it starts "Act out an unclear question". A turn
  * offered the web always searches it, and answers with two made-up web pages,
  * each cited beside its claim.
+ *
+ * A message can have the stand-in search the course material, and its reply
+ * says how the search came back:
+ *
+ * - "Search this Lesson for <phrase>" or "Search this Topic for <phrase>"
+ *   asks for one search. Any other reach, such as "Search Lesson 2 for
+ *   <phrase>", is asked for as written.
+ * - "Search four times for <phrase>" asks for four searches of this Lesson.
+ * - A phrase that starts "an outage" finds Voyage down.
  */
 export const standIn: ModelPath = {
   async judgeToday({ words }) {
@@ -32,7 +44,7 @@ export const standIn: ModelPath = {
     };
   },
 
-  async teach({ idea, conversation, onScreen, did, aboutToday }) {
+  async teach({ idea, conversation, onScreen, did, aboutToday, search }) {
     const reply = `Scripted reply ${conversation.length + 1}`;
     if (did.kind === "opened") {
       const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
@@ -75,11 +87,31 @@ export const standIn: ModelPath = {
       actedOut.add(turn);
       return fault[1];
     }
+    const searched = await searchesIn(did.words, search);
+    if (searched) {
+      return answered({
+        ended: "answered",
+        reply: `${reply}: ${searched}`,
+        citations: [],
+      });
+    }
     return answered({
       ended: "answered",
       reply: `${reply}: you said “${did.words}”.${amountsGiven(onScreen)}${changesAskedFor(did.words, onScreen)}`,
       citations: [],
     });
+  },
+
+  /** Made-up vectors in place of Voyage's: the same text always gets the same one. */
+  async embedPassages(texts) {
+    return texts.map((text) => madeUpVector(text, passageSetting));
+  },
+
+  async embedSearchPhrase(phrase) {
+    if (phrase.startsWith("an outage")) {
+      throw new Error("Voyage is down, as the stand-in was asked to act out");
+    }
+    return madeUpVector(phrase, searchPhraseSetting);
   },
 };
 
@@ -145,4 +177,27 @@ function answered(result: Taught, webSearches = 0): Call<Taught> {
     result,
     used: { inputTokens: 1200, outputTokens: 300, webSearches },
   };
+}
+
+/**
+ * Asks for the searches a message names, and says how they came back. It
+ * claims to have found something only when a search came back found.
+ */
+async function searchesIn(words: string, search: Search) {
+  const four = /^Search four times for (.+)$/s.exec(words);
+  if (four) {
+    const [, phrase] = four;
+    const outcomes: string[] = [];
+    for (let asked = 0; asked < 4; asked += 1) {
+      outcomes.push((await search({ phrase, reach: "this Lesson" })).outcome);
+    }
+    return `four searches for “${phrase}” came back ${outcomes.join(", ")}.`;
+  }
+  const one = /^Search (.+?) for (.+)$/s.exec(words);
+  if (!one) return undefined;
+  const [, reach, phrase] = one;
+  const searched = await search({ phrase, reach });
+  return searched.outcome === "found"
+    ? `the search of ${reach} for “${phrase}” found ${searched.passages.length} passages to teach from.`
+    : `the search of ${reach} for “${phrase}” came back ${searched.outcome}, so this answer keeps to the Lesson Plan.`;
 }

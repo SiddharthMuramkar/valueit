@@ -24,6 +24,9 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
+  /** The Topic and the Lesson it is an attempt at. */
+  topic: string;
+  lesson: number;
   /** The Plan version the attempt started on, and stays on. */
   plan: LessonPlan;
   /** That Plan as written. */
@@ -167,6 +170,8 @@ async function findAttempt(
   const [found] = await db
     .select({
       id: lessonAttempts.id,
+      topic: lessonAttempts.topic,
+      lesson: lessonAttempts.lesson,
       currentIdea: lessonAttempts.currentIdea,
       planAsWritten: lessonPlanVersions.markdown,
       materialVersionId: lessonPlanVersions.materialVersionId,
@@ -204,6 +209,8 @@ async function findAttempt(
     .orderBy(asc(exchanges.place));
   return {
     id: found.id,
+    topic: found.topic,
+    lesson: found.lesson,
     plan,
     planAsWritten: found.planAsWritten,
     materialVersionId: found.materialVersionId,

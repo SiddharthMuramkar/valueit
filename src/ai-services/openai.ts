@@ -17,6 +17,12 @@ import type {
   Used,
 } from "./ai-services";
 import { effort, type ModelJob, model } from "./model-jobs";
+import {
+  passesPerTurn,
+  reaches,
+  type SearchOutcome,
+  searchesPerTurn,
+} from "./searching";
 
 function client() {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -25,8 +31,8 @@ function client() {
   return new OpenAI({ apiKey, maxRetries: 0 });
 }
 
-/** The real path: OpenAI's own SDK and the Responses API. */
-export const openAi: ModelPath = {
+/** The real path to the model: OpenAI's own SDK and the Responses API. */
+export const openAi: Pick<ModelPath, "judgeToday" | "teach"> = {
   judgeToday: ({ words, answering }) =>
     call(
       "judge today",
@@ -55,27 +61,116 @@ export const openAi: ModelPath = {
       judgedBy,
     ),
 
-  teach: (turn) =>
-    call(
-      "teach",
-      {
-        instructions: briefing(turn),
-        input: [
-          ...turn.conversation.flatMap(({ did, reply }) => [
-            whatTheStudentDid(did),
-            saidByTheChatbot(reply),
-          ]),
-          whatTheStudentDid(turn.did),
-        ],
-        // OpenAI's own web search, on the open web with no list of sites,
-        // only for a message that asks how an idea applies today.
-        ...(turn.aboutToday === "today" && {
-          tools: [{ type: "web_search" }],
-        }),
-      },
-      taughtBy,
-    ),
+  /**
+   * A turn may take several passes. A pass that ends in searches of the
+   * course material is followed by another, which carries the pass's
+   * reasoning and calls, and how each search came back. On the last pass the
+   * turn allows, the model can only answer.
+   */
+  async teach(turn) {
+    const input: OpenAI.Responses.ResponseInputItem[] = [
+      ...turn.conversation.flatMap(({ did, reply }) => [
+        whatTheStudentDid(did),
+        saidByTheChatbot(reply),
+      ]),
+      whatTheStudentDid(turn.did),
+    ];
+    const used: Used[] = [];
+    for (let pass = 1; ; pass += 1) {
+      const last = pass === passesPerTurn;
+      const made = await call(
+        "teach",
+        {
+          instructions: briefing(turn),
+          // OpenAI hands back the model's reasoning, sealed, for the next pass.
+          include: ["reasoning.encrypted_content"],
+          tools: [
+            searchTool,
+            // OpenAI's own web search, on the open web with no list of sites,
+            // only for a message that asks how an idea applies today.
+            ...(turn.aboutToday === "today"
+              ? [{ type: "web_search" } as const]
+              : []),
+          ],
+          tool_choice: last ? "none" : "auto",
+          input,
+        },
+        (finished) => finished,
+      );
+      if (made.used) used.push(made.used);
+      if ("ended" in made.result) {
+        return { result: made.result, used: together(used) };
+      }
+      const response = made.result;
+      const asked = response.output.filter(
+        (item) => item.type === "function_call",
+      );
+      if (last || asked.length === 0) {
+        return { result: taughtBy(response), used: together(used) };
+      }
+      input.push(
+        ...response.output.filter(
+          (item) =>
+            item.type === "reasoning" ||
+            item.type === "function_call" ||
+            item.type === "web_search_call" ||
+            item.type === "message",
+        ),
+      );
+      for (const asking of asked) {
+        input.push({
+          type: "function_call_output",
+          call_id: asking.call_id,
+          output: toldOf(await turn.search(searchAsked(asking))),
+        });
+      }
+    }
+  },
 };
+
+/** The search the Chatbot may ask for, as the model is offered it. */
+const searchTool: OpenAI.Responses.FunctionTool = {
+  type: "function",
+  name: "search_course_material",
+  description:
+    "Search Damodaran's course material for passages on a finance idea, within this Lesson or this Topic.",
+  strict: true,
+  parameters: {
+    type: "object",
+    properties: {
+      phrase: {
+        type: "string",
+        description: 'A short finance phrase, such as "operating income".',
+      },
+      reach: { type: "string", enum: reaches },
+    },
+    required: ["phrase", "reach"],
+    additionalProperties: false,
+  },
+};
+
+/**
+ * What the model asked the search for: its arguments, or nothing when it
+ * called another tool or wrote arguments that are not JSON.
+ */
+function searchAsked(call: OpenAI.Responses.ResponseFunctionToolCall): unknown {
+  if (call.name !== searchTool.name) return undefined;
+  try {
+    return JSON.parse(call.arguments);
+  } catch {
+    return undefined;
+  }
+}
+
+/** How a search came back, as the model is told it. */
+function toldOf(searched: SearchOutcome) {
+  if (searched.outcome !== "found") {
+    return `${searched.outcome}. Keep teaching from the Lesson Plan, and do not say a search found anything.`;
+  }
+  return `found: ${searched.passages.length} passages.
+
+${searched.passages.map(written).join("\n\n")}`;
+}
 
 /** A call that came to nothing, and the Student is offered Try again. */
 type CameToNothing = { ended: "try again"; because: TryAgain };
@@ -174,6 +269,23 @@ function usedBy({ usage, output }: OpenAI.Responses.Response): Used {
     inputTokens: usage?.input_tokens,
     outputTokens: usage?.output_tokens,
     webSearches: output.filter(({ type }) => type === "web_search_call").length,
+  };
+}
+
+/**
+ * What every pass of a turn used, added up, or nothing when no reply came
+ * back to say.
+ */
+function together(passes: Used[]): Used | undefined {
+  if (passes.length === 0) return undefined;
+  const total = (amounts: (number | undefined)[]) =>
+    amounts.every((amount) => amount === undefined)
+      ? undefined
+      : amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+  return {
+    inputTokens: total(passes.map(({ inputTokens }) => inputTokens)),
+    outputTokens: total(passes.map(({ outputTokens }) => outputTokens)),
+    webSearches: passes.reduce((sum, { webSearches }) => sum + webSearches, 0),
   };
 }
 
@@ -292,6 +404,12 @@ ${plan.trim()}
 
 The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}. Its Widget brief is ${idea.widgetBrief}.
 ${namedPassages(passages)}
+# Looking further in Damodaran's material
+
+When a question goes beyond the passages ValueIt gives you, you may search the rest of Damodaran's material with ${searchTool.name}. Give it a short finance phrase, such as "operating income", and a reach: "this Lesson" or "this Topic". ValueIt searches this Lesson or this Topic, never another. Write the phrase in finance words alone, never with the Student's name, details or message. You may search up to ${searchesPerTurn} times in a turn.
+
+A search comes back found, nothing found, unavailable, badly asked or over the limit. Only found brings passages: teach from them as from the passages above, and never show one as a source. On anything but found, keep teaching from the Lesson Plan, and never say a search found something.
+
 # How your words reach the Student
 
 ValueIt shows the Student your words exactly as you write them, as plain text. A Widget you build goes beside them, in the Widget pane, once all of it has arrived.
@@ -328,22 +446,24 @@ The amounts on it now, as the Student has left them: ${JSON.stringify(amounts)}`
 /** The idea's named passages, in the Plan's order, or nothing when it names none. */
 function namedPassages(passages: Passage[]) {
   if (passages.length === 0) return "";
-  const written = passages.map((passage) =>
-    [
-      `<passage reference="${passage.reference}">`,
-      `From ${whereFrom(passage)}.`,
-      passage.text.trim(),
-      ...(passage.figures ?? []).map(figure),
-      "</passage>",
-    ].join("\n"),
-  );
   return `
 # Damodaran's passages for this idea
 
 The Lesson Plan names these passages of Damodaran's material for this idea, in its order. Teach from them in your own words, where they help. Never show a passage to the Student as a source: do not cite it, link to it or name the file it comes from.
 
-${written.join("\n\n")}
+${passages.map(written).join("\n\n")}
 `;
+}
+
+/** A passage, as the model is given it to teach from. */
+function written(passage: Passage) {
+  return [
+    `<passage reference="${passage.reference}">`,
+    `From ${whereFrom(passage)}.`,
+    passage.text.trim(),
+    ...(passage.figures ?? []).map(figure),
+    "</passage>",
+  ].join("\n");
 }
 
 function whereFrom({ class: className, session, place }: Passage) {

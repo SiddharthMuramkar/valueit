@@ -18,6 +18,7 @@ import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
 import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
+import { searchesFor } from "./looking-up";
 import { standingRules } from "./standing-rules";
 
 /**
@@ -79,6 +80,7 @@ export async function takeTurn(
     conversation: attempt.conversation,
     did,
     aboutToday,
+    search: searchesFor(attempt),
   });
   if (taught.ended === "try again") return { tryAgain: taught.because };
 

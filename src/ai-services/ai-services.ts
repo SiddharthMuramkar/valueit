@@ -11,11 +11,14 @@ import type {
 import type { SavedWidget } from "@/widgets/amounts";
 import { type ModelJob, model } from "./model-jobs";
 import { openAi } from "./openai";
+import type { Search } from "./searching";
 import { standIn } from "./stand-in";
+import { voyage } from "./voyage";
 
 /**
- * The AI services boundary: the single place that talks to OpenAI. Everything
- * else asks through `aiServicesFor()`, one function for each model job.
+ * The AI services boundary: the single place that talks to OpenAI and to
+ * Voyage. Everything else asks through `aiServicesFor()`, one function for
+ * each model job, and for Voyage's vectors through `modelPath()`.
  */
 export type AiServices = {
   /**
@@ -76,6 +79,11 @@ export type TeachingTurn = {
    * the Student which they meant.
    */
   aboutToday?: AboutToday;
+  /**
+   * Searches the course material, as the Chatbot asks: within the attempt's
+   * own Lesson or Topic, and within the turn's limit.
+   */
+  search: Search;
 };
 
 /** How a teaching call ended. */
@@ -97,10 +105,20 @@ export type Used = {
  */
 export type Call<Result> = { result: Result; used?: Used };
 
-/** A way to the model: OpenAI, or the scripted stand-in for it. */
+/** A way to the models: OpenAI and Voyage, or the scripted stand-in for them. */
 export type ModelPath = {
   judgeToday(message: MessageToJudge): Promise<Call<Judged>>;
   teach(turn: TeachingTurn): Promise<Call<Taught>>;
+  /**
+   * Embeds passages' text at import, with the setting for stored passages:
+   * one vector for each text, in order. Only the text is sent.
+   */
+  embedPassages(texts: string[]): Promise<number[][]>;
+  /**
+   * Embeds the phrase the Chatbot asked to search for, with the setting for
+   * search phrases. Only the phrase is sent. Stops when `signal` aborts.
+   */
+  embedSearchPhrase(phrase: string, signal: AbortSignal): Promise<number[]>;
 };
 
 /**
@@ -134,13 +152,16 @@ async function recorded<Result>(
   }
 }
 
+/** The real path: OpenAI's model, and Voyage's vectors. */
+const real: ModelPath = { ...openAi, ...voyage };
+
 /**
- * OpenAI, unless `VALUEIT_AI_SERVICES=stand-in` asks for the scripted stand-in.
- * The stand-in can be chosen only outside Production.
+ * OpenAI and Voyage, unless `VALUEIT_AI_SERVICES=stand-in` asks for the
+ * scripted stand-in. The stand-in can be chosen only outside Production.
  */
 export function modelPath(): ModelPath {
   const chosen = process.env.VALUEIT_AI_SERVICES;
-  if (!chosen) return openAi;
+  if (!chosen) return real;
   if (chosen !== "stand-in") {
     throw new Error(
       `VALUEIT_AI_SERVICES must be "stand-in" or unset, not "${chosen}"`,

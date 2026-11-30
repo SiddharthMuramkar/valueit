@@ -17,7 +17,11 @@ import {
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
-import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
+import {
+  type AmountsOnScreen,
+  amountsOf,
+  hasChatbotControl,
+} from "@/widgets/amounts";
 import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import {
   checkReply,
@@ -49,6 +53,7 @@ export async function takeTurn(
   asked: TurnAsked,
   amounts: AmountsOnScreen = {},
   expectedNumber?: string | null,
+  activeWidget?: string,
 ): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
   if (expectedNumber && String(attempt.number) !== expectedNumber)
@@ -59,8 +64,18 @@ export async function takeTurn(
     return undefined;
   }
   // The amounts the Student left are theirs, whatever the turn comes to.
+
+  const widgets = widgetsOnScreen(attempt.widgets, amounts).sort(
+    (a, b) =>
+      Number(b.surfaceId === activeWidget) -
+      Number(a.surfaceId === activeWidget),
+  );
+  if (did.kind === "widget") {
+    const source = widgets.find((w) => w.surfaceId === did.widget);
+    if (!source || !hasChatbotControl(source.messages, did.label))
+      return undefined;
+  }
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
-  const widgets = widgetsOnScreen(attempt.widgets, amounts);
   const turn: TeachingTurn = {
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
@@ -84,10 +99,19 @@ export async function takeTurn(
 
   // Checked whole before anything is saved or shown. A refusal is saved as
   // the model wrote it.
-  const { words, built, amountsSet } =
-    taught.ended === "answered"
-      ? await withCheckedWidget(aiServices, turn, taught.reply)
-      : { words: taught.reply, built: [], amountsSet: [] };
+  const {
+    words,
+    built: checked,
+    amountsSet,
+  } = taught.ended === "answered"
+    ? await withCheckedWidget(aiServices, turn, taught.reply)
+    : { words: taught.reply, built: [], amountsSet: [] };
+  const built = checked.map((widget) => ({
+    ...widget,
+    builtForYou:
+      widgets.find((w) => w.surfaceId === widget.surfaceId)?.builtForYou ??
+      (did.kind === "said" || did.kind === "widget" || did.kind === "stuck"),
+  }));
   const saved = await saveExchange(attempt, {
     did,
     ended: taught.ended,
@@ -97,9 +121,15 @@ export async function takeTurn(
     given: amountsOf(widgets),
     built,
   });
-  return (
-    saved && { saved: { ...saved, ...(built[0] && { widget: built[0] }) } }
-  );
+  if (!saved) return undefined;
+  const [widget, ...otherWidgetsChanged] = built;
+  return {
+    saved: {
+      ...saved,
+      ...(widget && { widget }),
+      ...(otherWidgetsChanged.length && { otherWidgetsChanged }),
+    },
+  };
 }
 
 /**

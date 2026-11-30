@@ -9,6 +9,8 @@ export type StudentDid =
   | { kind: "opened" }
   /** Typed a message. */
   | { kind: "said"; words: string }
+  /** Pressed a named Chatbot control on a checked Widget. */
+  | { kind: "widget"; widget: string; label: string }
   /**
    * Picked an answer to the Test intuition of the idea they are on. Code marks
    * it right or wrong from the Plan, never the Chatbot.
@@ -52,6 +54,8 @@ export type Exchange = {
    * Widgets.
    */
   widget?: SavedWidget;
+  /** Other existing Widgets whose pieces the same reply updated. */
+  otherWidgetsChanged?: SavedWidget[];
 };
 
 /**

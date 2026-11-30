@@ -77,8 +77,15 @@ export function ChatbotPane({
       setFailed(undefined);
       setAnswering(did);
       const amounts = turns.amounts();
+      const activeWidget = turns.activeWidget();
       await turns.started(did);
-      const outcome = await sendTurn(turnAddress, did, amounts, attemptNumber);
+      const outcome = await sendTurn(
+        turnAddress,
+        did,
+        amounts,
+        attemptNumber,
+        activeWidget,
+      );
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
@@ -238,6 +245,8 @@ export function ChatbotPane({
 /** What the Student did, in their own words or as ValueIt puts it for them. */
 function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
   switch (did.kind) {
+    case "widget":
+      return did.label;
     case "said":
       return did.words;
     case "picked":
@@ -342,6 +351,7 @@ async function sendTurn(
   did: TurnAsked,
   amounts: AmountsOnScreen,
   attemptNumber: number,
+  activeWidget?: string,
 ): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
   try {
     const response = await fetch(turnAddress, {
@@ -351,7 +361,7 @@ async function sendTurn(
         [attemptHeader]: String(attemptNumber),
       },
       // The Chatbot sees what the Student has set on the Widget.
-      body: JSON.stringify({ did, amounts }),
+      body: JSON.stringify({ did, amounts, activeWidget }),
       redirect: "manual",
     });
     if (response.type === "opaqueredirect" || response.status === 409) {

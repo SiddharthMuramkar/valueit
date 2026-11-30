@@ -21,11 +21,13 @@ export type WidgetMessages = AgentToRendererMessage[];
  *
  * 2 tells the Chatbot how to set an amount on a Widget on screen.
  * 3 adds PaymentSplit, StepDown and linked highlighting.
+ * personal-widgets adds the AskChatbot control and checked piece updates.
  */
 export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/1",
   "https://value-it.xyz/building-blocks/2",
   "https://value-it.xyz/building-blocks/3",
+  "https://value-it.xyz/building-blocks/personal-widgets",
 ] as const;
 
 /** The name of this version of the Building block set. */
@@ -57,7 +59,13 @@ const named = (example: string) =>
 export const WidgetFrameApi = {
   name: "Widget",
   allowedParents: ["Surface"],
-  allowedChildren: ["BlockStacks", "PaymentSplit", "StepDown", "AmountSlider"],
+  allowedChildren: [
+    "BlockStacks",
+    "PaymentSplit",
+    "StepDown",
+    "AmountSlider",
+    "AskChatbot",
+  ],
   schema: z
     .object({
       title: z
@@ -276,7 +284,29 @@ export const AmountSliderApi = {
     ),
 };
 
+export const AskChatbotApi = {
+  name: "AskChatbot",
+  rows: 1,
+  allowedParents: ["Widget"],
+  schema: z
+    .object({
+      label: z
+        .string()
+        .trim()
+        .min(1)
+        .max(200)
+        .describe(
+          "The question or instruction the Student can send by pressing the button.",
+        ),
+    })
+    .strict()
+    .describe(
+      "A button that starts a Lesson turn when the Student presses it.",
+    ),
+};
+
 export const buildingBlockApis = [
+  AskChatbotApi,
   WidgetFrameApi,
   BlockStacksApi,
   PaymentSplitApi,
@@ -357,6 +387,6 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call. A percent is given in points: 10 means 10%.
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
 - Linked highlighting: in your words, point at an amount on screen by writing [your words](amount:Label), with the label the Widget shows for it: [what is left for Maya](amount:Left for Maya). The words take the amount's colour, and touching them lights it in the Widget.
-- Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, and an AmountSlider ${AmountSliderApi.rows}.
+- Fit the Widget pane: it holds ${widgetPaneRows} rows. BlockStacks takes ${BlockStacksApi.rows}, PaymentSplit ${PaymentSplitApi.rows}, StepDown ${StepDownApi.rows}, AskChatbot one, and an AmountSlider ${AmountSliderApi.rows}.
 
-To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Setting an amount is the only change you can make to a Widget on screen: a fixed figure or a worked-out one is never set, and an amount outside its range is not taken.`;
+To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Never set a fixed or worked-out figure. Change a Widget the cheapest way that works. If setting an amount cannot do it, send updateComponents for its existing surfaceId: replace a piece by id, or add a new piece and include its id in its parent's children. Preserve the other pieces and amounts. Include an AskChatbot button only when the Student should be able to ask about this view. When the Student asks for a separate example, or the existing Widget cannot show it, create a whole new surface with its own unique id. ValueIt puts it in a tab tagged "Built for you".`;

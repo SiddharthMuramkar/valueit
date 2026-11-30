@@ -245,6 +245,7 @@ export const widgets = pgTable(
       .references(() => lessonAttempts.id, { onDelete: "cascade" }),
     /** The Widget's surface id, which the Chatbot gave it. */
     surfaceId: text("surface_id").notNull(),
+    builtForYou: boolean("built_for_you").notNull().default(false),
     messages: jsonb().$type<WidgetMessages>().notNull(),
     amounts: jsonb().$type<Amounts>().notNull(),
     builtAt: timestamp("built_at", { withTimezone: true })

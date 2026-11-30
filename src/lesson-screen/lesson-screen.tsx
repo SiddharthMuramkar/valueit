@@ -31,6 +31,8 @@ export function LessonScreen({
   const { idea, plan, finished } = attempt;
   const topicAddress = `/${accounting101.slug}`;
   const lessonAddress = `${topicAddress}/${lesson}`;
+  const visible = widgetsOnScreen(attempt.widgets);
+  const shownIds = new Set(visible.map((w) => w.surfaceId));
   const testIntuition = testIntuitionOn(attempt);
 
   return (
@@ -91,7 +93,8 @@ export function LessonScreen({
         className="grid min-h-0 grid-cols-[48%_52%]"
       >
         <WidgetStage
-          saved={widgetsOnScreen(attempt.widgets)[0]}
+          saved={visible}
+          replayOnly={archived}
           amountsAddress={`${lessonAddress}/amounts`}
           attemptNumber={attempt.number}
         >
@@ -128,20 +131,23 @@ export function LessonScreen({
           >
             <WidgetPane />
             {finished &&
-              attempt.widgets.slice(0, -1).map((widget, index) => (
-                <details key={widget.surfaceId} className="mx-6 py-2">
-                  <summary className="cursor-pointer">
-                    Earlier Widget {index + 1}
-                  </summary>
-                  <WidgetStage
-                    saved={widget}
-                    attemptNumber={attempt.number}
-                    amountsAddress={`${lessonAddress}/amounts`}
-                  >
-                    <WidgetPane />
-                  </WidgetStage>
-                </details>
-              ))}
+              attempt.widgets
+                .filter((w) => !shownIds.has(w.surfaceId))
+                .map((widget, index) => (
+                  <details key={widget.surfaceId} className="mx-6 py-2">
+                    <summary className="cursor-pointer">
+                      Earlier Widget {index + 1}
+                    </summary>
+                    <WidgetStage
+                      saved={[widget]}
+                      replayOnly
+                      attemptNumber={attempt.number}
+                      amountsAddress={`${lessonAddress}/amounts`}
+                    >
+                      <WidgetPane />
+                    </WidgetStage>
+                  </details>
+                ))}
             {testIntuition && (
               <TestIntuition
                 number={testIntuition.asked.number}

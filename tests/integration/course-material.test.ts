@@ -20,6 +20,7 @@ import {
 } from "@/course-material/source-files";
 import { database } from "@/db/database";
 import { people } from "@/db/schema";
+import { attemptAt, leaveAmounts } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea, publishPlan } from "@/lesson-plans/published-plans";
 import { takeTurn } from "@/lesson-turn/lesson-turn";
 import { madeUpMaterial, putMadeUpMaterialInPlace } from "../made-up-material";
@@ -427,6 +428,44 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       byReference(await passagesHeld(versionId)).map(({ kept }) => kept);
     expect(imported).toMatchObject({ outcome: "published" });
     expect(await kept(imported.versionId)).toEqual(await kept(seeded ?? ""));
+  });
+
+  test("editing a piece keeps an amount saved from another tab while the Chatbot works", async () => {
+    const student = await madeUpStudent();
+    await takeTurn(student, 1, { kind: "opened" });
+    const built = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Show me another balance sheet",
+    });
+    const widget = built && "saved" in built && built.saved.widget;
+    if (!widget) throw new Error("The requested Widget was not built");
+    const moved = { [widget.surfaceId]: { loan: 8000 } };
+    const teach = standIn.teach;
+    const duringTurn = vi
+      .spyOn(standIn, "teach")
+      .mockImplementationOnce(async (turn) => {
+        await leaveAmounts(student, 1, moved);
+        return teach(turn);
+      });
+    onTestFinished(() => {
+      duringTurn.mockRestore();
+    });
+    await takeTurn(
+      student,
+      1,
+      {
+        kind: "said",
+        words: "Add a button to explain this balance sheet",
+      },
+      {},
+      undefined,
+      widget.surfaceId,
+    );
+    const saved = (await attemptAt(student, 1)).widgets.find(
+      (w) => w.surfaceId === widget.surfaceId,
+    );
+    expect(saved?.amounts.loan).toBe(8000);
+    expect(JSON.stringify(saved?.messages)).toContain("AskChatbot");
   });
 
   test("on a turn, the passages Lesson 1's Plan names for the current idea arrive in Plan order, with no call to anything but the database", async () => {

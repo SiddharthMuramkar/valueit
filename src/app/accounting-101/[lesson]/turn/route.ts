@@ -10,6 +10,11 @@ const turnRequest = z.object({
   did: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("opened") }),
     z.object({
+      kind: z.literal("widget"),
+      widget: z.string().min(1),
+      label: z.string().trim().min(1).max(200),
+    }),
+    z.object({
       kind: z.literal("said"),
       words: z.string().trim().min(1).max(longestMessage),
     }),
@@ -21,6 +26,7 @@ const turnRequest = z.object({
     z.object({ kind: z.literal("stuck") }),
   ]),
   amounts: amountsOnScreen.default({}),
+  activeWidget: z.string().optional(),
 });
 
 /**
@@ -50,6 +56,7 @@ export async function POST(
     did,
     amounts,
     request.headers.get(attemptHeader),
+    asked.data.activeWidget,
   );
   if (!outcome) return new Response(null, { status: 409 });
   if ("tryAgain" in outcome) {

@@ -5,20 +5,30 @@ import { MessageProcessor, type SurfaceModel } from "@a2ui/web_core";
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import type {
-  Exchange,
-  StudentDid,
-  TurnAsked,
+import {
+  attemptHeader,
+  type Exchange,
+  type StudentDid,
+  type TurnAsked,
 } from "@/lesson-attempts/exchange";
-import { attemptHeader } from "@/lesson-attempts/exchange";
-import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
-import { buildingBlockViews } from "@/widgets/building-block-views";
+import {
+  type Amounts,
+  type AmountsOnScreen,
+  keptTo,
+  type SavedWidget,
+} from "@/widgets/amounts";
+import {
+  AskFromWidget,
+  buildingBlockViews,
+} from "@/widgets/building-block-views";
+
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
@@ -26,13 +36,15 @@ type Turns = {
   started(did: TurnAsked): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
-  /** The turn ended, with the exchange it saved, or came to nothing. */
-  ended(exchange?: Pick<Exchange, "did" | "widget" | "amountsSet">): void;
-  /**
-   * How the conversation takes a turn, handed to the Widget pane so that a
-   * Test intuition pick there is a turn like any other.
-   */
+  activeWidget(): string | undefined;
   takeWith(take: (did: TurnAsked) => void): void;
+  /** The turn ended, with the exchange it saved, or came to nothing. */
+  ended(
+    exchange?: Pick<
+      Exchange,
+      "did" | "widget" | "otherWidgetsChanged" | "amountsSet"
+    >,
+  ): void;
 };
 
 /** What the Widget pane knows of the turns, for a Test intuition. */
@@ -46,17 +58,23 @@ type PaneTurns = {
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
-type Shown = { surface: Surface; arrival: number };
+type Shown = { surface: Surface; builtForYou: boolean; title: string };
 
 const TurnsContext = createContext<Turns>({
   async started() {},
   amounts: () => ({}),
-  ended() {},
+  activeWidget: () => undefined,
   takeWith() {},
+  ended() {},
 });
-const PaneContext = createContext<{ building: boolean; shown?: Shown }>({
-  building: false,
-});
+const PaneContext = createContext<{
+  building: boolean;
+  tabs: Shown[];
+  selected?: string;
+  arriving?: string;
+  select: (id: string) => void;
+}>({ building: false, tabs: [], select: () => {} });
+
 const PaneTurnsContext = createContext<PaneTurns>({
   endedHere: [],
   ask() {},
@@ -64,8 +82,6 @@ const PaneTurnsContext = createContext<PaneTurns>({
 
 /** Lets the conversation tell the Widget pane when turns start and end. */
 export const useTurns = () => useContext(TurnsContext);
-
-/** Lets the Widget pane follow the turns, and take one for a pick. */
 export const usePaneTurns = () => useContext(PaneTurnsContext);
 
 /**
@@ -79,83 +95,113 @@ export function WidgetStage({
   saved,
   amountsAddress,
   attemptNumber,
+  replayOnly = false,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
-  saved?: SavedWidget;
+  saved: SavedWidget[];
   /** Where the amounts the Student leaves are saved. */
   amountsAddress: string;
   attemptNumber: number;
+  replayOnly?: boolean;
   children: ReactNode;
 }) {
-  const [building, setBuilding] = useState(false);
-  const [shown, setShown] = useState<Shown>();
+  const [tabs, setTabs] = useState<Shown[]>([]);
+  const [selected, setSelected] = useState<string>();
+  const [arriving, setArriving] = useState<string>();
   const [answering, setAnswering] = useState<TurnAsked>();
   const [endedHere, setEndedHere] = useState<StudentDid[]>([]);
-  // The Widget on screen, for the turns to read and change between renders.
-  const onScreen = useRef<Surface>(undefined);
-  const takeTurn = useRef<(did: TurnAsked) => void>(undefined);
-
-  const saving = useRef(Promise.resolve());
-  const flush = useRef<() => void>(undefined);
   const turnInProgress = useRef(false);
-
-  const turns = useMemo<Turns>(() => {
-    const show = (surface: Surface) => {
-      onScreen.current = surface;
-      setShown((before) => ({
-        surface,
-        arrival: (before?.arrival ?? 0) + 1,
-      }));
-    };
-    return {
-      // Opening an idea is the turn that builds the idea's Widget.
-      started: async (did) => {
-        setBuilding(did.kind === "opened");
+  const saving = useRef(Promise.resolve());
+  const flush = useRef<(() => void) | undefined>(undefined);
+  const listener = useRef<((did: TurnAsked) => void) | undefined>(undefined);
+  const current = useRef<Shown[]>([]);
+  const active = useRef<string>(undefined);
+  const select = useCallback((id: string) => {
+    active.current = id;
+    setSelected(id);
+    setArriving(undefined);
+  }, []);
+  const turns = useMemo<Turns>(
+    () => ({
+      takeWith(handler) {
+        listener.current = handler;
+      },
+      activeWidget: () => active.current,
+      async started(did) {
         setAnswering(did);
+
+        // An older slider save must finish before the turn sets a new amount.
         flush.current?.();
         turnInProgress.current = true;
         await saving.current;
       },
-      amounts: () => {
-        const surface = onScreen.current;
-        return surface ? { [surface.id]: amountsOn(surface) } : {};
-      },
-      ended: (exchange) => {
-        setBuilding(false);
+      amounts: () =>
+        Object.fromEntries(
+          current.current.map(({ surface }) => [
+            surface.id,
+            amountsOn(surface),
+          ]),
+        ),
+      ended(exchange) {
         setAnswering(undefined);
         if (exchange) setEndedHere((before) => [...before, exchange.did]);
+
         turnInProgress.current = false;
-        const surface = exchange?.widget && drawn(exchange.widget);
-        if (surface) show(surface);
-        // The blocks move by themselves to the amounts the Chatbot set.
+        // Apply sets to the live controls first. The old surface may still
+        // flush a pending save as React replaces it with the edited pieces.
         for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
-          if (onScreen.current?.id === widget) {
-            onScreen.current.dataModel.set(`/${amount}`, to);
+          current.current
+            .find((tab) => tab.surface.id === widget)
+            ?.surface.dataModel.set(`/${amount}`, to);
+        }
+        if (exchange?.widget) {
+          let tabs = current.current;
+          for (const widget of [
+            exchange.widget,
+            ...(exchange.otherWidgetsChanged ?? []),
+          ]) {
+            const next = drawn(widget);
+            if (!next) continue;
+            const prior = tabs.find(
+              (tab) => tab.surface.id === widget.surfaceId,
+            );
+            if (prior) {
+              // Moves made during the turn carry over to compatible new controls.
+              for (const [amount, value] of Object.entries(
+                keptTo(widget.messages, amountsOn(prior.surface)),
+              )) {
+                next.surface.dataModel.set(`/${amount}`, value);
+              }
+              tabs = tabs.map((tab) => (tab === prior ? next : tab));
+            } else {
+              tabs = [
+                ...tabs.filter((tab) => next.builtForYou || tab.builtForYou),
+                next,
+              ];
+              select(widget.surfaceId);
+              setArriving(widget.surfaceId);
+            }
           }
+          current.current = tabs;
+          setTabs(tabs);
         }
         flush.current?.();
       },
-      takeWith: (take) => {
-        takeTurn.current = take;
-      },
-    };
-  }, []);
-  const paneTurns = useMemo<PaneTurns>(
-    () => ({ answering, endedHere, ask: (did) => takeTurn.current?.(did) }),
-    [answering, endedHere],
+    }),
+    [select],
   );
 
-  // Replayed in the browser, with no call to the Chatbot.
   useEffect(() => {
-    const surface = saved && drawn(saved);
-    if (!surface) return;
-    onScreen.current = surface;
-    setShown({ surface, arrival: 0 });
-  }, [saved]);
+    const opened = saved.flatMap((widget) => drawn(widget) ?? []);
+    current.current = opened;
+    setTabs(opened);
+    const last = opened.at(-1);
+    if (last) select(last.surface.id);
+  }, [saved, select]);
+  const surface = tabs.find((tab) => tab.surface.id === selected)?.surface;
 
   useEffect(() => {
-    const surface = shown?.surface;
     if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
     let dirty = false;
@@ -178,6 +224,7 @@ export function WidgetStage({
             },
             body,
             keepalive: true,
+            signal: AbortSignal.timeout(10000),
           });
         } catch {
           // The amounts go with the next turn and save again on the next move.
@@ -198,15 +245,30 @@ export function WidgetStage({
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [shown, amountsAddress, attemptNumber]);
+  }, [surface, amountsAddress, attemptNumber]);
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, shown }}>
-        <PaneTurnsContext value={paneTurns}>
-          <LinkedHighlighting>{children}</LinkedHighlighting>
-        </PaneTurnsContext>
-      </PaneContext>
+      <PaneTurnsContext
+        value={{ answering, endedHere, ask: (did) => listener.current?.(did) }}
+      >
+        <LinkedHighlighting>
+          <PaneContext
+            value={{ building: !!answering, tabs, selected, select, arriving }}
+          >
+            <AskFromWidget
+              value={
+                answering || replayOnly
+                  ? undefined
+                  : (widget, label) =>
+                      listener.current?.({ kind: "widget", widget, label })
+              }
+            >
+              {children}
+            </AskFromWidget>
+          </PaneContext>
+        </LinkedHighlighting>
+      </PaneTurnsContext>
     </TurnsContext>
   );
 }
@@ -227,7 +289,7 @@ function amountsOn(surface: Surface): Amounts {
  * then puts its amounts on it. One the renderer refuses is not shown, and the
  * earlier Widget stays.
  */
-function drawn({ messages, amounts }: SavedWidget) {
+function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
   const renderer = new MessageProcessor<ReactCatalogComponent>([
     buildingBlockViews,
   ]);
@@ -242,7 +304,16 @@ function drawn({ messages, amounts }: SavedWidget) {
   for (const [amount, value] of Object.entries(amounts)) {
     surface?.dataModel.set(`/${amount}`, value);
   }
-  return surface;
+  return (
+    surface && {
+      surface,
+      builtForYou,
+      title: String(
+        surface.componentsModel.get(surface.rootId)?.properties.title ??
+          surface.id,
+      ),
+    }
+  );
 }
 
 /**
@@ -251,15 +322,88 @@ function drawn({ messages, amounts }: SavedWidget) {
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
 export function WidgetPane() {
-  const { building, shown } = useContext(PaneContext);
+  const { building, tabs, selected, select, arriving } =
+    useContext(PaneContext);
+  const shown = tabs.find((tab) => tab.surface.id === selected);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected)
+      list.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected]);
   if (shown) {
+    const tabbed = tabs.length > 1 || shown.builtForYou;
     return (
-      <div
-        key={shown.arrival}
-        className="widget-arrives lamp-room flex min-h-0 flex-1 flex-col"
-      >
-        <A2uiSurface surface={shown.surface} />
-      </div>
+      <>
+        {tabbed && (
+          <div
+            ref={list}
+            role="tablist"
+            aria-label="Widgets"
+            className="flex shrink-0 overflow-x-auto border-b border-border"
+          >
+            {tabs.map((tab, i) => (
+              <button
+                type="button"
+                role="tab"
+                key={tab.surface.id}
+                id={`widget-tab-${i}`}
+                aria-selected={tab === shown}
+                tabIndex={tab === shown ? 0 : -1}
+                onClick={() => select(tab.surface.id)}
+                onKeyDown={(event) => {
+                  const next = {
+                    ArrowRight: (i + 1) % tabs.length,
+                    ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                  }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  select(tabs[next].surface.id);
+                  list.current?.querySelectorAll("button")[next]?.focus();
+                }}
+                className="relative shrink-0 px-3 py-2 text-sm aria-selected:after:absolute aria-selected:after:inset-x-1 aria-selected:after:bottom-0 aria-selected:after:border-b-2"
+              >
+                {tab.title}
+                {tab.builtForYou && (
+                  <span className="ml-2 rounded border px-1 text-xs">
+                    Built for you
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: only the tabpanel has an accessible name */}
+        <div
+          key={shown.surface.id}
+          role={tabbed ? "tabpanel" : "presentation"}
+          aria-labelledby={
+            tabbed ? `widget-tab-${tabs.indexOf(shown)}` : undefined
+          }
+          className={`lamp-room relative flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
+        >
+          {building && (
+            <div
+              role="status"
+              aria-label="Waiting for Widget changes"
+              className="pointer-events-none absolute inset-1 z-10 rounded-lg border border-dashed border-muted-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className="thinking-mark absolute right-2 top-2"
+              >
+                <span />
+                <span />
+                <span />
+              </span>
+            </div>
+          )}
+          <A2uiSurface surface={shown.surface} />
+        </div>
+      </>
     );
   }
   if (!building) return null;

@@ -128,7 +128,9 @@ Build a Widget from the Building blocks below, following its Widget brief. The S
 
 ${buildingBlocks.trim()}
 
-# The Widget on screen
+# Widget tabs (the selected tab comes first)
+
+Prefer the selected tab when the Student asks about this Widget.
 
 ${describeWidgetsOnScreen(onScreen)}`;
 }
@@ -199,7 +201,7 @@ function repairOf({
 
 ${reason}
 
-Send the Widget again, fixed, as one new surface in one <a2ui-json> block. Your words stand as you wrote them, so send no words.`,
+Send the Widget again, fixed, in one <a2ui-json> block, keeping the intended tab and operation. Your words stand as you wrote them, so send no words.`,
     },
   ];
 }
@@ -252,6 +254,11 @@ function whatTheStudentDid(
           idea === 1
             ? "The Student has opened the Lesson. Speak first: open the Lesson and its first idea."
             : `The Student has pressed Go on. Speak first: open idea ${idea}.`,
+      };
+    case "widget":
+      return {
+        role: "user",
+        content: `I pressed “${did.label}” on Widget ${did.widget}.`,
       };
     case "said":
       return { role: "user", content: did.words };

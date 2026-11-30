@@ -24,6 +24,7 @@ import {
   saveAmountSet,
   saveAmountsLeft,
   saveBuilt,
+  widgetsOnScreen,
   widgetsSavedWith,
 } from "@/widgets/saved-widgets";
 import {
@@ -261,8 +262,10 @@ export async function saveExchange(
           replyAsWritten,
           amounts: given,
         }),
+      ...built.map((widget) =>
+        saveBuilt(attempt.id, widget, Object.hasOwn(given, widget.surfaceId)),
+      ),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
-      ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
   } catch (error) {
     if (tookThePlace(error)) return undefined;
@@ -305,7 +308,7 @@ export async function leaveAmounts(
   if (!attempt) return;
   const visible = attempt.finished
     ? attempt.widgets
-    : attempt.widgets.slice(-1);
+    : widgetsOnScreen(attempt.widgets);
   for (const widget of visible) {
     if (Object.hasOwn(sent, widget.surfaceId)) {
       await saveAmountsLeft(attempt.id, [widget], sent);

@@ -1,0 +1,14 @@
+/* Two columns only. The column sits at the start of its row, so it has room
+   to travel beside a taller neighbour, and stops at the one shared offset
+   under the header. It sticks only once the browser has found that it fits
+   in the window from there: a taller column would hide its own end. */
+@container page (width >= 64rem) {
+  .column {
+    align-self: start;
+    inset-block-start: var(--sticky-top);
+  }
+
+  .column[data-fits] {
+    position: sticky;
+  }
+}

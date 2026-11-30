@@ -8,11 +8,7 @@ import {
   stuckHelped,
   withWidget,
 } from "./scripted-picks";
-import {
-  type Flaw,
-  scriptedPointing,
-  theCartsBalanceSheet,
-} from "./scripted-widgets";
+import { type Flaw, theCartsBalanceSheet } from "./scripted-widgets";
 import type { Search } from "./searching";
 import { madeUpVector } from "./stand-in-vectors";
 
@@ -21,9 +17,11 @@ import { madeUpVector } from "./stand-in-vectors";
  * costs nothing, and the same turn gets the same reply every time. Each reply
  * says what the stand-in was given: how far the conversation has come, what
  * the Student did, and the amounts on the Widget on screen. Opening an idea
- * builds its Widget, where the stand-in has one scripted for the idea's Widget
- * brief. A typed message can ask it to change the Widget on screen, as
- * `scripted-changes.ts` lists.
+ * builds the Widget for its Widget brief: the hand-written one for a brief of
+ * Accounting 101 Lesson 1's, chosen by the brief's id and title, and for any
+ * other brief one built from it, as `scripted-from-plan.ts` builds it. A typed
+ * message can ask it to change the Widget on screen, as `scripted-changes.ts`
+ * lists.
  *
  * A message that starts "Act out" plays one way a turn can end:
  *
@@ -89,13 +87,15 @@ export const standIn: ModelPath = {
       });
     }
     if (did.kind === "opened") {
-      const pointing = scriptedPointing[idea.widgetBrief];
+      const { widget, pointing, said } = builtUnlessOnScreen(
+        idea.widgetBrief,
+        teachingTurn,
+      );
       const remembered =
         teachingTurn.studentNote && idea.number === 1
           ? " Let's work through another example."
           : "";
-      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}${remembered}`;
-      const widget = builtUnlessOnScreen(idea.widgetBrief, onScreen);
+      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}${said}${remembered}`;
       return answered({
         ended: "answered",
         citations: [],
@@ -111,13 +111,11 @@ export const standIn: ModelPath = {
     }
     const brief = /^Show me (W\d+)\b/.exec(did.words)?.[1];
     if (brief) {
+      const { widget, said } = builtUnlessOnScreen(brief, teachingTurn);
       return answered({
         ended: "answered",
         citations: [],
-        reply: withWidget(
-          `${reply}: you said “${did.words}”.`,
-          builtUnlessOnScreen(brief, onScreen),
-        ),
+        reply: withWidget(`${reply}: you said “${did.words}”.${said}`, widget),
       });
     }
     if (did.words.startsWith("Show me another balance sheet")) {

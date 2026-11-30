@@ -1,12 +1,14 @@
+import { nameKey } from "@/lesson-plans/work-out-figures";
 import {
   buildingBlocksId,
   type WidgetMessages,
 } from "@/widgets/building-blocks";
 
-// The Widgets the scripted stand-in builds, by the Widget brief they follow,
-// built the way the Chatbot is told to: changeable amounts in the data model,
-// fixed figures as numbers, and every other figure a finance rule called by
-// name, in the order the Plan's table gives.
+// The Widgets the scripted stand-in builds for Accounting 101 Lesson 1's Widget
+// briefs, written by hand the way the Chatbot is told to build them: changeable
+// amounts in the data model, fixed figures as numbers, and every other figure a
+// finance rule called by name, in the order the Plan's table gives. Every other
+// brief gets the Widget `scripted-from-plan.ts` builds from its own Plan.
 
 const rule = (name: string, ...amounts: unknown[]) => ({
   "@call": name,
@@ -910,3 +912,27 @@ export const scriptedWidgets: Record<string, WidgetMessages> = {
   W6: twoCartsTwoMachines(),
   W7: twoCartsTwoWaysOfPaying(),
 };
+
+/**
+ * The hand-written Widget for one of Lesson 1's Widget briefs, chosen by the
+ * brief's id and title together: every Plan numbers its briefs from W1, so a
+ * brief of another Lesson that shares only the id gets none.
+ */
+export function handWrittenFor({
+  id,
+  title,
+}: {
+  id: string;
+  title: string;
+}): WidgetMessages | undefined {
+  const widget = scriptedWidgets[id];
+  const frame = widget
+    ?.flatMap((message) =>
+      "updateComponents" in message ? message.updateComponents.components : [],
+    )
+    .find(({ component }) => component === "Widget");
+  return typeof frame?.title === "string" &&
+    nameKey(frame.title) === nameKey(title)
+    ? widget
+    : undefined;
+}

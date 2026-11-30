@@ -1,13 +1,23 @@
-import { inputNames, piecesOf, type SavedWidget } from "@/widgets/amounts";
+import { nameKey } from "@/lesson-plans/work-out-figures";
+import {
+  controlsOf,
+  inputNames,
+  piecesOf,
+  type SavedWidget,
+} from "@/widgets/amounts";
 import { isStackBlock, type WidgetMessages } from "@/widgets/building-blocks";
 
 // What the scripted stand-in says it was given about the Widget on screen, and
 // the changes to it a typed message asks the stand-in to try, written as the
 // model is told to write them:
 //
-// - "Set loan to 800" sets the amount named loan to 800.
+// - "Set loan to 800" sets the amount named loan to 800. "Set the bank loan to
+//   800" sets the amount whose slider is labelled Bank loan, as on a Widget
+//   built from its Plan, which holds each amount under a name made from it.
 // - "Replace Cart with 5000" rewrites the block labelled Cart to show 5000 in
-//   place of its figure, fixed or worked out.
+//   place of its figure, fixed or worked out. Only a BlockStacks or
+//   LedgerStacks has blocks, so on a Widget built from its Plan, whose
+//   figures sit in a FigureTable, it asks for nothing.
 //
 // The stand-in tries what it is asked. Whether the Widget takes it is the Lesson
 // turn's to decide.
@@ -43,10 +53,14 @@ export function changesAskedFor(words: string, onScreen: SavedWidget[]) {
     ];
     return `\n<a2ui-json>${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId, components } }])}</a2ui-json>`;
   }
-  const sets = [...words.matchAll(/\bSet (\S+) to (-?\d+(?:\.\d+)?)/g)].map(
-    ([, amount, to]) => ({
+  const sets = [...words.matchAll(/\bSet (.+?) to (-?\d+(?:\.\d+)?)/g)].map(
+    ([, named, to]) => ({
       version: "1.0" as const,
-      updateDataModel: { surfaceId, path: `/${amount}`, value: Number(to) },
+      updateDataModel: {
+        surfaceId,
+        path: `/${amountNamed(widget.messages, named)}`,
+        value: Number(to),
+      },
     }),
   );
   const replaced = [
@@ -66,6 +80,19 @@ export function changesAskedFor(words: string, onScreen: SavedWidget[]) {
   return changes.length > 0
     ? `\n<a2ui-json>\n${JSON.stringify(changes)}\n</a2ui-json>`
     : "";
+}
+
+/**
+ * The amount a message names: by the name the Widget holds it under, or by its
+ * slider's label, the brief's own words for it. Anything else is tried as
+ * written.
+ */
+function amountNamed(widget: WidgetMessages, named: string) {
+  if (inputNames(widget).has(named)) return named;
+  const labelled = [...controlsOf(widget).values()].find(
+    ({ label }) => nameKey(label) === nameKey(named),
+  );
+  return labelled?.amount ?? named;
 }
 
 /** The component holding the block labelled `label`, with `to` as its figure. */

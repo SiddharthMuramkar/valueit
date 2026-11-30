@@ -1,6 +1,7 @@
 /* A coloured word: ink at 520 after its block in miniature, a dotted
    underline. Pressed, the underline turns solid and the word sits on a wash,
-   so the state shows without colour. */
+   so the state shows without colour. Lit, while a block it names is pointed
+   at in a Widget, it sits on the wash alone. */
 
 .term {
   --tint: var(--color-cart-text);
@@ -64,11 +65,21 @@ button.term::after {
   }
 }
 
+button.term[data-lit],
 button.term[aria-pressed="true"] {
   background: var(--color-wash-strong);
+}
+
+button.term[aria-pressed="true"] {
   text-decoration-style: solid;
   text-decoration-color: currentColor;
   text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button.term {
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
 }
 
 button.term:focus-visible {
@@ -79,6 +90,9 @@ button.term:focus-visible {
 @media (forced-colors: active) {
   button.term {
     color: ButtonText;
+  }
+  button.term[data-lit] {
+    outline: 1px solid Highlight;
   }
   button.term[aria-pressed="true"] {
     outline: 2px solid Highlight;

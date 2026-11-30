@@ -7,13 +7,14 @@ import type {
 } from "@/lesson-attempts/exchange";
 import type {
   AboutToday,
+  Call,
   Judged,
   ModelPath,
   Taught,
   TeachingTurn,
   Used,
 } from "./ai-services";
-import { effort, model } from "./model-jobs";
+import { effort, type ModelJob, model } from "./model-jobs";
 
 function client() {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -24,15 +25,10 @@ function client() {
 
 /** The real path: OpenAI's own SDK and the Responses API. */
 export const openAi: ModelPath = {
-  async judgeToday({ words, answering }) {
-    const openAi = client();
-    let response: OpenAI.Responses.Response;
-    try {
-      response = await openAi.responses.create({
-        model,
-        reasoning: { effort: effort["judge today"] },
-        service_tier: "default",
-        store: false,
+  judgeToday: ({ words, answering }) =>
+    call(
+      "judge today",
+      {
         instructions: judgingToday,
         input: [
           ...(answering ? [saidByTheChatbot(answering)] : []),
@@ -53,25 +49,14 @@ export const openAi: ModelPath = {
             },
           },
         },
-      });
-    } catch (error) {
-      return { result: { ended: "try again", because: failure(error) } };
-    }
-    return { result: judgedBy(response), used: usedBy(response) };
-  },
+      },
+      judgedBy,
+    ),
 
-  async teach(turn) {
-    const openAi = client();
-    let response: OpenAI.Responses.Response;
-    try {
-      response = await openAi.responses.create({
-        model,
-        reasoning: { effort: effort.teach },
-        // Standard processing: no paid speed lane.
-        service_tier: "default",
-        // ValueIt's database is the record of the conversation. OpenAI keeps
-        // none of it, and hands back its reasoning for use inside the turn.
-        store: false,
+  teach: (turn) =>
+    call(
+      "teach",
+      {
         instructions: briefing(turn),
         input: [
           ...turn.conversation.flatMap(({ did, reply }) => [
@@ -85,13 +70,55 @@ export const openAi: ModelPath = {
         ...(turn.aboutToday === "today" && {
           tools: [{ type: "web_search" }],
         }),
-      });
-    } catch (error) {
-      return { result: { ended: "try again", because: failure(error) } };
-    }
-    return { result: taughtBy(response), used: usedBy(response) };
-  },
+      },
+      taughtBy,
+    ),
 };
+
+/** A call that came to nothing, and the Student is offered Try again. */
+type CameToNothing = { ended: "try again"; because: TryAgain };
+
+/**
+ * Makes one request for a model job, and says how it ended: as `endedBy`
+ * reads a finished response, or as a call that came to nothing.
+ */
+async function call<Result>(
+  job: ModelJob,
+  request: Omit<
+    OpenAI.Responses.ResponseCreateParamsNonStreaming,
+    "model" | "reasoning" | "service_tier" | "store"
+  >,
+  endedBy: (finished: OpenAI.Responses.Response) => Result,
+): Promise<Call<Result | CameToNothing>> {
+  let response: OpenAI.Responses.Response;
+  try {
+    response = await client().responses.create({
+      ...request,
+      model,
+      reasoning: { effort: effort[job] },
+      // Standard processing: no paid speed lane.
+      service_tier: "default",
+      // ValueIt's database is the record of the conversation. OpenAI keeps
+      // none of it, and hands back its reasoning for use inside the turn.
+      store: false,
+    });
+  } catch (error) {
+    return { result: { ended: "try again", because: failure(error) } };
+  }
+  return {
+    result: unfinished(response) ?? endedBy(response),
+    used: usedBy(response),
+  };
+}
+
+/** Why a response that came back unfinished came to nothing. */
+function unfinished(response: OpenAI.Responses.Response) {
+  if (response.status === "completed") return undefined;
+  return {
+    ended: "try again",
+    because: response.status === "incomplete" ? "cut short" : "failed",
+  } satisfies CameToNothing;
+}
 
 const aboutToday = ["today", "not today", "unclear"] as const;
 
@@ -106,26 +133,21 @@ Asking about today means asking about what is happening now: current events, rec
 
 When the Chatbot's last words are given, the message may be answering them.`;
 
-/** How the judging call ended. */
+/** How a finished judging call ended. */
 function judgedBy(response: OpenAI.Responses.Response): Judged {
-  if (response.status === "incomplete") {
-    return { ended: "try again", because: "cut short" };
-  }
-  if (response.status !== "completed") {
-    return { ended: "try again", because: "failed" };
-  }
   // A message the model will not judge is left ordinary: it is offered no
   // web search, and the teaching call answers it or declines.
   if (refusalIn(response)) return { ended: "judged", aboutToday: "not today" };
 
   const judged = z
     .object({ aboutToday: z.enum(aboutToday) })
-    .safeParse(parsed(response.output_text));
+    .safeParse(jsonIn(response.output_text));
   if (!judged.success) return { ended: "try again", because: "failed" };
   return { ended: "judged", aboutToday: judged.data.aboutToday };
 }
 
-function parsed(text: string): unknown {
+/** The structured reply the model wrote, or nothing when it is not JSON. */
+function jsonIn(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -169,14 +191,8 @@ function failure(error: unknown): TryAgain {
   return error.status && stops.has(error.status) ? "stopped" : "failed";
 }
 
-/** How the model's response ended the turn. */
+/** How the model's finished response ended the turn. */
 function taughtBy(response: OpenAI.Responses.Response): Taught {
-  if (response.status === "incomplete") {
-    return { ended: "try again", because: "cut short" };
-  }
-  if (response.status !== "completed") {
-    return { ended: "try again", because: "failed" };
-  }
   const refusal = refusalIn(response);
   if (refusal) return { ended: "declined", reply: refusal, citations: [] };
 

@@ -44,7 +44,11 @@ export const standIn: ModelPath = {
       });
     }
     if (aboutToday === "today") {
-      return answered(fromTheWeb(`${reply}: from the web, on “${did.words}”.`));
+      // It searched the web once, and cites two pages.
+      return answered(
+        fromTheWeb(`${reply}: from the web, on “${did.words}”.`),
+        1,
+      );
     }
     if (aboutToday === "unclear") {
       return answered({
@@ -125,12 +129,8 @@ const faults: Record<string, Call<Taught>> = {
 /** The turns that have come to nothing once, and are answered from now on. */
 const actedOut = new Set<string>();
 
-/**
- * A reply came back, and says how much it used. An answer that cites the web
- * searched it once.
- */
-function answered(result: Taught): Call<Taught> {
-  const webSearches = "citations" in result && result.citations.length ? 1 : 0;
+/** A reply came back, and says how much it used. */
+function answered(result: Taught, webSearches = 0): Call<Taught> {
   return {
     result,
     used: { inputTokens: 1200, outputTokens: 300, webSearches },

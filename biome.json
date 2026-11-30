@@ -11,5 +11,11 @@
     "indentStyle": "space"
   },
   "linter": { "enabled": true },
-  "css": { "parser": { "tailwindDirectives": true } }
+  "css": { "parser": { "tailwindDirectives": true } },
+  "overrides": [
+    {
+      "includes": ["docs/lesson-plans/**", "tests/fixtures/lesson-plans/**"],
+      "formatter": { "enabled": false }
+    }
+  ]
 }

@@ -1,6 +1,7 @@
 /* The shell's parts around a picture: the controls, the Chatbot's line, the
-   sample label and Reset. Blue only where the look allows it: the range's
-   fill and the focus ring. */
+   line that answers, the sample label and Reset. Colour belongs to the money:
+   a control's fill and swatch are the colour of the series it moves, and ink
+   where it moves no single one (the sale price). Everything else is ink. */
 
 .icon {
   flex: none;
@@ -25,8 +26,16 @@
   border: 0;
 }
 
+/* Everything under the picture starts on the stacks' left edge: past the
+   gutter that holds the scale's ticks, where the picture has one. */
+.controls {
+  margin-inline-start: var(--scale-gutter, 0);
+}
+
 /* ---- One movable amount ------------------------------------------------- */
 
+/* The series it moves, as --c and --c-edge: the "cart" grey is the neutral,
+   so a control in it (the sale price) leaves them unset and draws in ink. */
 .control {
   position: relative;
   display: grid;
@@ -35,6 +44,39 @@
   align-items: baseline;
   column-gap: var(--s3);
   min-inline-size: 0;
+}
+
+.control[data-series="equity"] {
+  --c: var(--color-equity);
+  --c-edge: var(--color-equity-edge);
+}
+.control[data-series="cash"] {
+  --c: var(--color-cash);
+  --c-edge: var(--color-cash-edge);
+}
+.control[data-series="machine"] {
+  --c: var(--color-machine);
+  --c-edge: var(--color-machine-edge);
+}
+.control[data-series="owes"] {
+  --c: var(--color-owes);
+  --c-edge: var(--color-owes-edge);
+}
+.control[data-series="grinder"] {
+  --c: var(--color-grinder);
+  --c-edge: var(--color-grinder-edge);
+}
+.control[data-series="sales"] {
+  --c: var(--color-sales);
+  --c-edge: var(--color-sales-edge);
+}
+.control[data-series="costs"] {
+  --c: var(--color-costs);
+  --c-edge: var(--color-costs-edge);
+}
+.control[data-series="profit"] {
+  --c: var(--color-profit);
+  --c-edge: var(--color-profit-edge);
 }
 
 :where(.control, .switch) > * {
@@ -54,53 +96,26 @@
   color: var(--color-ink);
 }
 
+/* Its block in small: the face and a 1px edge, as in the Ledger. */
 .swatch {
-  --c: var(--color-edge);
   flex: none;
   /* On the first line when the name wraps. */
   align-self: flex-start;
   margin-block-start: calc((1lh - 0.625rem) / 2);
   inline-size: 0.625rem;
   block-size: 0.625rem;
-  border-radius: 2px;
-  background: var(--c);
+  border-radius: var(--radius-1);
+  background: var(--c, var(--color-ink));
+  box-shadow: inset 0 0 0 1px var(--c-edge, var(--color-ink));
 }
 
-.swatch[data-series="equity"] {
-  --c: var(--color-equity);
-}
-.swatch[data-series="cash"] {
-  --c: var(--color-cash);
-}
-.swatch[data-series="machine"] {
-  --c: var(--color-machine);
-}
-.swatch[data-series="owes"] {
-  --c: var(--color-owes);
-}
-.swatch[data-series="cart"] {
-  --c: var(--color-cart);
-}
-.swatch[data-series="grinder"] {
-  --c: var(--color-grinder);
-}
-.swatch[data-series="sales"] {
-  --c: var(--color-sales);
-}
-.swatch[data-series="costs"] {
-  --c: var(--color-costs);
-}
-.swatch[data-series="profit"] {
-  --c: var(--color-profit);
-}
-
-/* The amount: a field that reads as the figure until it is pressed. It is as
-   wide as what it holds, by a hidden copy of the text under it. */
+/* The amount: a field to type in, which says its figure at 640 in the
+   control's corner. It is as wide as what it holds, by a hidden copy of the
+   text under it. */
 .field {
   display: inline-grid;
   justify-self: end;
   min-inline-size: 0;
-  margin-inline-end: calc(var(--s2) * -1);
 }
 
 .number,
@@ -108,10 +123,10 @@
   grid-area: 1 / 1;
   min-inline-size: 3ch;
   padding-inline: var(--s2);
-  font-size: var(--text-lead);
+  font-size: 1.25rem;
   line-height: 1.1;
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  letter-spacing: var(--text-figure--letter-spacing);
+  font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -122,26 +137,22 @@
   white-space: pre;
 }
 
-/* Sized by the copy under it (and size="1"), not a text field's usual width. */
+/* Sized by the copy under it (and size="1"), not a text field's usual width.
+   Focus shows the ring every focused part wears. */
 .number {
   inline-size: 100%;
   min-block-size: var(--target);
   margin: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-edge);
   border-radius: var(--radius-2);
-  background: transparent;
+  background: var(--color-raised);
   color: var(--color-ink);
   text-align: end;
 }
 
-.number:focus {
-  border-color: var(--color-edge);
-  background: var(--color-sunken);
-}
-
 @media (hover: hover) {
-  .number:hover:not(:focus) {
-    border-color: var(--color-line);
+  .number:hover {
+    border-color: var(--color-ink);
   }
 }
 
@@ -189,13 +200,41 @@
   }
 }
 
-/* A native range in the Royal look: a 4 px groove in the control edge, the
-   accent filled up to the middle of the thumb, a 22 px thumb ringed in ink,
-   44 px to press. WebKit and Firefox parts stay in separate rules. */
-.range {
+/* The range and the ticks under it. A tick marks each place the amount can
+   stop, at the thumb's middle there, when there are few enough to tell. */
+.rail {
   --track: 0.25rem;
   --thumb: 1.375rem;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.notches {
+  position: absolute;
+  inset-inline: calc(var(--thumb) / 2);
+  inset-block-start: calc(50% + var(--track) / 2 + 0.1875rem);
+  block-size: 0.25rem;
+  pointer-events: none;
+}
+
+.notch {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--at) * 100%);
+  inline-size: 1px;
+  translate: -50% 0;
+  background: var(--color-edge);
+}
+
+/* A native range: a 4 px groove in the line colour, filled in the series'
+   colour up to the middle of the thumb; a 22 px thumb of the stage colour
+   ringed in ink, 44 px to press. WebKit and Firefox parts stay in separate
+   rules. Painted over the ticks. */
+.range {
   --stop: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p, 0));
+  position: relative;
   flex: 1 1 auto;
   min-inline-size: 0;
   block-size: var(--target);
@@ -204,6 +243,7 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
+  color: var(--c, var(--color-ink));
   cursor: pointer;
   touch-action: pan-y;
   -webkit-appearance: none;
@@ -216,8 +256,8 @@
   border-radius: var(--radius-pill);
   background: linear-gradient(
     to right,
-    var(--color-accent) var(--stop),
-    var(--color-edge) var(--stop)
+    currentColor var(--stop),
+    var(--color-line) var(--stop)
   );
 }
 
@@ -227,7 +267,8 @@
   margin-block-start: calc((var(--track) - var(--thumb)) / 2);
   border: 2px solid var(--color-ink);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-thumb);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -236,13 +277,13 @@
   block-size: var(--track);
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-edge);
+  background: var(--color-line);
 }
 
 .range::-moz-range-progress {
   block-size: var(--track);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: currentColor;
 }
 
 .range::-moz-range-thumb {
@@ -251,27 +292,33 @@
   block-size: var(--thumb);
   border: 2px solid var(--color-ink);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-thumb);
 }
 
 @media (hover: hover) {
   .range:hover::-webkit-slider-thumb {
-    background: var(--color-accent-hi);
+    box-shadow:
+      0 0 0 4px var(--color-wash-strong),
+      var(--shadow-thumb);
   }
   .range:hover::-moz-range-thumb {
-    background: var(--color-accent-hi);
+    box-shadow:
+      0 0 0 4px var(--color-wash-strong),
+      var(--shadow-thumb);
   }
 }
 
+/* Held, the thumb grows a little under the finger. */
 .range:active::-webkit-slider-thumb {
-  background: var(--color-accent-lo);
+  scale: 1.08;
 }
 
 .range:active::-moz-range-thumb {
-  background: var(--color-accent-lo);
+  scale: 1.08;
 }
 
-/* The ring goes round the thumb, with a gap the colour of the stage; a
+/* The ink ring goes round the thumb, with a gap the colour of the stage; a
    transparent outline under it is what forced colours draws. */
 .range:focus-visible {
   outline: 2px solid transparent;
@@ -280,14 +327,29 @@
 
 .range:focus-visible::-webkit-slider-thumb {
   box-shadow:
-    0 0 0 3px var(--color-raised),
-    0 0 0 5px var(--color-accent-hi);
+    0 0 0 2px var(--color-raised),
+    0 0 0 4px var(--color-ink),
+    var(--shadow-thumb);
 }
 
 .range:focus-visible::-moz-range-thumb {
   box-shadow:
-    0 0 0 3px var(--color-raised),
-    0 0 0 5px var(--color-accent-hi);
+    0 0 0 2px var(--color-raised),
+    0 0 0 4px var(--color-ink),
+    var(--shadow-thumb);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .range::-webkit-slider-thumb {
+    transition:
+      scale var(--t-fast) var(--ease-out),
+      box-shadow var(--t-fast) var(--ease-out);
+  }
+  .range::-moz-range-thumb {
+    transition:
+      scale var(--t-fast) var(--ease-out),
+      box-shadow var(--t-fast) var(--ease-out);
+  }
 }
 
 /* ---- The Chatbot's hand and its pointing mark ---------------------------- */
@@ -375,6 +437,30 @@
   }
 }
 
+/* ---- The line that answers ------------------------------------------------ */
+
+/* The Widget's last row, under a hairline: the hooked arrow in quiet ink,
+   then the sentence in the serif, as the Chatbot's own line is drawn. */
+.answer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s2);
+  align-items: baseline;
+  margin-inline-start: var(--scale-gutter, 0);
+  padding-block-start: var(--s4);
+  border-block-start: 1px solid var(--color-line);
+}
+
+.answerMark {
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  color: var(--color-ink-quiet);
+}
+
+.answerWords {
+  min-inline-size: 0;
+}
+
 /* ---- A two-way switch ----------------------------------------------------- */
 
 .switch {
@@ -387,6 +473,8 @@
   border: 0;
 }
 
+/* One box; the chosen half is filled with ink. Focus rings the whole box,
+   where the chosen half, which holds the focus, shows inside it. */
 .options {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -396,12 +484,18 @@
   overflow: clip;
 }
 
+.options:has(input:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
 .option {
   display: flex;
   align-items: center;
   justify-content: center;
   min-block-size: var(--target);
   padding-inline: var(--s3);
+  color: var(--color-ink);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   font-weight: var(--font-weight-ui);
@@ -420,14 +514,9 @@
 }
 
 .option:has(input:checked) {
-  background: var(--color-wash-strong);
-  box-shadow: inset 0 -2px 0 var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: var(--font-weight-strong);
-}
-
-.option:has(input:focus-visible) {
-  outline: 2px solid var(--color-ink);
-  outline-offset: -4px;
 }
 
 @media (hover: hover) {
@@ -484,14 +573,15 @@
   }
 }
 
-/* An outline button: 36 px to see, 44 px to press. */
+/* A quiet compact button: a wash, no border, 36 px to see and 44 px to
+   press. Its transparent border is what forced colours draws. */
 .reset {
   position: relative;
   min-block-size: 2.25rem;
   padding-inline: var(--s3);
-  border: 1px solid var(--color-edge);
+  border: 1px solid transparent;
   border-radius: var(--radius-2);
-  background: transparent;
+  background: var(--color-wash);
   color: var(--color-ink);
   font-size: var(--text-ui);
   line-height: 1;
@@ -513,13 +603,12 @@
 }
 
 .reset:active {
-  background: var(--color-wash-strong);
   translate: 0 1px;
 }
 
 @media (hover: hover) {
   .reset:hover {
-    background: var(--color-wash);
+    background: var(--color-wash-strong);
   }
 }
 
@@ -538,6 +627,10 @@
   }
   .swatch {
     border: 1px solid CanvasText;
+  }
+  .notch {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
   .stepper[aria-disabled] {
     color: GrayText;

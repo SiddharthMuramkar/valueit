@@ -13,6 +13,13 @@ export type Linked = {
   preview: (key: string | null) => void;
   /** Let go of everything. */
   clear: () => void;
+  /**
+   * The keys a Widget's pointed-at block, row or control stands for: any
+   * word naming one of them lights while it is pointed at. Empty otherwise.
+   */
+  echoed: ReadonlySet<string>;
+  /** Say which keys the pointed-at part stands for; null once nothing is pointed at. */
+  echo: (keys: ReadonlySet<string> | null) => void;
 };
 
 export const LinkedContext = createContext<Linked | null>(null);

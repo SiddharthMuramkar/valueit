@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ReactNode,
   type Ref,
   useCallback,
   useEffect,
@@ -11,8 +12,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { ResultSentence } from "@/site/ui/ResultSentence";
 import { kinds } from "./kinds";
 import { useLinked } from "./linked/context";
+import { echoOf } from "./linked/pointing";
+import { usePointing } from "./linked/usePointing";
 import { useArrival } from "./motion/useArrival";
 import { useChatbotHand } from "./motion/useChatbotHand";
 import { Ledger } from "./parts/Ledger";
@@ -86,8 +90,18 @@ export type WidgetProps = {
   /** Called after each committed change, and for each control Reset moves. */
   onChange?: (values: Values, change: Change) => void;
   /**
+   * The line that answers: what the last move did, in the page's words, with
+   * the visitor's changed amounts in <strong>. Given, it is the Widget's last
+   * row, a status region a screen reader hears each time it changes. Left
+   * out, the Widget keeps no place for it.
+   */
+  answer?: ReactNode;
+  /** The lines the answer keeps free, so the page never jumps. 2 by default. */
+  answerLines?: number;
+  /**
    * Say each change in the Widget's own live region. Off where the page
-   * already says the result in a live region of its own.
+   * already says the result in a live region of its own, the answer
+   * included: on by default only when the Widget has no answer.
    */
   announce?: boolean;
   /** For placing the Widget in a page's layout. */
@@ -165,7 +179,9 @@ export function Widget({
   build: heldBuild,
   lay = "stand",
   onChange,
-  announce: announceChanges = true,
+  answer,
+  answerLines = 2,
+  announce: announceChanges = answer === undefined || answer === null,
   className,
   controlsFirst = false,
 }: WidgetProps) {
@@ -190,6 +206,7 @@ export function Widget({
   });
   const build = heldBuild ?? arrived;
   const linked = useLinked();
+  const pointed = usePointing(rootRef);
   const titleId = useId();
 
   const commit = useCallback(
@@ -257,11 +274,27 @@ export function Widget({
     ...state.lit,
     ...(linked?.active ? [linked.active] : []),
   ]);
+  // What the Student points at lights the rest of it: a block its row and
+  // control, a row its block and control, a control its blocks and rows.
+  const echo = echoOf(def, state.values, pointed);
+  const blocksLit =
+    echo.blocks.size > 0 ? new Set([...lit, ...echo.blocks]) : lit;
+  const rowsLit = echo.rows.size > 0 ? new Set([...lit, ...echo.rows]) : lit;
   const Drawing = kind.Picture;
   // A control lights with the blocks it moves, so a Term rings all three.
   const controlLinks = lit.size > 0 ? linksOf(def, state.values) : null;
   const controlLit = (key: string) =>
+    echo.controls.has(key) ||
     (controlLinks?.[key] ?? []).some((link) => lit.has(link.key));
+
+  // The words for what is pointed at light too, wherever they are in the scope.
+  const echoWords = linked?.echo;
+  const wordKeys = [...echo.words].sort().join("\n");
+  useEffect(() => {
+    if (!echoWords || wordKeys === "") return;
+    echoWords(new Set(wordKeys.split("\n")));
+    return () => echoWords(null);
+  }, [echoWords, wordKeys]);
   const last = state.last;
   const lastControl = last
     ? def.controls.find((control) => control.key === last.key)
@@ -302,7 +335,10 @@ export function Widget({
   );
   const controlRow =
     shown.length > 0 ? (
-      <div className={styles.controls} data-count={shown.length}>
+      <div
+        className={`${styles.controls} ${shell.controls}`}
+        data-count={shown.length}
+      >
         {shown.map((control) => {
           const Control = control.options ? SwitchControl : RangeControl;
           return (
@@ -364,7 +400,7 @@ export function Widget({
           picture={picture}
           scale={scale}
           unit={def.unit}
-          lit={lit}
+          lit={blocksLit}
           changed={changed}
           grips={gripsOf(def, state.values, shown)}
           values={state.values}
@@ -389,7 +425,7 @@ export function Widget({
         <Ledger
           groups={ledger}
           unit={def.unit}
-          lit={lit}
+          lit={rowsLit}
           changed={changed}
           lastBy={last?.by ?? null}
         />
@@ -410,6 +446,16 @@ export function Widget({
           {words.shell.reset}
         </button>
       ) : null}
+      {answer === undefined || answer === null ? null : (
+        <div className={shell.answer}>
+          <span className={shell.answerMark} aria-hidden="true">
+            ↳
+          </span>
+          <ResultSentence lines={answerLines} className={shell.answerWords}>
+            {answer}
+          </ResultSentence>
+        </div>
+      )}
       {sample && sampleNote === "full" ? (
         <p className={shell.sampleFoot} aria-hidden="true">
           {sampleRest}

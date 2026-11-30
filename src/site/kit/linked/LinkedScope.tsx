@@ -1,17 +1,31 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { type Linked, LinkedContext } from "./context";
+
+const nothing: ReadonlySet<string> = new Set();
 
 /**
  * Words and Widgets inside one scope are one teacher: pressing a Term lights
  * the amounts it names in every Widget inside the same scope, and focus or a
- * pointer on it lights them while it stays. Escape lets go. It adds no
- * element of its own.
+ * pointer on it lights them while it stays. Pointing at a part of a Widget
+ * lights the words for it in turn. Escape lets go. It adds no element of its
+ * own.
  */
 export function LinkedScope({ children }: { children: ReactNode }) {
   const [pressed, setPressed] = useState<string | null>(null);
   const [previewed, setPreviewed] = useState<string | null>(null);
+  const [echoed, setEchoed] = useState<ReadonlySet<string>>(nothing);
+  const echo = useCallback(
+    (keys: ReadonlySet<string> | null) => setEchoed(keys ?? nothing),
+    [],
+  );
 
   useEffect(() => {
     if (pressed === null && previewed === null) return;
@@ -37,8 +51,10 @@ export function LinkedScope({ children }: { children: ReactNode }) {
         setPressed(null);
         setPreviewed(null);
       },
+      echoed,
+      echo,
     }),
-    [pressed, previewed],
+    [pressed, previewed, echoed, echo],
   );
   return <LinkedContext value={linked}>{children}</LinkedContext>;
 }

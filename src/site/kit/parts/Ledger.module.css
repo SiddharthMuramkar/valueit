@@ -1,10 +1,17 @@
+/* The Ledger: every amount by name, under the picture. Each group's name
+   sits over a hairline; each row is a swatch drawn as its block in small, the
+   name and its group word, and the amount at the end in tabular figures. It
+   starts past the gutter that holds the scale's ticks, on the stacks' edge. */
+
 .ledger {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.75rem 2rem;
+  margin-inline-start: var(--scale-gutter, 0);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
 }
 
 .group {
@@ -15,6 +22,8 @@
 }
 
 .name {
+  padding-block-end: 0.25rem;
+  border-block-end: 1px solid var(--color-line);
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
@@ -31,13 +40,14 @@
 
 .row {
   --c: var(--color-cart);
+  --c-edge: var(--color-cart-edge);
   display: grid;
-  grid-template-columns: 0.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
   column-gap: 0.5rem;
   /* A name that wraps keeps its swatch and its amount on its first line. */
   align-content: center;
   align-items: baseline;
-  min-block-size: 1.625rem;
+  min-block-size: 1.75rem;
   padding-inline: 0.25rem;
   margin-inline: -0.25rem;
   border-radius: var(--radius-1);
@@ -45,32 +55,43 @@
 
 .row[data-series="equity"] {
   --c: var(--color-equity);
+  --c-edge: var(--color-equity-edge);
 }
 .row[data-series="cash"] {
   --c: var(--color-cash);
+  --c-edge: var(--color-cash-edge);
 }
 .row[data-series="machine"] {
   --c: var(--color-machine);
+  --c-edge: var(--color-machine-edge);
 }
 .row[data-series="owes"] {
   --c: var(--color-owes);
+  --c-edge: var(--color-owes-edge);
 }
 .row[data-series="cart"] {
   --c: var(--color-cart);
+  --c-edge: var(--color-cart-edge);
 }
 .row[data-series="grinder"] {
   --c: var(--color-grinder);
+  --c-edge: var(--color-grinder-edge);
 }
 .row[data-series="sales"] {
   --c: var(--color-sales);
+  --c-edge: var(--color-sales-edge);
 }
 .row[data-series="costs"] {
   --c: var(--color-costs);
+  --c-edge: var(--color-costs-edge);
 }
 .row[data-series="profit"] {
   --c: var(--color-profit);
+  --c-edge: var(--color-profit-edge);
 }
 
+/* Lit (its block, its control or a word for it is pointed at): a wash
+   across the row. */
 .row[data-lit] {
   background: var(--color-wash-strong);
 }
@@ -79,13 +100,21 @@
   color: var(--color-ink-quiet);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
+}
+
+/* Its block in small: the face, and the 1px edge inside it. */
 .swatch {
   align-self: start;
-  margin-block-start: calc((1lh - 0.5rem) / 2);
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 2px;
+  margin-block-start: calc((1lh - 0.625rem) / 2);
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: var(--radius-1);
   background: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
 }
 
 .rowName {
@@ -100,6 +129,7 @@
 .amount {
   font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
+  text-align: end;
   white-space: nowrap;
 }
 

@@ -24,11 +24,20 @@ export type AiServices = {
    * model wrote it, with any Widget it built.
    */
   teach(turn: TeachingTurn): Promise<Taught>;
+  writeStudentNote(lesson: FinishedLesson): Promise<string | null>;
+};
+
+/** The private inputs for updating one Student's teaching note. */
+export type FinishedLesson = {
+  previous: string | null;
+  conversation: Exchange[];
 };
 
 /** What the server puts together for the model on a Lesson turn. */
 export type TeachingTurn = {
   standingRules: string;
+  /** Private teaching context from an earlier finished Lesson. */
+  studentNote?: string;
   /** The attempt's Lesson Plan, as written. */
   plan: string;
   /** The idea the Student is on, and the Widget brief it opens beside. */
@@ -81,6 +90,7 @@ export type Call<Result> = { result: Result; used?: Used };
 /** A way to the model: OpenAI, or the scripted stand-in for it. */
 export type ModelPath = {
   teach(turn: TeachingTurn): Promise<Call<Taught>>;
+  writeStudentNote(lesson: FinishedLesson): Promise<Call<string | null>>;
 };
 
 /**
@@ -90,6 +100,10 @@ export type ModelPath = {
 export function aiServicesFor(student: Person): AiServices {
   const path = modelPath();
   return {
+    writeStudentNote: (lesson) =>
+      recorded(student, "writeStudentNote", () =>
+        path.writeStudentNote(lesson),
+      ),
     teach: (turn) => recorded(student, "teach", () => path.teach(turn)),
   };
 }

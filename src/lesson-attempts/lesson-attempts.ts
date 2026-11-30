@@ -15,6 +15,7 @@ import type {
   LessonPlan,
   TestIntuition,
 } from "@/lesson-plans/read-lesson-plan";
+import { updateStudentNote } from "@/student-notes/student-notes";
 import type { AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import {
   saveAmountSet,
@@ -36,6 +37,7 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
+  startedAt: Date;
   /** The Plan version the attempt started on, and stays on. */
   plan: LessonPlan;
   /** That Plan as written. */
@@ -160,7 +162,18 @@ export async function goOn(student: Person, lesson: number) {
         isNull(lessonAttempts.finishedAt),
       ),
     )
-    .returning({ id: lessonAttempts.id });
+    .returning({ finishedAt: lessonAttempts.finishedAt });
+  const finishedAt = moved[0]?.finishedAt;
+  if (finishedAt) {
+    try {
+      await updateStudentNote(student, attempt.conversation, finishedAt);
+    } catch {
+      // The Lesson is already finished. Leave any earlier note in place.
+      console.warn(
+        "Could not update the Student's note after finishing the Lesson.",
+      );
+    }
+  }
   return moved.length > 0;
 }
 
@@ -245,6 +258,7 @@ async function findAttempt(
   const [found] = await db
     .select({
       id: lessonAttempts.id,
+      startedAt: lessonAttempts.startedAt,
       currentIdea: lessonAttempts.currentIdea,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
@@ -282,6 +296,7 @@ async function findAttempt(
     .orderBy(asc(exchanges.place));
   return {
     id: found.id,
+    startedAt: found.startedAt,
     plan,
     planAsWritten: found.planAsWritten,
     materialVersionId: found.materialVersionId,

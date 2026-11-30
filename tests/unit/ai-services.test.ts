@@ -610,3 +610,33 @@ test("once the Student has reached What to keep, the real path tells the model t
   );
   expect(instructions).not.toContain("press Go on");
 });
+
+test("the note job updates the earlier note from the finished conversation in a single private call", async () => {
+  const sent = inPlaceOfOpenAi(() =>
+    answered("Moving the sales slider helped."),
+  );
+  const { result } = await modelPath().writeStudentNote({
+    previous: "Sales and profit were hard to distinguish.",
+    conversation: question.conversation,
+  });
+  expect(result).toBe("Moving the sales slider helped.");
+  expect(sent).toHaveLength(1);
+  expect(sent[0].body).toMatchObject({
+    model: "gpt-6.2-sol",
+    reasoning: { effort: "xhigh" },
+    store: false,
+    service_tier: "default",
+  });
+  expect(JSON.stringify(sent[0].body.input)).toContain(
+    "Sales and profit were hard to distinguish.",
+  );
+  expect(JSON.stringify(sent[0].body.input)).toContain("Welcome to the stand.");
+});
+
+test("the teaching call receives the private note and withholds a reply that quotes it", async () => {
+  const studentNote = "The stand's costs were hard to follow.";
+  const sent = inPlaceOfOpenAi(() => answered(`Welcome. ${studentNote}`));
+  const { result } = await modelPath().teach({ ...opening, studentNote });
+  expect(sent[0].body.instructions).toContain(studentNote);
+  expect(result).toEqual({ ended: "try again", because: "failed" });
+});

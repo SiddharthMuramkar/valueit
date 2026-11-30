@@ -50,6 +50,13 @@
       "when": 1796033667756,
       "tag": "0006_finished_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796034437103,
+      "tag": "0007_student_notes",
+      "breakpoints": true
     }
   ]
 }

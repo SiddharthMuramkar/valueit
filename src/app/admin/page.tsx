@@ -10,6 +10,8 @@ import { type Import, imports } from "@/course-material/import";
 import { sourceFileList } from "@/course-material/source-files";
 import { addFile, approvePerson, removePerson, startImport } from "./actions";
 
+import { StudentUsage } from "./student-usage";
+
 const stateNames: Record<Person["access"], string> = {
   awaiting: "Awaiting approval",
   approved: "Approved",
@@ -59,6 +61,7 @@ export default async function AdminPage() {
               <th className="py-2 font-normal">Name</th>
               <th className="py-2 font-normal">Email</th>
               <th className="py-2 font-normal">State</th>
+              <th className="py-2 font-normal">Student’s note</th>
               <th className="py-2 font-normal">
                 <span className="sr-only">Change</span>
               </th>
@@ -72,6 +75,7 @@ export default async function AdminPage() {
                 <td className="py-3 pr-4 font-semibold">
                   {person.isOwner ? "Owner" : stateNames[person.access]}
                 </td>
+                <td className="py-3 pr-4">{person.studentNote ?? "—"}</td>
                 <td className="py-3">
                   {!person.isOwner && (
                     <form className="flex justify-end gap-2">
@@ -92,6 +96,7 @@ export default async function AdminPage() {
           </tbody>
         </table>
       </section>
+      <StudentUsage />
       <section className="space-y-4">
         <h2 className="text-2xl font-bold">Course material</h2>
         <p className="text-sm text-muted-foreground">

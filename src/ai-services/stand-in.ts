@@ -42,6 +42,22 @@ import {
  * the first repair.
  */
 export const standIn: ModelPath = {
+  async writeStudentNote({ previous, conversation }) {
+    if (
+      conversation.some(
+        ({ did }) =>
+          did.kind === "said" && did.words === "Act out a failed note job",
+      )
+    ) {
+      throw new Error("Scripted failure writing the Student's note");
+    }
+    return {
+      result: previous
+        ? "The Student now links the earlier explanation to the new worked example."
+        : "The Student found the figures hard to connect. Working through the example helped.",
+      used: { inputTokens: 500, outputTokens: 30 },
+    };
+  },
   async teach(teachingTurn) {
     const { idea, conversation, onScreen, did, repair } = teachingTurn;
     const reply = `Scripted reply ${conversation.length + 1}`;
@@ -59,7 +75,11 @@ export const standIn: ModelPath = {
     }
     if (did.kind === "opened") {
       const pointing = scriptedPointing[idea.widgetBrief];
-      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}`;
+      const remembered =
+        teachingTurn.studentNote && idea.number === 1
+          ? " Let's work through another example."
+          : "";
+      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}${remembered}`;
       const widget = builtUnlessOnScreen(idea.widgetBrief, onScreen);
       return answered({
         ended: "answered",

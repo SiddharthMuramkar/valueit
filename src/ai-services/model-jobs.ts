@@ -5,7 +5,7 @@
 export const model = "gpt-6.2-sol";
 
 /** How hard the model thinks, set by name for each model job. */
-export const effort = { teach: "xhigh" } as const;
+export const effort = { teach: "xhigh", writeStudentNote: "xhigh" } as const;
 
 /** The model jobs, each named. */
 export type ModelJob = keyof typeof effort;

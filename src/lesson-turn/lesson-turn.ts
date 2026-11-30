@@ -17,6 +17,7 @@ import {
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
+import { studentNote } from "@/student-notes/student-notes";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
 import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import {
@@ -58,8 +59,11 @@ export async function takeTurn(
   // The amounts the Student left are theirs, whatever the turn comes to.
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
   const widgets = widgetsOnScreen(attempt.widgets, amounts);
+  const note = await studentNote(student);
   const turn: TeachingTurn = {
     standingRules: standingRules(),
+    studentNote:
+      note && note.finishedAt <= attempt.startedAt ? note.note : undefined,
     plan: attempt.planAsWritten,
     idea: {
       number: attempt.idea.number,

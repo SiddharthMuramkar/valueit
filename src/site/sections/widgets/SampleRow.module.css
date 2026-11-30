@@ -1,24 +1,21 @@
-/* One column below a 64rem page: name and sentence, the stage, the result.
-   Two columns: name, sentence and result on the left, the stage from the
-   split line beside all three. No cards: only the stage is raised. */
+/* One column below a 64rem page: name, sentence and any caveat, then the
+   stage. Two columns: the words on the left, staying in view while the stage
+   from the split line scrolls past. Samples stand --section-space apart, and
+   the first as far under the opening: 6rem from a 64rem page. No cards: only
+   the stage is raised. */
 .row {
   /* The stage's inner width, for a placeholder height that follows the
      Widget's fixed proportions until the row is first drawn. */
   --stage-inner: calc(var(--page-width) - 2 * var(--gutter) - 4.5rem);
-  --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 24rem));
+  --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 28rem));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "head" "stage" "result";
   row-gap: var(--s5);
   padding-block: calc(var(--section-space) / 2);
+  /* A jump lands with the name --s5 under the header, and under the index
+     bar where it shows. */
   scroll-margin-block-start: calc(var(--s5) - var(--section-space) / 2);
-}
-
-/* The intro's own space already sits above the first row. */
-.row:first-child {
-  padding-block-start: 0;
-  scroll-margin-block-start: var(--s5);
 }
 
 /* Placeholder heights where a Widget's narrow layout grows with what it
@@ -30,23 +27,23 @@
 }
 
 .row[data-sample="sale-split"] {
-  --narrow: 56rem;
+  --narrow: 52rem;
 }
 
 .row[data-sample="two-machines"] {
-  --narrow: 92rem;
+  --narrow: 78rem;
 }
 
 .row[data-sample="year-step-down"] {
-  --narrow: 68rem;
+  --narrow: 79rem;
 }
 
 .row[data-sample="cash-bridge"] {
-  --narrow: 102rem;
+  --narrow: 92rem;
 }
 
 .row[data-sample="linked-highlighting"] {
-  --narrow: 84rem;
+  --narrow: 78rem;
 }
 
 /* The recorded words stack above its stage in one column. */
@@ -62,42 +59,56 @@
   contain-intrinsic-block-size: auto var(--estimate);
 }
 
-/* One column: the wrapper steps aside so name, stage and result keep
-   their own grid areas. */
+/* The name, its sentence and any caveat. */
 .text {
-  display: contents;
-}
-
-.head {
-  grid-area: head;
   display: grid;
   row-gap: var(--s4);
   align-content: start;
   min-inline-size: 0;
-}
-
-.sentence {
-  margin: 0;
-  max-inline-size: var(--measure);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-text);
-  color: var(--color-ink-quiet);
   text-wrap: pretty;
 }
 
-.aside {
-  margin: 0;
-  max-inline-size: var(--measure);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
-  color: var(--color-ink-quiet);
-  text-wrap: pretty;
+.stage {
+  min-inline-size: 0;
 }
 
-/* Recorded words: a sunken well, the only place coloured words appear. */
+@container page (width >= 64rem) {
+  .row {
+    --stage-inner: calc(
+      var(--page-width) *
+      (1 - var(--split)) -
+      var(--gutter) -
+      6.5rem
+    );
+    --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 26rem));
+
+    grid-template-columns: var(--split-columns);
+  }
+
+  /* The name's cap level with the stage title's, inside the stage padding. */
+  .text {
+    grid-row: 1;
+    grid-column: text;
+    padding-block-start: var(--s5);
+  }
+
+  .stage {
+    grid-row: 1;
+    grid-column: second;
+  }
+}
+
+/* The line that answers keeps its lines, so nothing under it moves as it
+   changes. On a narrow stage the payment split's runs to four once Maya gets
+   nothing; the others keep the lines they start with. */
+@container stage (width < 30rem) {
+  .row[data-sample="sale-split"] [role="status"] {
+    min-block-size: calc(4 * var(--text-prose--line-height) * 1em);
+  }
+}
+
+/* Recorded words: a sunken well, the only place coloured words appear. They
+   are the Chatbot's words, so they are set in the serif. */
 .recording {
   display: grid;
   row-gap: var(--s4);
@@ -111,9 +122,11 @@
 .recorded {
   display: grid;
   row-gap: var(--s2);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+  font-weight: var(--font-weight-prose);
   color: var(--color-ink);
 
   & p {
@@ -121,153 +134,14 @@
   }
 }
 
-.stage {
-  grid-area: stage;
-  min-inline-size: 0;
-
-  /* The Stage's slot wraps under the title: give it the whole line, so
-     Reset sits at the stage's right edge, not after the label. */
-  & div:has(> .slot) {
-    flex: 1 1 100%;
-  }
-}
-
-.result {
-  grid-area: result;
-  min-inline-size: 0;
-}
-
-@container page (width >= 64rem) {
-  .row {
-    --stage-inner: calc(
-      var(--page-width) *
-      (1 - var(--split)) -
-      var(--gutter) -
-      6.5rem
-    );
-    --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 22rem));
-
-    grid-template-columns: var(--split-columns);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: none;
-  }
-
-  /* Name, sentence and result stay beside the stage while a tall Widget
-     scrolls past, so the result sentence is in view as the figures move. */
-  .text {
-    display: grid;
-    grid-row: 1 / -1;
-    grid-column: text;
-    align-self: start;
-    align-content: start;
-    row-gap: var(--s5);
-    position: sticky;
-    inset-block-start: var(--header-height);
-  }
-
-  /* The name's cap level with the stage title's, inside the stage padding. */
-  .head {
-    grid-area: auto;
-    padding-block-start: var(--s5);
-  }
-
-  .result {
-    grid-area: auto;
-  }
-
-  .stage {
-    grid-row: 1 / -1;
-    grid-column: second;
-  }
-}
-
-/* The stage's header: the sample label on the title's baseline, Reset at
-   the right. */
-.slot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s2) var(--s5);
-}
-
-.sample {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s2);
-  max-inline-size: 34em;
-  margin: 0;
-
-  & strong {
-    font-weight: var(--font-weight-strong);
-    color: var(--color-ink);
-  }
-}
-
-/* Dashed means not real yet. */
-.dashed {
-  flex: none;
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  border: 1px dashed currentColor;
-  border-radius: 2px;
-}
-
-/* An outline button: 36px to see, 44px to press. */
-.reset {
-  position: relative;
-  flex: none;
-  margin-inline-start: auto;
-  block-size: 2.25rem;
-  padding-inline: 0.875rem;
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-2);
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--t-fast) var(--ease-out),
-    translate var(--t-press) var(--ease-out);
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem 0;
-  }
-
-  &:active {
-    translate: 0 1px;
-    background-color: var(--color-wash-strong);
-  }
-
-  /* A thumb's size where the pointer is a finger. */
-  @media (pointer: coarse) {
-    block-size: 2.75rem;
-  }
-}
-
-@media (hover: hover) {
-  .reset:hover {
-    background-color: var(--color-wash);
-  }
-
-  .reset:active {
-    background-color: var(--color-wash-strong);
-  }
-}
-
-/* At the movable amount: ink at 520 after a short leader. */
+/* The instruction at the grip: ink at 520 after a short leader, above the
+   picture, so it never covers a total. It goes after the first move; its
+   room stays. */
 .instruction {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  margin: var(--s4) 0 0;
+  margin: 0 0 var(--s4);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
@@ -291,10 +165,6 @@
 }
 
 @media (forced-colors: active) {
-  .reset {
-    border-color: ButtonText;
-  }
-
   .leader {
     border-color: CanvasText;
   }

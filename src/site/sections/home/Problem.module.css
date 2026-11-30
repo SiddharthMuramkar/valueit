@@ -16,12 +16,14 @@
 }
 
 /* A claim, then its answer under it; from 64rem the answer moves to the
-   split line, on the claim's first baseline. */
+   split line, on the claim's first baseline. The rows sit as close to their
+   hairlines as every ruled row does: --s2, and never under 44px. */
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: var(--s2);
-  padding-block: var(--s4);
+  min-block-size: var(--target);
+  padding-block: var(--s2);
 }
 
 /* What is said: the serif at the statement size, every claim in ink. */

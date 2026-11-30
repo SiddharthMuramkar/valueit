@@ -10,16 +10,27 @@ export type HeadingSize =
   | "title"
   | "lead";
 
-export type Weight = "text" | "ui" | "strong" | "focus";
+export type Weight = "text" | "ui" | "strong" | "focus" | "hero";
 
-/** The big steps carry the focus weight; the smaller ones are strong. */
+/**
+ * The Home h1 is 760; every other step from the title up is 740 (an h2 is
+ * the title step at 740); a lead-size heading is 640.
+ */
 const usualWeight: Record<HeadingSize, Weight> = {
-  hero: "focus",
+  hero: "hero",
   headline: "focus",
   display: "focus",
   total: "focus",
-  title: "strong",
+  title: "focus",
   lead: "strong",
+};
+
+const weightClass: Record<Weight, string | undefined> = {
+  text: styles.text,
+  ui: styles.ui,
+  strong: styles.strong,
+  focus: styles.focus,
+  hero: styles.weightHero,
 };
 
 type Props = {
@@ -45,7 +56,12 @@ export function Heading({
   return (
     <Tag
       id={id}
-      className={cn(styles.heading, styles[size], styles[weight], className)}
+      className={cn(
+        styles.heading,
+        styles[size],
+        weightClass[weight],
+        className,
+      )}
     >
       {children}
     </Tag>

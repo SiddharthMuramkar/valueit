@@ -38,6 +38,8 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scrollbar-color: var(--color-edge) var(--color-canvas);
+    /* A focused or linked-to element never ends up under the sticky header. */
+    scroll-padding-block-start: var(--header-height);
   }
 
   body {
@@ -70,10 +72,35 @@
     color: var(--color-on-accent);
   }
 
-  /* One focus ring everywhere: royal blue, two pixels, standing off. */
+  /* A link in running text: light blue, always underlined, the same once
+     visited. A link with a class of its own is styled by its component. */
+  a:not([class]) {
+    color: var(--color-accent-text);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    border-radius: var(--radius-1);
+  }
+
+  a:not([class]):active {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) {
+    a:not([class]):hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* One focus ring everywhere: light blue, two pixels, standing off. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-text);
     outline-offset: 2px;
+  }
+
+  /* On a raised stage the ring is ink, which stands off the blue blocks. */
+  [data-stage] :focus-visible {
+    outline-color: var(--color-ink);
   }
 
   /* A heading or main that takes focus from a skip link shows no ring. */
@@ -82,7 +109,8 @@
   }
 
   @media (forced-colors: active) {
-    :focus-visible {
+    :focus-visible,
+    [data-stage] :focus-visible {
       outline-color: Highlight;
     }
   }

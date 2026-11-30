@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { chrome } from "@/site/content/chrome";
 import { route } from "@/site/content/routes";
 import { shared } from "@/site/content/shared";
 import { status } from "@/site/content/status";
 import { Container } from "./Container";
+import { NavLink } from "./NavLink";
 import styles from "./SiteFooter.module.css";
 import { writtenDate } from "./written-date";
 
@@ -13,7 +13,10 @@ type Props = {
   asOf?: string;
 };
 
-/** The dated status line, the independence sentence, and the small print. */
+/**
+ * Left: the dated status line, the independence sentence and the line that
+ * it is built for learning. On the split line: Access and Privacy.
+ */
 export function SiteFooter({
   statusLine = status.line,
   asOf = status.asOf,
@@ -25,13 +28,13 @@ export function SiteFooter({
   return (
     <footer className={styles.footer}>
       <Container className={styles.grid}>
-        <p className={styles.status}>
-          <span className={styles.line}>{statusLine}</span>{" "}
-          <span className={styles.date}>
-            {chrome.asOf} <time dateTime={asOf}>{writtenDate(asOf)}</time>.
-          </span>
-        </p>
-        <div className={styles.small}>
+        <div className={styles.text}>
+          <p>
+            {statusLine}{" "}
+            <span className={styles.date}>
+              {chrome.asOf} <time dateTime={asOf}>{writtenDate(asOf)}</time>.
+            </span>
+          </p>
           <p>{shared.independence}</p>
           <p className={styles.advice}>{shared.notAdvice}</p>
         </div>
@@ -39,9 +42,9 @@ export function SiteFooter({
           <ul className={styles.links}>
             {links.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className={styles.link}>
+                <NavLink href={link.href} className={styles.link}>
                   {link.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>

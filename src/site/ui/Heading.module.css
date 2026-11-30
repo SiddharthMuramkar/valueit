@@ -1,9 +1,11 @@
+/* Headings start at the left edge like everything else: nothing is centred. */
 .heading {
   margin: 0;
   color: var(--color-ink);
   text-wrap: balance;
 }
 
+/* The Home h1: three lines at most at any width. */
 .hero {
   font-size: var(--text-hero);
   line-height: var(--text-hero--line-height);
@@ -15,7 +17,7 @@
   font-size: var(--text-headline);
   line-height: var(--text-headline--line-height);
   letter-spacing: var(--text-headline--letter-spacing);
-  max-inline-size: 18em;
+  max-inline-size: 22em;
 }
 
 .display {
@@ -59,4 +61,8 @@
 
 .focus {
   font-weight: var(--font-weight-focus);
+}
+
+.weightHero {
+  font-weight: var(--font-weight-hero);
 }

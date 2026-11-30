@@ -22,7 +22,7 @@
 
 .lead {
   font-size: var(--text-lead);
-  line-height: 1.5;
+  line-height: var(--text-lead--line-height);
   letter-spacing: var(--text-lead--letter-spacing);
 }
 

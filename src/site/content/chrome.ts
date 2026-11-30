@@ -4,6 +4,8 @@ export const chrome = {
   /** The wordmark's text, which is also its link's name. */
   wordmark: "ValueIt",
   mainNavLabel: "Pages",
+  /** The name of the control that opens the pages on a phone. */
+  menuButton: "Menu",
   footerNavLabel: "About access and privacy",
   /** Footer links, named as the footer shows them. */
   footerLinks: { access: "Access", privacy: "Privacy" },

@@ -5,6 +5,13 @@
   min-block-size: 100svh;
 }
 
+/* Every page lays out from this one container: one column below 64rem of
+   it, two columns on the split line from there. */
+.main {
+  container: page / inline-size;
+  min-inline-size: 0;
+}
+
 /* The skip link moves focus here; the page itself needs no ring. */
 .main:focus {
   outline: none;

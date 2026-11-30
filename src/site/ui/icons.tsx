@@ -99,6 +99,15 @@ export function PauseIcon(props: IconProps) {
   );
 }
 
+/** The phone menu's control while the menu is shut. */
+export function MenuIcon(props: IconProps) {
+  return (
+    <LineIcon {...props}>
+      <path d="M4.5 8.5h15M4.5 15.5h15" />
+    </LineIcon>
+  );
+}
+
 export function PlayIcon(props: IconProps) {
   return (
     <LineIcon {...props}>

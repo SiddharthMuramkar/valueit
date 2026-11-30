@@ -95,19 +95,22 @@
   --text-display: clamp(2.375rem, 0.298rem + 3.077vw, 3.125rem);
   --text-display--line-height: 1.04;
   --text-display--letter-spacing: -0.036em;
-  /* Two larger steps for the public pages: 32 to 56 and 44 to 88, from 390 to 1470 wide. */
-  --text-headline: clamp(2rem, 1.4583rem + 2.2222vw, 3.5rem);
-  --text-headline--line-height: 1.06;
-  --text-headline--letter-spacing: -0.034em;
-  --text-hero: clamp(2.75rem, 1.7569rem + 4.0741vw, 5.5rem);
-  --text-hero--line-height: 1;
-  --text-hero--letter-spacing: -0.042em;
+  /* Two larger steps for the public pages, set tight. hero: 36 to 56, the
+     Home h1 only. headline: 28 to 44, every other page's h1. */
+  --text-headline: clamp(1.75rem, 1.35rem + 1.65vw, 2.75rem);
+  --text-headline--line-height: 1.04;
+  --text-headline--letter-spacing: -0.036em;
+  --text-hero: clamp(2.25rem, 1.8rem + 1.85vw, 3.5rem);
+  --text-hero--line-height: 1.02;
+  --text-hero--letter-spacing: -0.036em;
 
   /* Weight: bold is for the thing to look at next */
   --font-weight-text: 430;
   --font-weight-ui: 520;
   --font-weight-strong: 640;
   --font-weight-focus: 740;
+  /* The Home h1 alone, a touch heavier than any other heading. */
+  --font-weight-hero: 760;
 
   /* Corners: they nest */
   --radius-1: 0.25rem;
@@ -156,8 +159,52 @@
 :root {
   /* Measure and space */
   --measure: 31em;
-  --gutter: clamp(1rem, 2.7vw, 2.5rem);
   --target: 2.75rem;
+
+  /* Space. Inside a section use only --s2, --s4 and --s5 (0.5, 1, 1.5rem);
+     between two sections, --section-space. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+  --s9: 6rem;
+  --s10: 8rem;
+  /* Between two sections: 8rem in two columns, 6rem at 820, 4rem at 390. */
+  --section-space: var(--s8);
+
+  /* The page edge: 1rem at 320, 1.25rem at 390, 1.5rem at 820, 2rem at 1180,
+     2.5rem at 1470. The steps are at the end of this file. */
+  --gutter: 1rem;
+
+  /* The sticky header: 56px, and 64px once the page has two columns. */
+  --header-height: 3.5rem;
+
+  /* The split line. Every second column, stage and the first header link
+     start at 48% of the page, measured on the container named "page" (the
+     <main>, the header and the footer are each one). The text column ends
+     --split-gap before it. Below a 64rem container everything stacks into one
+     column. A custom property cannot sit in a container query condition, so
+     that threshold is written out as "@container page (width >= 64rem)"
+     wherever it is used. */
+  --split: 0.48;
+  --split-gap: var(--s8);
+  /* Past this width the page stops growing and sits in the middle. */
+  --page-max: 100rem;
+  /* Worked out from the above against the nearest "page" container, so use
+     them outside a Stage only (a Stage is a container of its own). */
+  --page-width: min(100cqi, var(--page-max));
+  --page-start: calc((100cqi - var(--page-width)) / 2);
+  /* From the container's left edge: where text starts, and the split line. */
+  --inset: calc(var(--page-start) + var(--gutter));
+  --split-x: calc(var(--page-start) + var(--page-width) * var(--split));
+  /* Columns for a grid inside a Container: text, the gap, the second column. */
+  --split-columns: [text-start]
+    calc(var(--split-x) - var(--inset) - var(--split-gap)) [text-end]
+    var(--split-gap) [second-start] minmax(0, 1fr) [second-end];
 
   /* Depth: how far a block reaches back, and the same seen from the front */
   --depth: 0.75rem;
@@ -172,6 +219,36 @@
   --t-move: 340ms;
   --t-slow: 400ms;
   --stagger: 55ms;
+}
+
+/* The steps of the gutter, the section space and the header. They follow the
+   window, since the root sits in no container; the 64rem step is the same
+   width at which the "page" container query puts the page in two columns. */
+@media (width >= 22.5rem) {
+  :root {
+    --gutter: 1.25rem;
+  }
+}
+
+@media (width >= 40rem) {
+  :root {
+    --gutter: 1.5rem;
+    --section-space: var(--s9);
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --gutter: 2rem;
+    --section-space: var(--s10);
+    --header-height: 4rem;
+  }
+}
+
+@media (width >= 90rem) {
+  :root {
+    --gutter: 2.5rem;
+  }
 }
 
 /* Browsers without linear() get a curve with the same character. */

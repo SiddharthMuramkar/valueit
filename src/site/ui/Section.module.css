@@ -1,13 +1,15 @@
+/* Two sections stand --section-space apart: half above, half below each. */
 .section {
-  scroll-margin-block-start: 1rem;
+  scroll-margin-block-start: var(--s4);
 }
 
 .normal {
-  padding-block: clamp(3.5rem, 2.5rem + 4vw, 7rem);
+  padding-block: calc(var(--section-space) / 2);
 }
 
+/* A page's opening sits 1.5rem under the header. */
 .tight {
-  padding-block: clamp(2.5rem, 1.75rem + 3vw, 5rem);
+  padding-block: var(--s5) calc(var(--section-space) / 2);
 }
 
 .divided {

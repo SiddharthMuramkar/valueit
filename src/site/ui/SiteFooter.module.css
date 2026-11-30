@@ -1,100 +1,93 @@
+/* A hairline, then 14px quiet ink. A container of its own, the same width as
+   the page, so its links meet the split line at the same 64rem. */
 .footer {
+  container: page / inline-size;
   border-block-start: 1px solid var(--color-line);
   font-size: var(--text-ui);
-  line-height: 1.55;
+  line-height: 1.45;
   letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink-quiet);
 }
 
-/* Phone first: status, small print, links, one under the other. */
+/* One column, then from 64rem the links on the split line, their words on
+   the status line's baseline. 2rem above and below keeps it under 200px. */
 .grid {
   display: grid;
-  grid-template-areas:
-    "status"
-    "small"
-    "nav";
-  row-gap: 1.25rem;
-  padding-block: 2.5rem 2rem;
+  row-gap: var(--s4);
+  padding-block: var(--s6);
+}
+
+.text {
+  display: grid;
+  row-gap: var(--s2);
+  max-inline-size: 44em;
 
   & p {
     margin: 0;
   }
 }
 
-.status {
-  grid-area: status;
-}
-
-.line {
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink);
-}
-
 .date {
   white-space: nowrap;
 }
 
-.small {
-  grid-area: small;
-  display: grid;
-  row-gap: 0.75rem;
-  max-inline-size: 36em;
-}
-
 .advice {
   color: var(--color-ink);
+  font-weight: var(--font-weight-ui);
 }
 
-.nav {
-  grid-area: nav;
-}
-
-/* The first link's words line up with the text above, not its padding. */
 .links {
   display: flex;
   flex-wrap: wrap;
+  column-gap: 1.5rem;
   margin: 0;
-  margin-inline-start: -0.5rem;
   padding: 0;
   list-style: none;
 }
 
+/* Underlined so they read as links without colour; ink while current. */
 .link {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target);
-  padding-inline: 0.5rem;
-  border-radius: var(--radius-2);
   font-weight: var(--font-weight-ui);
-  color: var(--color-ink);
+  color: var(--color-ink-quiet);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
   text-decoration-color: var(--color-edge);
-  transition: text-decoration-color var(--t-fast) var(--ease-out);
+  border-radius: var(--radius-1);
+  transition: color var(--t-fast) var(--ease-out);
 
-  &:hover {
-    text-decoration-color: var(--color-ink);
+  &:active,
+  &[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  &[aria-current="page"] {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
   }
 }
 
-/* Wide: the status and small print on the left, the links on the right. */
-@media (width >= 48rem) {
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-ink);
+  }
+}
+
+@container page (width >= 64rem) {
   .grid {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "status nav"
-      "small nav";
-    column-gap: 3rem;
-    padding-block: 3rem;
+    grid-template-columns: var(--split-columns);
+    align-items: baseline;
+  }
+
+  .text {
+    grid-column: text;
+    max-inline-size: none;
   }
 
   .nav {
-    align-self: start;
-    margin-block-start: -0.75rem;
-  }
-
-  .links {
-    margin-inline: 0 -0.5rem;
+    grid-column: second;
   }
 }

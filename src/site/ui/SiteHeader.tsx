@@ -6,6 +6,7 @@ import { ButtonLink } from "./ButtonLink";
 import { Container } from "./Container";
 import { NavLink } from "./NavLink";
 import styles from "./SiteHeader.module.css";
+import { SiteMenu } from "./SiteMenu";
 
 type Props = {
   links?: readonly SiteRoute[];
@@ -16,32 +17,37 @@ type Props = {
 };
 
 /**
- * Wordmark, the pages, Sign in and the main button. On a phone the pages
- * drop to a second row; nothing folds away, so it all works without script.
+ * Sticky, 64px (56px below a 64rem header). The wordmark sits on the gutter,
+ * the pages start on the split line, Sign in and the button end on the
+ * gutter. Below 64rem the pages and Sign in move behind the menu control.
  */
 export function SiteHeader({
   links = navRoutes,
   signIn = signInLink,
   button = accessButton,
 }: Props) {
+  const pages: SiteLink[] = links.map((link) => ({
+    label: link.nav ?? link.title,
+    href: link.path,
+  }));
   return (
     <header className={styles.header}>
       <Container className={styles.bar}>
         <Link href="/" className={styles.wordmark}>
           {chrome.wordmark}
         </Link>
-        <nav aria-label={chrome.mainNavLabel} className={styles.nav}>
-          <ul className={styles.links}>
-            {links.map((link) => (
-              <li key={link.key}>
-                <NavLink href={link.path} className={styles.link}>
-                  {link.nav ?? link.title}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className={styles.actions}>
+        <div className={styles.end}>
+          <nav aria-label={chrome.mainNavLabel} className={styles.nav}>
+            <ul className={styles.links}>
+              {pages.map((page) => (
+                <li key={page.href}>
+                  <NavLink href={page.href} className={styles.link}>
+                    {page.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
           {signIn && (
             <Link href={signIn.href} className={styles.signIn}>
               {signIn.label}
@@ -50,6 +56,7 @@ export function SiteHeader({
           <ButtonLink href={button.href} size="compact">
             {button.label}
           </ButtonLink>
+          <SiteMenu links={pages} signIn={signIn} />
         </div>
       </Container>
     </header>

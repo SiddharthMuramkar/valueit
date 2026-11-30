@@ -15,6 +15,23 @@ test("a heading's level and size are chosen apart", () => {
   expect(html).toMatch(/^<h2 class="[^"]*_hero_[^"]*">Words<\/h2>$/);
 });
 
+test("an h2 at the title step and the hero h1 carry their own weights", () => {
+  expect(
+    renderToStaticMarkup(
+      <Heading level={2} size="title">
+        Words
+      </Heading>,
+    ),
+  ).toMatch(/class="[^"]*_focus_/);
+  expect(
+    renderToStaticMarkup(
+      <Heading level={1} size="hero">
+        Words
+      </Heading>,
+    ),
+  ).toMatch(/class="[^"]*_weightHero_/);
+});
+
 test("an icon is hidden from screen readers unless it is given a title", () => {
   expect(renderToStaticMarkup(<ArrowRightIcon />)).toContain(
     'aria-hidden="true"',

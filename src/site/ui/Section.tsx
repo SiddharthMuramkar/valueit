@@ -8,7 +8,10 @@ type Props = {
   /** The id of the heading that names this section. */
   labelledBy?: string;
   id?: string;
-  /** Room above and below: "normal" between sections, "tight" for a page's opening. */
+  /**
+   * Room above and below: "normal" puts --section-space between two
+   * sections; "tight" is a page's opening, 1.5rem under the header.
+   */
   space?: "normal" | "tight";
   /** A hairline above, where this section would otherwise run into the last. */
   divided?: boolean;

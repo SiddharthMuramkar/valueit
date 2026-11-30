@@ -6,9 +6,12 @@ import styles from "./ButtonLink.module.css";
 type Props = {
   href: string;
   children: ReactNode;
-  /** "primary" is the accent fill, used once per view; "quiet" is outlined. */
-  variant?: "primary" | "quiet";
-  /** "compact" for the header; "regular" in a page. */
+  /**
+   * "primary" is the accent fill: at most one in view, outside stages.
+   * "outline" is an edge border; "quiet" is the older name for it.
+   */
+  variant?: "primary" | "outline" | "quiet";
+  /** "compact" is 36px to see and 44px to press, as in the header; "regular" is 44px. */
   size?: "regular" | "compact";
   /** An icon drawn after the words, such as <ArrowRightIcon />. */
   icon?: ReactNode;
@@ -27,7 +30,12 @@ export function ButtonLink({
   return (
     <Link
       href={href}
-      className={cn(styles.button, styles[variant], styles[size], className)}
+      className={cn(
+        styles.button,
+        variant === "primary" ? styles.primary : styles.outline,
+        styles[size],
+        className,
+      )}
     >
       <span>{children}</span>
       {icon}

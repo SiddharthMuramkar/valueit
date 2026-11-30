@@ -1,6 +1,10 @@
 /* The step-down to profit: eleven lines lying down on one scale. Sizes are
    fractions of the scale: --floor on the stage, --o and --v on each bar.
-   Narrow (below 30rem) the labels go above their bars. */
+   Narrow (below 30rem) the labels go above their bars.
+
+   A bar is drawn as a block is (§7.2): 28px tall and flat, a seam of the
+   stage's colour at each end, a 1px edge in its series' edge colour, rounded
+   at its free end. --ground is the colour under the picture. */
 
 .picture {
   display: flex;
@@ -29,13 +33,15 @@
   letter-spacing: var(--text-ui--letter-spacing);
 }
 
+/* A row: the operator, the name with its question, the bar, the change and
+   the amount, each in its column. */
 .row {
   --c: var(--color-cart);
-  --c-top: var(--color-cart-top);
-  --c-side: var(--color-cart-side);
-  --c-name: var(--color-on-data);
+  --c-edge: var(--color-cart-edge);
+  --c-on: var(--color-on-data);
+  position: relative;
   display: grid;
-  grid-template-columns: 0.75rem minmax(7.5rem, 12rem) minmax(0, 1fr) 4.25rem 4.5rem;
+  grid-template-columns: 1.5rem minmax(7.5rem, 12rem) minmax(0, 1fr) 4.25rem 4.5rem;
   column-gap: 0.5rem;
   align-items: center;
   min-block-size: 2.25rem;
@@ -47,20 +53,28 @@
 
 .row[data-series="sales"] {
   --c: var(--color-sales);
-  --c-top: var(--color-sales-top);
-  --c-side: var(--color-sales-side);
+  --c-edge: var(--color-sales-edge);
 }
 
 .row[data-series="costs"] {
   --c: var(--color-costs);
-  --c-top: var(--color-costs-top);
-  --c-side: var(--color-costs-side);
+  --c-edge: var(--color-costs-edge);
 }
 
 .row[data-series="profit"] {
   --c: var(--color-profit);
-  --c-top: var(--color-profit-top);
-  --c-side: var(--color-profit-side);
+  --c-edge: var(--color-profit-edge);
+  --c-on: var(--color-on-profit);
+}
+
+/* A result row, one starting "=", has a 1px rule above it. */
+.row[data-role="result"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--gap) / -2);
+  border-block-start: 1px solid var(--color-line);
+  pointer-events: none;
 }
 
 .operator {
@@ -94,103 +108,84 @@
   min-inline-size: 0;
 }
 
-/* Zero: the floor every bar is measured from. */
+/* Zero: the floor every bar is measured from, a 1.5px line in the edge grey. */
 .track::before {
   content: "";
   position: absolute;
   inset-block: calc(var(--gap) * -0.5 - 1px);
-  inset-inline-start: calc(var(--floor) * 100% - 1px);
-  border-inline-start: 2px dotted var(--color-edge);
+  inset-inline-start: calc(var(--floor) * 100% - 0.75px);
+  border-inline-start: 1.5px solid var(--color-edge);
   pointer-events: none;
 }
 
 .bar {
   position: absolute;
-  inset-block: 18%;
+  inset-block: calc(50% - 0.875rem);
   inset-inline-start: calc((var(--floor) + var(--o)) * 100%);
   inline-size: calc(var(--v) * 100%);
-  container-type: size;
+  container-type: inline-size;
   display: grid;
   place-items: center;
-  background: var(--c);
+  border: 0 solid var(--ground, var(--color-raised));
+  border-width: 0 1px;
+  border-radius: 0 var(--radius-block) var(--radius-block) 0;
+  background: var(--c) padding-box;
+  box-shadow: inset 0 0 0 1px var(--c-edge);
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* The lit top is a cap at the value end; the side, a shade along the bottom. */
-.bar::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 2px;
-  background: var(--c-top);
+/* A cost hangs back from where the line above ended: its free end is on the
+   left. */
+.row[data-role="cost"] .bar {
+  border-radius: var(--radius-block) 0 0 var(--radius-block);
 }
 
-.row[data-role="cost"] .bar::before {
-  inset-inline: 0 auto;
-}
-
-.bar::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 3px;
-  background: var(--c-side);
-}
-
-/* Each cost hangs from where the line above it ended: a dashed drop from
-   the bottom of the bar above (rows are equal, bars inset 18% of a row). */
+/* From each cost's right end, a 1px line in the edge grey up to where the
+   line above it ended (rows are equal, each bar 28px in the middle of its
+   row). */
 .drop {
   position: absolute;
-  inset-block-end: 100%;
-  inset-inline-end: -0.75px;
-  block-size: calc(var(--gap) + 56.25%);
-  border-inline-start: 1.5px dashed var(--color-ink-quiet);
+  inset-block: calc(var(--gap) * -1 - (100% - 1.75rem) / 2) calc(50% + 0.875rem);
+  inset-inline-start: calc((var(--floor) + var(--x)) * 100% - 0.5px);
+  border-inline-start: 1px solid var(--color-edge);
   pointer-events: none;
 }
 
-/* At zero a bar is a dashed line in its lit-top colour. */
+/* At zero a bar is a 2px dashed line in its edge colour. */
 .bar[data-empty] {
+  border-width: 0;
+  border-inline-start: 2px dashed var(--c-edge);
   background: none;
-  border-inline-start: 2px dashed var(--c-top);
+  box-shadow: none;
 }
 
-.bar[data-empty]::before,
-.bar[data-empty]::after {
-  display: none;
-}
-
-/* A loss is a hole: sunken, hatched, a dashed edge, a minus and a word. */
+/* A loss is a hole: 45° lines in its edge colour on the stage, a dashed
+   edge, a minus inside and its word beside the figure. It runs left of
+   zero, so its free end is on the left. */
 .row[data-loss] .bar {
-  background-color: var(--color-sunken);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
-    transparent 1.5px 6px
-  );
-  outline: 1.5px dashed var(--color-ink-quiet);
-  outline-offset: -1.5px;
-}
-
-.row[data-loss] .bar::before,
-.row[data-loss] .bar::after {
-  display: none;
+  border-width: 0;
+  border-radius: var(--radius-block) 0 0 var(--radius-block);
+  background:
+    repeating-linear-gradient(135deg, var(--c-edge) 0 1px, transparent 1px 6px),
+    var(--ground, var(--color-raised));
+  box-shadow: none;
+  outline: 1px dashed var(--c-edge);
+  outline-offset: -1px;
 }
 
 /* The hole's minus, on a plate cut from the hatch; its word is by the figure. */
 .plate {
   padding: 0 0.3125rem;
   border-radius: var(--radius-1);
-  background: var(--color-sunken);
+  background: var(--ground, var(--color-raised));
   color: var(--color-ink);
   font-size: var(--text-micro);
   line-height: 1.3;
   font-weight: var(--font-weight-strong);
 }
 
-@container (width < 1.5rem) or (height < 0.9rem) {
+@container (width < 1.5rem) {
   .plate {
     display: none;
   }
@@ -217,7 +212,7 @@
 }
 
 .row[data-role="result"] .amount {
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
 }
 
 .amount[data-wide] {
@@ -243,12 +238,12 @@
 .row[data-changed] .name,
 .row[data-changed] .amount,
 .row[data-changed] .change {
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
   color: var(--color-ink);
 }
 
 .row[data-dim] .bar {
-  filter: brightness(0.55) saturate(0.7);
+  opacity: 0.55;
 }
 
 .row[data-dim] .name,
@@ -256,44 +251,124 @@
   color: var(--color-ink-quiet);
 }
 
+/* Lit: the row takes the wash, its bar a 2px ink ring inside the edge, and
+   every other bar falls back. */
 .row[data-lit] {
   background: var(--color-wash-strong);
 }
 
-.stage[data-lit] :where(.row:not([data-lit])) .bar {
-  filter: brightness(0.5) saturate(0.7);
-}
-
 .row[data-lit] .bar {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--c-edge),
+    inset 0 0 0 3px var(--color-ink);
 }
 
+.stage[data-lit] :where(.row:not([data-lit])) .bar {
+  opacity: 0.4;
+}
+
+/* ---------- The grip: this one moves. ---------- */
+
+/* The gesture changes an amount along one line: across (§4.7). */
 .bar[data-grip] {
-  cursor: grab;
+  cursor: ew-resize;
   touch-action: pan-y pinch-zoom;
 }
 
+/* A 44px handle on the free end. Its mark is one pill standing upright just
+   inside it, the label's colour mixed into the bar's, short enough for a
+   28px bar. */
+.grip {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 50%;
+  inset-inline-end: calc(var(--target) / -2);
+  inline-size: var(--target);
+  block-size: var(--target);
+  translate: 0 -50%;
+}
+
+.grip::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(50% + 0.375rem);
+  inline-size: 0.25rem;
+  block-size: var(--pill, 1.125rem);
+  translate: 0 -50%;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--c-on) 70%, var(--c));
+}
+
+.row[data-role="cost"] .grip {
+  inset-inline: calc(var(--target) / -2) auto;
+}
+
+.row[data-role="cost"] .grip::before {
+  inset-inline: calc(50% + 0.375rem) auto;
+}
+
+/* At zero the mark stands on the stage, just past the dashed line. */
+.bar[data-empty] .grip::before {
+  inset-inline: calc(50% + 0.375rem) auto;
+  background: var(--c-edge);
+}
+
+.row:where([data-role="cost"]) .bar[data-empty] .grip::before {
+  inset-inline: auto calc(50% + 0.375rem);
+}
+
+/* Hover on a bar that can be dragged: the grip at full strength and longer,
+   the bar a touch lighter. Nothing rises. */
+@media (hover: hover) {
+  .bar[data-grip]:hover {
+    --pill: 1.4375rem;
+    background-color: color-mix(in oklab, var(--c), var(--c-on) 8%);
+  }
+
+  .bar[data-grip]:not([data-empty]):hover .grip::before {
+    background: var(--c-on);
+  }
+}
+
+/* Held: lifted 2px with the lift shadow, the grip at full strength. */
 .bar[data-held] {
-  cursor: grabbing;
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  z-index: 3;
+  translate: 0 -2px;
+  box-shadow:
+    inset 0 0 0 1px var(--c-edge),
+    var(--shadow-lift);
+}
+
+.bar[data-held]:not([data-empty]) .grip::before {
+  background: var(--c-on);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .bar {
-    transition: filter var(--t-base) var(--ease-out);
+    transition:
+      translate var(--t-fast) var(--ease-out),
+      box-shadow var(--t-fast) var(--ease-out),
+      background-color var(--t-fast) var(--ease-out),
+      opacity var(--t-base) var(--ease-out);
+  }
+
+  .grip::before {
+    transition:
+      block-size var(--t-fast) var(--ease-out),
+      background-color var(--t-fast) var(--ease-out);
   }
 }
 
-/* Being built: dashed outlines only. */
+/* Being built: a dashed outline in the edge grey, no fill. */
 .picture[data-build="plan"] .bar {
+  border-width: 0;
   background: none;
-  outline: 1.5px dashed var(--c-top);
-  outline-offset: -1.5px;
   box-shadow: none;
+  outline: 1px dashed var(--color-edge);
+  outline-offset: -1px;
 }
 
-.picture[data-build="plan"] .bar::before,
-.picture[data-build="plan"] .bar::after,
 .picture[data-build="plan"] .plate,
 .picture[data-build="plan"] .drop {
   visibility: hidden;
@@ -368,10 +443,6 @@
   .bar {
     border: 1px solid CanvasText;
   }
-  .bar::before,
-  .bar::after {
-    display: none;
-  }
   .row[data-loss] .bar {
     background-image: none;
     border-style: dashed;
@@ -381,5 +452,9 @@
   }
   .row[data-lit] .bar {
     outline: 3px solid Highlight;
+  }
+  .grip::before {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }

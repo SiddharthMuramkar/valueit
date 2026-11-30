@@ -43,9 +43,11 @@ function tickBase(each: SheetCase): number {
 
 /**
  * Two balance sheets on one scale and one floor, heads level, each head
- * printing its own total (a bare "both" read as a broken figure). The
- * ledger marks shared rows "both"; what differs, a buyer's price, is a dashed
- * tick from the machine's base. Lying down, the cases stack, zero aligned.
+ * printing its own total (a bare "both" read as a broken figure). Four
+ * narrow stacks: each face carries its name only, and the ledger the groups
+ * and amounts, marking shared rows "both". What differs, a buyer's price, is
+ * a dashed tick from the machine's base with its amount at its end. Lying
+ * down, the cases stack, zero aligned.
  */
 function Machines({
   id,
@@ -129,6 +131,7 @@ function Machines({
               set={set}
               build={build}
               headsAtTop
+              namesOnly
               ticks={
                 each.tickOn
                   ? (each.aside ?? []).map((tick) => ({

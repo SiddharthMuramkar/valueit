@@ -60,11 +60,17 @@ describe("the payment-order split", () => {
     expect(markup.match(/data-spring="hole:[^"]+"/g)).toHaveLength(2);
   });
 
-  test("a hole never carries a data colour", () => {
+  test("a hole is hatched in its claimant's colour, never filled", () => {
     const markup = at({ price: 3_000 });
-    for (const hole of markup.match(/<div[^>]*data-spring="hole:[^>]*>/g) ??
-      []) {
-      expect(hole).not.toContain("data-series");
+    const holes = markup.match(
+      /<div[^>]*data-spring="hole:[^"]+"[^>]*>.*?<\/div>/g,
+    );
+    expect(holes).toHaveLength(2);
+    const [bank, maya] = holes ?? [];
+    expect(bank).toMatch(/data-spring="hole:bank\.gets" data-series="owes"/);
+    expect(maya).toMatch(/data-spring="hole:maya\.gets" data-series="equity"/);
+    for (const hole of holes ?? []) {
+      expect(hole).not.toMatch(/class="[^"]*face/);
     }
   });
 
@@ -137,14 +143,14 @@ describe("the payment-order split", () => {
     expect(markup).not.toMatch(/data-spring="maya\.gets"/);
   });
 
-  test("a hole never shows a bare minus: the bank's says what it lost", () => {
+  test("a hole says what was lost, never a bare minus", () => {
     const markup = at({ price: 0 });
     const holes = markup.match(
       /<div[^>]*data-spring="hole:[^"]+"[^>]*>.*?<\/div>/g,
     );
     expect(holes).toHaveLength(2);
-    for (const hole of holes ?? []) {
-      expect(text(hole)).toMatch(/− lost \d/);
-    }
+    const [bank, maya] = (holes ?? []).map((hole) => text(hole).trim());
+    expect(bank).toBe("lost 5,000");
+    expect(maya).toBe("lost 6,000, and no more");
   });
 });

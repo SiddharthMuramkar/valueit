@@ -2,6 +2,13 @@
    carried by custom properties: --floor on the stage, --o and --v on each
    block, --top on each head. Nothing here is measured.
 
+   A block is a flat face with a hairline edge (§7.2). From the outside in: a
+   seam of the stage's colour on each side that touches a neighbour or the
+   floor, so two touching blocks are 2px apart and a stack is exactly as tall
+   as its amounts; a 1px edge in its series' edge colour; the face. Depth
+   shows only in the hand. --ground is the colour under the picture: the
+   stage, or the page where a Widget sits on canvas.
+
    The bars lying down are the base; standing stacks need a box of 30rem or
    more and a Widget not laid flat. */
 
@@ -10,6 +17,12 @@
   flex-direction: column;
   gap: 0.75rem;
   block-size: 100%;
+}
+
+/* The Course pictures sit on the page, not on a stage. */
+[data-widget="course-scale"] .picture,
+[data-widget="lesson-minutes"] .picture {
+  --ground: var(--color-canvas);
 }
 
 .date {
@@ -34,12 +47,14 @@
 
 .stage {
   --bar: 3rem;
+  /* Lying, a block meets its neighbours at its two ends, and its free end is
+     the far one. */
+  --seams: 0 1px;
+  --end-radius: 0 var(--radius-block) var(--radius-block) 0;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 1.25rem;
-  /* The side juts out past the far end: keep it inside the box. */
-  padding-inline-end: var(--depth);
 }
 
 .stage[data-sole] {
@@ -54,7 +69,7 @@
 .column {
   position: relative;
   display: grid;
-  row-gap: calc(var(--rise) + 0.5rem);
+  row-gap: 0.5rem;
   min-inline-size: 0;
 }
 
@@ -69,10 +84,11 @@
 .headEquals {
   font-size: var(--text-lead);
   line-height: 1;
-  font-weight: var(--font-weight-strong);
+  font-weight: 560;
   color: var(--color-ink-quiet);
 }
 
+/* Over each stack, its name in quiet ink, then its total (§7.4). */
 .stackName {
   min-inline-size: 0;
   font-size: var(--text-ui);
@@ -95,11 +111,13 @@
   white-space: nowrap;
 }
 
+/* Lying, a total sits beside its name at the lead size; standing, over its
+   stack at the total size. */
 .total strong {
   font-size: var(--text-lead);
   line-height: 1;
   letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -126,7 +144,7 @@
 .well::after {
   content: "";
   position: absolute;
-  inset-block: calc(var(--rise) * -1 - 0.25rem) -0.25rem;
+  inset-block: -0.25rem;
   inset-inline-start: calc(var(--floor) * 100% - 1px);
   border-inline-start: 2px dotted var(--color-edge);
   pointer-events: none;
@@ -134,8 +152,8 @@
 
 .block {
   --c: var(--color-cart);
-  --c-top: var(--color-cart-top);
-  --c-side: var(--color-cart-side);
+  --c-edge: var(--color-cart-edge);
+  --c-on: var(--color-on-data);
   position: absolute;
   z-index: 1;
   inset-block: 0;
@@ -145,76 +163,80 @@
   user-select: none;
 }
 
-.block[data-series="equity"] {
+.holeNote {
+  --c-edge: var(--color-cart-edge);
+}
+
+.block[data-series="equity"],
+.holeNote[data-series="equity"] {
   --c: var(--color-equity);
-  --c-top: var(--color-equity-top);
-  --c-side: var(--color-equity-side);
+  --c-edge: var(--color-equity-edge);
 }
-.block[data-series="cash"] {
+.block[data-series="cash"],
+.holeNote[data-series="cash"] {
   --c: var(--color-cash);
-  --c-top: var(--color-cash-top);
-  --c-side: var(--color-cash-side);
+  --c-edge: var(--color-cash-edge);
 }
-.block[data-series="machine"] {
+.block[data-series="machine"],
+.holeNote[data-series="machine"] {
   --c: var(--color-machine);
-  --c-top: var(--color-machine-top);
-  --c-side: var(--color-machine-side);
+  --c-edge: var(--color-machine-edge);
 }
-.block[data-series="owes"] {
+.block[data-series="owes"],
+.holeNote[data-series="owes"] {
   --c: var(--color-owes);
-  --c-top: var(--color-owes-top);
-  --c-side: var(--color-owes-side);
+  --c-edge: var(--color-owes-edge);
 }
-.block[data-series="grinder"] {
+.block[data-series="grinder"],
+.holeNote[data-series="grinder"] {
   --c: var(--color-grinder);
-  --c-top: var(--color-grinder-top);
-  --c-side: var(--color-grinder-side);
+  --c-edge: var(--color-grinder-edge);
+}
+.block[data-series="sales"],
+.holeNote[data-series="sales"] {
+  --c: var(--color-sales);
+  --c-edge: var(--color-sales-edge);
+}
+.block[data-series="costs"],
+.holeNote[data-series="costs"] {
+  --c: var(--color-costs);
+  --c-edge: var(--color-costs-edge);
+}
+.block[data-series="profit"],
+.holeNote[data-series="profit"] {
+  --c: var(--color-profit);
+  --c-edge: var(--color-profit-edge);
+  --c-on: var(--color-on-profit);
 }
 
-/* The lit top and the shaded side: one lamp, up and to the left. */
-.block::before,
-.block::after {
-  content: "";
-  position: absolute;
-  inset-block-end: 100%;
-  pointer-events: none;
-}
-
-.block::before {
-  inset-inline-start: 0;
-  inline-size: 100%;
-  block-size: var(--rise);
-  transform-origin: 0 100%;
-  transform: skewX(-60deg);
-  background: var(--c-top);
-}
-
-.block::after {
-  inset-block-end: 0;
-  inset-inline-start: 100%;
-  inline-size: var(--depth);
-  block-size: 100%;
-  transform-origin: 0 100%;
-  transform: skewY(-30deg);
-  background: var(--c-side);
-}
-
+/* The face: flat, its seams in the stage's colour, its edge inside them. */
 .face {
   position: absolute;
   inset: 0;
   container-type: size;
   overflow: hidden;
-  background: var(--c);
-  color: var(--color-on-data);
-  /* The 2px seam between two blocks that touch, 1px from each. */
-  box-shadow:
-    inset 1px 0 0 var(--color-sunken),
-    inset -1px 0 0 var(--color-sunken);
+  border: 0 solid var(--ground, var(--color-raised));
+  border-width: var(--seams);
+  border-radius: inherit;
+  background: var(--c) padding-box;
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-on);
 }
 
+/* The free end of a stack: its two corners there are rounded. */
+.block[data-end] {
+  border-radius: var(--end-radius);
+}
+
+/* A block says only what fits whole. The label is a column that wraps:
+   whatever does not fit under what came before it moves on to a second
+   column, out of the face, so a name is drawn whole or not at all. */
 .label {
-  display: grid;
-  align-content: center;
+  display: flex;
+  flex-flow: column wrap;
+  justify-content: center;
+  align-content: flex-start;
+  column-gap: 1rem;
   block-size: 100%;
   padding-inline: 0.625rem 0.5rem;
   font-size: var(--text-micro);
@@ -223,20 +245,27 @@
   font-weight: var(--font-weight-strong);
 }
 
-.group,
-.blockAmount {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Holds the first column, so even the first word moves out when it cannot fit. */
+.label::before {
+  content: "";
+  flex: none;
+  inline-size: 100%;
+  block-size: 0;
+}
+
+.label > * {
+  flex: none;
+  inline-size: 100%;
 }
 
 /* A long name takes a second line rather than losing its end. */
 .blockName {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-wrap: balance;
+}
+
+.blockAmount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Lying down, the grip sits at the far end: words keep clear of it. */
@@ -244,13 +273,10 @@
   padding-inline-end: 1.25rem;
 }
 
-.blockAmount {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
+/* The group, at full strength in a lighter weight: AA on every face (§11.4). */
 .group {
-  font-weight: var(--font-weight-ui);
-  opacity: 0.86;
+  white-space: nowrap;
+  font-weight: 450;
 }
 
 /* A block says what fits: its name and group, then its name, then nothing. */
@@ -260,14 +286,27 @@
   }
 }
 
+/* Lying down, a face shows its name only (§7.10); the Ledger keeps the
+   group. */
+.picture[data-lay="flat"] .group {
+  display: none;
+}
+
+@container widget (width < 30rem) {
+  .group {
+    display: none;
+  }
+}
+
 /* A narrow block keeps its name: the side room goes first. */
-@container (width < 3.5rem) {
+@container (width < 4.25rem) {
   .label {
     padding-inline: 0.3rem;
   }
 }
 
-@container (width < 2.5rem) {
+/* Too narrow for the longest word of a name: no name, rather than part of one. */
+@container (width < 3.75rem) {
   .blockName {
     display: none;
   }
@@ -299,8 +338,9 @@
 /* Too narrow for even the side room: the bare figure, centred. */
 @container (width < 2.25rem) {
   .label {
+    align-items: center;
     padding-inline: 0;
-    justify-items: center;
+    text-align: center;
   }
 }
 
@@ -310,7 +350,7 @@
   }
 }
 
-/* One slab a unit, 1px apart. */
+/* One slab a unit, 1px apart, each a face with its edge. */
 .slabs {
   position: absolute;
   inset: 0;
@@ -321,47 +361,45 @@
 .slab {
   flex: 1;
   background: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
 }
 
-/* A Lesson with its Plan written: an ink edge on the lit side. */
+/* A Lesson with its Plan written: an ink edge at its top. */
 .slab[data-marked] {
-  box-shadow: inset 0 2px 0 var(--color-ink);
+  box-shadow:
+    inset 0 2px 0 var(--color-ink),
+    inset 0 0 0 1px var(--c-edge);
 }
 
 .block:has(.slabs) .face {
+  border-width: 0;
   background: none;
   box-shadow: none;
 }
 
-/* At zero: a dashed line in the lit-top colour, its grip kept. */
-.block[data-empty]::before,
-.block[data-empty]::after {
-  display: none;
-}
-
+/* At zero: a 2px dashed line in the edge colour at the floor, its grip kept. */
 .block[data-empty] .face {
   inset-inline: -1px auto;
   inline-size: 0;
+  border-width: 0;
+  border-inline-start: 2px dashed var(--c-edge);
   background: none;
   box-shadow: none;
-  border-inline-start: 2px dashed var(--c-top);
 }
 
-/* Not real yet: a dashed plan, top and side included. */
+/* Not built yet: a dashed outline in the edge grey, no fill. A provisional
+   Topic is the same outline on a wash. */
 .column[data-plan] .face,
 .stage[data-build="plan"] .face {
+  border-width: 0;
   background: none;
   box-shadow: none;
-  outline: 1.5px dashed var(--c-top);
-  outline-offset: -1.5px;
+  outline: 1px dashed var(--color-edge);
+  outline-offset: -1px;
 }
 
-.column[data-plan] .block::before,
-.column[data-plan] .block::after,
-.stage[data-build="plan"] .block::before,
-.stage[data-build="plan"] .block::after {
-  background: none;
-  border: 1.5px dashed var(--c-top);
+.column[data-plan] .face {
+  background: var(--color-wash);
 }
 
 .column[data-plan] .slabs,
@@ -371,27 +409,21 @@
   visibility: hidden;
 }
 
-/* A negative amount is a hole, never a solid: hatched, dashed, beside the
-   sunk base on the side towards the "=". */
+/* A negative amount is a hole, never a solid: 45° lines in its edge colour
+   on the stage, a dashed edge, beside the sunk base on the side towards
+   the "=". */
 .block[data-hole] {
   z-index: 0;
 }
 
-.block[data-hole]::before,
-.block[data-hole]::after {
-  display: none;
-}
-
 .block[data-hole] .face {
-  background-color: var(--color-sunken);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
-    transparent 1.5px 6px
-  );
+  border-width: 0;
+  background:
+    repeating-linear-gradient(135deg, var(--c-edge) 0 1px, transparent 1px 6px),
+    var(--ground, var(--color-raised));
   box-shadow: none;
-  outline: 1.5px dashed var(--color-ink-quiet);
-  outline-offset: -1.5px;
+  outline: 1px dashed var(--c-edge);
+  outline-offset: -1px;
 }
 
 /* Lying down, the hole runs along the top half of its bar. */
@@ -403,6 +435,8 @@
   inset-block: 50% 0;
 }
 
+/* The words for a hole sit beside its stack, led by a key in the hole's
+   own dashed edge. */
 .holeNote {
   display: flex;
   align-items: center;
@@ -414,31 +448,29 @@
   color: var(--color-ink-quiet);
 }
 
-/* The "−" on a plate cut from the hatch. */
 .minus {
   display: inline-grid;
+  flex: none;
   place-items: center;
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  border: 1.5px dashed var(--color-ink-quiet);
+  border: 1px dashed var(--c-edge);
   border-radius: var(--radius-1);
-  background: var(--color-sunken);
+  background: var(--ground, var(--color-raised));
   font-weight: var(--font-weight-strong);
   color: var(--color-ink);
 }
 
 /* ---------- The grip: this one moves. ---------- */
 
+/* The gesture changes an amount along one line: lying, across (§4.7). */
 .block[data-grip] {
-  cursor: grab;
+  cursor: ew-resize;
   touch-action: pan-y pinch-zoom;
 }
 
-.block[data-held] {
-  cursor: grabbing;
-}
-
-/* A 44px handle at the moving end; its mark is two ridges. */
+/* A 44px handle on the free edge. Its mark is one pill inside the face, the
+   label's colour mixed into the face's; lying, the pill stands upright. */
 .grip {
   position: absolute;
   z-index: 2;
@@ -453,24 +485,30 @@
   content: "";
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-start: calc(50% - 0.6875rem);
-  inline-size: 0.3125rem;
-  block-size: 1.125rem;
+  inset-inline-end: calc(50% + 0.375rem);
+  inline-size: 0.25rem;
+  block-size: var(--pill, 1.75rem);
   translate: 0 -50%;
-  border-inline: 1.5px solid var(--color-on-data);
-  opacity: 0.9;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--c-on) 70%, var(--c));
+}
+
+/* At zero the mark stays: on the stage, on the floor's side of the dashed
+   line, where the default place already puts it. The block is drawn over
+   its neighbours, so no block above or beyond covers the mark. */
+.block[data-empty] {
+  z-index: 2;
 }
 
 .block[data-empty] .grip::before {
-  inset-inline-start: calc(50% + 0.25rem);
-  border-color: var(--c-top);
+  background: var(--c-edge);
 }
 
 /* While held: the amount and the change, beside the hand. */
 .readout {
   position: absolute;
   z-index: 3;
-  inset-block-end: calc(100% + var(--rise) + 0.375rem);
+  inset-block-end: calc(100% + 0.375rem);
   inset-inline-end: 0;
   display: flex;
   align-items: baseline;
@@ -487,32 +525,69 @@
 
 .readout strong {
   font-size: var(--text-lead);
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
   color: var(--color-ink);
 }
 
-/* ---------- Light and shade. ---------- */
+/* ---------- In the hand, and lit. ---------- */
 
-.block[data-held] .face,
+/* Hover on a block that can be dragged: the grip at full strength and
+   longer, the face a touch lighter. Nothing rises. */
+@media (hover: hover) {
+  .block[data-grip]:hover {
+    --pill: 2.25rem;
+  }
+
+  .block[data-grip]:hover .face {
+    background-color: color-mix(in oklab, var(--c), var(--c-on) 8%);
+  }
+
+  .block[data-grip]:not([data-empty]):hover .grip::before {
+    background: var(--c-on);
+  }
+}
+
+/* Held: lifted 2px with the lift shadow, the grip at full strength. */
+.block[data-held] {
+  z-index: 3;
+  translate: 0 -2px;
+  box-shadow: var(--shadow-lift);
+}
+
+.block[data-held]:not([data-empty]) .grip::before {
+  background: var(--c-on);
+}
+
+/* Lit, from a coloured word, a row or a control: a 2px ink ring inside the
+   edge, and every other block falls back. */
 .block[data-lit] .face {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--c-edge),
+    inset 0 0 0 3px var(--color-ink);
 }
 
-/* A word lights its blocks; the rest fall into shade. Names keep their ink. */
-.stage[data-lit] .block:not([data-lit], [data-hole]) .face {
-  background-color: color-mix(in oklab, var(--c) 34%, var(--color-sunken));
+.stage[data-lit] .block:not([data-lit]) {
+  opacity: 0.4;
 }
 
-.stage[data-lit] .block:not([data-lit], [data-hole])::before {
-  background-color: color-mix(in oklab, var(--c-top) 34%, var(--color-sunken));
-}
+@media (prefers-reduced-motion: no-preference) {
+  .face {
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
 
-.stage[data-lit] .block:not([data-lit], [data-hole])::after {
-  background-color: color-mix(in oklab, var(--c-side) 34%, var(--color-sunken));
-}
+  .grip::before {
+    transition:
+      inline-size var(--t-fast) var(--ease-out),
+      block-size var(--t-fast) var(--ease-out),
+      background-color var(--t-fast) var(--ease-out);
+  }
 
-.stage[data-lit] .block:not([data-lit]) .slab {
-  opacity: 0.5;
+  .block {
+    transition:
+      translate var(--t-fast) var(--ease-out),
+      box-shadow var(--t-fast) var(--ease-out),
+      opacity var(--t-base) var(--ease-out);
+  }
 }
 
 /* Landing: blocks drop into their plans from the floor up. */
@@ -528,26 +603,6 @@
     animation: land var(--t-move) var(--ease-spring) both;
     animation-delay: calc(var(--i, 0) * 55ms);
   }
-
-  .face,
-  .block::before,
-  .block::after {
-    transition: background-color var(--t-base) var(--ease-out);
-  }
-
-  .block[data-grip] {
-    transition: translate var(--t-fast) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .block[data-grip]:hover {
-      translate: 0 -2px;
-    }
-  }
-
-  .block[data-held] {
-    translate: 0 -2px;
-  }
 }
 
 /* ---------- Standing: stacks up from a dotted floor. ---------- */
@@ -556,8 +611,18 @@
   .picture[data-lay="stand"] {
     .stage {
       /* Room over the tallest stack for its name and total. */
-      --head-room: calc(var(--text-total) + var(--text-micro) * 1.3 + 1.25rem);
+      --head-room: calc(
+        var(--text-total) *
+        var(--text-total--line-height) +
+        var(--text-ui) *
+        var(--text-ui--line-height) +
+        1rem
+      );
       --foot-room: 0rem;
+      /* Standing, a block meets its neighbours above and below, and its free
+         end is the top. */
+      --seams: 1px 0;
+      --end-radius: var(--radius-block) var(--radius-block) 0 0;
       flex: 1 1 auto;
       min-block-size: 0;
       grid-auto-flow: column;
@@ -565,7 +630,6 @@
       grid-template-columns: none;
       column-gap: 1.5rem;
       row-gap: 0;
-      padding-inline-end: 0;
     }
 
     .stage[data-equal] {
@@ -600,7 +664,6 @@
     .well {
       --drag-axis: block;
       block-size: auto;
-      margin-inline-end: var(--depth);
     }
 
     /* One row of dots a step, from the floor up: the floor is the scale. */
@@ -608,7 +671,7 @@
       content: "";
       position: absolute;
       inset-block: 0 calc(var(--floor) * 100%);
-      inset-inline: 0 calc(var(--depth) * -1);
+      inset-inline: 0;
       background-image: radial-gradient(
         circle at 50% 1.5px,
         var(--color-dot) 1px,
@@ -619,9 +682,14 @@
       pointer-events: none;
     }
 
+    /* Slabs count themselves, one a unit: no dots behind them. */
+    .stage:has(.slabs) .well::before {
+      content: none;
+    }
+
     .well::after {
       inset-block: auto calc(var(--floor) * 100% - 1px);
-      inset-inline: -0.375rem calc(var(--depth) * -1 - 0.375rem);
+      inset-inline: -0.375rem;
       border-inline-start: 0;
       border-block-end: 2px dotted var(--color-edge);
     }
@@ -634,19 +702,8 @@
       block-size: calc(var(--v) * 100%);
     }
 
-    .face {
-      box-shadow:
-        inset 0 1px 0 var(--color-sunken),
-        inset 0 -1px 0 var(--color-sunken);
-    }
-
-    .block[data-held] .face,
-    .block[data-lit] .face {
-      box-shadow: inset 0 0 0 2px var(--color-ink);
-    }
-
     .block .label {
-      align-content: end;
+      justify-content: flex-end;
       padding-block: 0.375rem;
       padding-inline: 0.75rem 0.625rem;
     }
@@ -661,7 +718,7 @@
       inline-size: auto;
       block-size: 0;
       border-inline-start: 0;
-      border-block-start: 2px dashed var(--c-top);
+      border-block-start: 2px dashed var(--c-edge);
     }
 
     /* The hole stands beside the sunk base, on the side towards the "=". */
@@ -687,8 +744,13 @@
     .holeNote {
       position: absolute;
       inset-block-end: 0;
-      inset-inline: 0 var(--depth);
+      inset-inline: 0;
       block-size: var(--foot-room);
+    }
+
+    .block[data-grip] {
+      cursor: ns-resize;
+      touch-action: none;
     }
 
     .grip {
@@ -697,29 +759,19 @@
       translate: -50% 0;
     }
 
+    /* Standing, the pill lies across the top, just inside the face. */
     .grip::before {
-      inset-block-start: calc(50% + 0.5rem);
-      inset-inline-start: 50%;
-      inline-size: 1.25rem;
-      block-size: 0.3125rem;
+      inset-block-start: calc(50% + 0.375rem);
+      inset-inline: 50% auto;
+      inline-size: var(--pill, 1.75rem);
+      block-size: 0.25rem;
       translate: -50% 0;
-      border-inline: 0;
-      border-block: 1.5px solid var(--color-on-data);
-    }
-
-    .block[data-empty] .grip::before {
-      inset-block-start: calc(50% - 0.75rem);
-      border-color: var(--c-top);
-    }
-
-    .block[data-grip] {
-      touch-action: none;
     }
 
     .readout {
       inset-block-end: auto;
       inset-block-start: 0;
-      inset-inline: calc(100% + var(--depth) + 0.375rem) auto;
+      inset-inline: calc(100% + 0.375rem) auto;
       flex-direction: column;
       gap: 0;
     }
@@ -730,10 +782,9 @@
         (var(--floor) + var(--top)) *
         (100% - var(--head-room) - var(--foot-room)) +
         var(--foot-room) +
-        var(--rise) +
         0.5rem
       );
-      inset-inline: 0 var(--depth);
+      inset-inline: 0;
       display: grid;
       justify-items: end;
       row-gap: 0.25rem;
@@ -743,18 +794,17 @@
     /* The head's words cover the dots behind them, so they read cleanly. */
     .head > * {
       padding-inline-start: 0.25rem;
-      /* The surface under the picture; a page on canvas says so. */
-      background: var(--stacks-cover, var(--color-raised));
+      background: var(--ground, var(--color-raised));
+    }
+
+    /* Over slabs there are no dots: the counts sit on clear stage (§7.9). */
+    .stage:has(.slabs) .head > * {
+      padding-inline-start: 0;
+      background: none;
     }
 
     .headEquals {
       display: none;
-    }
-
-    .stackName {
-      font-size: var(--text-micro);
-      line-height: var(--text-micro--line-height);
-      letter-spacing: var(--text-micro--letter-spacing);
     }
 
     .stackNote::before {
@@ -774,13 +824,16 @@
     .foot {
       position: absolute;
       inset-block-end: 0;
-      inset-inline: 0 var(--depth);
+      inset-inline: 0;
       display: block;
       block-size: calc(var(--foot-room) - 0.5rem);
     }
 
     .foot .stackName {
       display: block;
+      font-size: var(--text-micro);
+      line-height: var(--text-micro--line-height);
+      letter-spacing: var(--text-micro--letter-spacing);
       text-wrap: balance;
       color: var(--color-ink);
     }
@@ -816,21 +869,26 @@
       text-align: center;
     }
 
+    /* The "=" between the two totals, on their baseline: its box takes the
+       totals' size and line, the mark in it 26px at 560 in quiet ink (§7.4). */
     .equals {
       position: absolute;
       inset-block-end: calc(
         (var(--floor) + var(--top)) *
         (100% - var(--head-room) - var(--foot-room)) +
         var(--foot-room) +
-        var(--rise) +
         0.5rem
       );
       inset-inline: 0;
       text-align: center;
       font-size: var(--text-total);
       line-height: var(--text-total--line-height);
-      font-weight: var(--font-weight-strong);
       color: var(--color-ink-quiet);
+    }
+
+    .equalsMark {
+      font-size: 1.625rem;
+      font-weight: 560;
     }
   }
 }
@@ -838,10 +896,6 @@
 @media (forced-colors: active) {
   .face {
     border: 1px solid CanvasText;
-  }
-  .block::before,
-  .block::after {
-    display: none;
   }
   .slab {
     background: CanvasText;
@@ -852,10 +906,14 @@
   }
   .block[data-hole] .face,
   .column[data-plan] .face {
-    border: 1.5px dashed CanvasText;
+    border: 1px dashed CanvasText;
     outline: 0;
   }
   .grip::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .minus {
     border-color: CanvasText;
   }
 }

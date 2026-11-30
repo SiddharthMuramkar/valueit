@@ -1,7 +1,11 @@
 /* The payment-order split. Every size is a fraction of the scale carried by
    custom properties: --floor on the stage, --o and --v on each piece, --top
-   on each head, --b on each end-label. Lying down (bars) is the base; the
-   columns stand up where the Widget has room and is not laid flat. */
+   on each head, --b on each row of the list. Lying down (bars) is the base;
+   the columns stand up where the Widget has room and is not laid flat.
+
+   A block is drawn as the stacks draw theirs (§7.2): a seam of the stage's
+   colour where it meets a neighbour or the floor, a 1px edge in its series'
+   edge colour, a flat face. --ground is the colour under the picture. */
 
 .picture {
   display: flex;
@@ -11,6 +15,10 @@
 
 .stage {
   --bar: 3rem;
+  /* Lying, a block meets its neighbours at its two ends, and its free end is
+     the far one. */
+  --seams: 0 1px;
+  --end-radius: 0 var(--radius-block) var(--radius-block) 0;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -23,7 +31,7 @@
 .column {
   position: relative;
   display: grid;
-  row-gap: calc(var(--rise) + 0.375rem);
+  row-gap: 0.375rem;
   min-inline-size: 0;
 }
 
@@ -36,10 +44,11 @@
   pointer-events: none;
 }
 
+/* Over each column, its name in quiet ink, then its total (§7.4). */
 .headName {
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
 }
@@ -48,7 +57,7 @@
   font-size: var(--text-lead);
   line-height: 1;
   letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -81,29 +90,27 @@
 
 .block,
 .slot,
+.hole,
 .end {
   --c: var(--color-cart);
-  --c-top: var(--color-cart-top);
-  --c-side: var(--color-cart-side);
-  --c-text: var(--color-cart-text);
+  --c-edge: var(--color-cart-edge);
+  --c-on: var(--color-on-data);
 }
 
 .block[data-series="owes"],
 .slot[data-series="owes"],
+.hole[data-series="owes"],
 .end[data-series="owes"] {
   --c: var(--color-owes);
-  --c-top: var(--color-owes-top);
-  --c-side: var(--color-owes-side);
-  --c-text: var(--color-owes-text);
+  --c-edge: var(--color-owes-edge);
 }
 
 .block[data-series="equity"],
 .slot[data-series="equity"],
+.hole[data-series="equity"],
 .end[data-series="equity"] {
   --c: var(--color-equity);
-  --c-top: var(--color-equity-top);
-  --c-side: var(--color-equity-side);
-  --c-text: var(--color-equity-text);
+  --c-edge: var(--color-equity-edge);
 }
 
 .block {
@@ -112,39 +119,36 @@
   user-select: none;
 }
 
-/* Lying down: the lit top is a cap at the value end, the side a shade under. */
-.block::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 2px;
-  background: var(--c-top);
-  z-index: 1;
-}
-
-.block::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 3px;
-  background: var(--c-side);
-}
-
+/* The face: flat, its seams in the stage's colour, its edge inside them. */
 .face {
   position: absolute;
   inset: 0;
   container-type: size;
   overflow: hidden;
-  background: var(--c);
-  color: var(--color-on-data);
+  border: 0 solid var(--ground, var(--color-raised));
+  border-width: var(--seams);
+  border-radius: inherit;
+  background: var(--c) padding-box;
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-on);
 }
 
-/* Faces carry names, never amounts: the end-labels print the figures. */
+/* The free end of a column: its two corners there are rounded. */
+.block[data-end],
+.slot[data-end],
+.hole[data-end] {
+  border-radius: var(--end-radius);
+}
+
+/* Faces carry names, never amounts: the list prints the figures. A name is
+   drawn whole or not at all: the label is a column that wraps, and what does
+   not fit moves on to a second column, out of the face. */
 .label {
   display: flex;
-  align-items: center;
+  flex-flow: column wrap;
+  justify-content: center;
+  align-content: flex-start;
+  column-gap: 1rem;
   block-size: 100%;
   padding-inline: 0.5rem;
   font-size: var(--text-micro);
@@ -153,32 +157,36 @@
   font-weight: var(--font-weight-strong);
 }
 
-.name {
-  display: -webkit-box;
-  min-inline-size: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: normal;
-  word-break: keep-all;
+.label::before {
+  content: "";
+  flex: none;
+  inline-size: 100%;
+  block-size: 0;
 }
 
-@container (height < 1.05rem) or (width < 2.75rem) {
+.label > * {
+  flex: none;
+  inline-size: 100%;
+}
+
+.name {
+  text-wrap: balance;
+}
+
+/* Too narrow for the longest word of a name: no name, rather than part of one. */
+@container (height < 1.05rem) or (width < 3.25rem) {
   .label {
     display: none;
   }
 }
 
-/* At zero a block is a dashed line in its lit-top colour. */
-.block[data-empty] .face,
-.block[data-empty]::before,
-.block[data-empty]::after {
+/* At zero a block is a 2px dashed line in its edge colour. */
+.block[data-empty] .face {
   display: none;
 }
 
 .block[data-empty] {
-  border-inline-start: 2px dashed var(--c-top);
+  border-inline-start: 2px dashed var(--c-edge);
 }
 
 /* A slot is what a claimant is owed or put in: a dashed outline, drawn over
@@ -187,93 +195,187 @@
   z-index: 2;
   container-type: size;
   color: var(--color-ink-quiet);
-  outline: 1.5px dashed var(--c-top);
+  outline: 1.5px dashed var(--c-edge);
   outline-offset: -1.5px;
   pointer-events: none;
 }
 
 .slot[data-empty] {
   outline: 0;
-  border-inline-start: 2px dashed var(--c-top);
+  border-inline-start: 2px dashed var(--c-edge);
 }
 
-/* A hole: what a claimant put in and does not get back. Never a data colour. */
+/* Held for a question, a share asked for is withheld: its slot hatched at
+   45° in the line colour, carrying its name and a "?". */
+.slot[data-withheld] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      var(--color-line) 0 1px,
+      transparent 1px 6px
+    ),
+    var(--ground, var(--color-raised));
+}
+
+/* A hole: what a claimant put in and does not get back. 45° lines in its
+   edge colour on the stage, a dashed edge. Its words sit inside only when
+   they fit on one line with 8px each side; otherwise they are not drawn
+   here, and the claimant's row in the list beside the stacks says them. */
 .hole {
   z-index: 1;
   container-type: size;
   display: grid;
-  place-items: center;
+  align-items: center;
+  padding-inline: 0.5rem;
   overflow: hidden;
-  background-color: var(--color-sunken);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
-    transparent 1.5px 6px
-  );
-  outline: 1.5px dashed var(--color-ink-quiet);
-  outline-offset: -1.5px;
+  background:
+    repeating-linear-gradient(135deg, var(--c-edge) 0 1px, transparent 1px 6px),
+    var(--ground, var(--color-raised));
+  outline: 1px dashed var(--c-edge);
+  outline-offset: -1px;
 }
 
-.plate {
-  max-inline-size: calc(100% - 0.5rem);
-  padding: 0.125rem 0.375rem;
-  border-radius: var(--radius-1);
-  background: var(--color-sunken);
-  color: var(--color-ink-quiet);
+/* One line high. Words too wide for it wrap past an empty first item onto
+   a second line, out of sight, so they are drawn whole or not at all. */
+.holeLine {
+  display: flex;
+  flex-wrap: wrap;
+  block-size: calc(1.2em + 0.25rem);
+  overflow: hidden;
   font-size: var(--text-micro);
   line-height: 1.2;
   letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  text-align: center;
-  text-wrap: balance;
 }
 
-.minus {
-  margin-inline-end: 0.25em;
-  font-weight: var(--font-weight-strong);
+.holeLine::before {
+  content: "";
+  block-size: 100%;
+}
+
+/* On a plate of the stage's colour, so the hatch never runs through them. */
+.holeWords {
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius-1);
+  background: var(--ground, var(--color-raised));
+  font-weight: var(--font-weight-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
   color: var(--color-ink);
 }
 
-@container (height < 1.1rem) or (width < 1.5rem) {
-  .picture[data-lay] .hole .plate {
+@container (height < 1.5rem) {
+  .holeLine {
     display: none;
   }
 }
 
-/* Lying down the holes are too small for words: the end-labels carry them. */
-.plate {
-  display: none;
-}
+/* ---------- The grip: this one moves. ---------- */
 
+/* The gesture changes an amount along one line: lying, across (§4.7). */
 .block[data-grip] {
-  cursor: grab;
+  cursor: ew-resize;
   touch-action: pan-y pinch-zoom;
 }
 
-.block[data-held] {
-  cursor: grabbing;
+/* A 44px handle on the free edge. Its mark is one pill inside the face, the
+   label's colour mixed into the face's; lying, the pill stands upright. */
+.grip {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 50%;
+  inset-inline-end: calc(var(--target) / -2);
+  inline-size: var(--target);
+  block-size: var(--target);
+  translate: 0 -50%;
 }
 
-.block[data-held] .face,
-.block[data-lit] .face {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+.grip::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(50% + 0.375rem);
+  inline-size: 0.25rem;
+  block-size: var(--pill, 1.75rem);
+  translate: 0 -50%;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--c-on) 70%, var(--c));
 }
 
-/* A Term lights its blocks; the rest falls into shade. */
-.stage[data-lit] :where(.block:not([data-lit])) {
-  filter: brightness(0.5) saturate(0.7);
+/* At zero the mark stays: on the stage, on the floor's side of the dashed
+   line, where the default place already puts it. The block is drawn over
+   its neighbours, so no block above or beyond covers the mark. */
+.block[data-empty] {
+  z-index: 2;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .block {
-    transition: filter var(--t-base) var(--ease-out);
+.block[data-empty] .grip::before {
+  background: var(--c-edge);
+}
+
+/* Hover on a block that can be dragged: the grip at full strength and
+   longer, the face a touch lighter. Nothing rises. */
+@media (hover: hover) {
+  .block[data-grip]:hover {
+    --pill: 2.25rem;
+  }
+
+  .block[data-grip]:hover .face {
+    background-color: color-mix(in oklab, var(--c), var(--c-on) 8%);
+  }
+
+  .block[data-grip]:not([data-empty]):hover .grip::before {
+    background: var(--c-on);
   }
 }
 
-/* The end-labels, in payment order: who, what they get, and Maya's result. */
+/* Held: lifted 2px with the lift shadow, the grip at full strength. */
+.block[data-held] {
+  z-index: 3;
+  translate: 0 -2px;
+  box-shadow: var(--shadow-lift);
+}
+
+.block[data-held]:not([data-empty]) .grip::before {
+  background: var(--c-on);
+}
+
+/* Lit, from a coloured word, a row or a control: a 2px ink ring inside the
+   edge, and every other block falls back. */
+.block[data-lit] .face {
+  box-shadow:
+    inset 0 0 0 1px var(--c-edge),
+    inset 0 0 0 3px var(--color-ink);
+}
+
+.stage[data-lit] .block:not([data-lit]) {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .face {
+    transition: background-color var(--t-fast) var(--ease-out);
+  }
+
+  .grip::before {
+    transition:
+      inline-size var(--t-fast) var(--ease-out),
+      block-size var(--t-fast) var(--ease-out),
+      background-color var(--t-fast) var(--ease-out);
+  }
+
+  .block {
+    transition:
+      translate var(--t-fast) var(--ease-out),
+      box-shadow var(--t-fast) var(--ease-out),
+      opacity var(--t-base) var(--ease-out);
+  }
+}
+
+/* The list beside the stacks, a two-row Ledger in payment order: who, what
+   they get at the end of the row, and under it what that leaves them. */
 .ends {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -287,6 +389,8 @@
   grid-template-columns: 1.5rem minmax(0, 1fr);
   column-gap: 0.5rem;
   align-items: start;
+  padding: 0.125rem 0.25rem;
+  margin-inline: -0.25rem;
   border-radius: var(--radius-1);
 }
 
@@ -294,6 +398,8 @@
   background: var(--color-wash-strong);
 }
 
+/* The order: a 24px chip, face and edge of its series. It stays drawn while
+   a question is open: the order is never what is asked. */
 .order {
   display: grid;
   place-items: center;
@@ -301,78 +407,89 @@
   block-size: 1.5rem;
   border-radius: var(--radius-1);
   background: var(--c);
-  color: var(--color-on-data);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-on);
   font-size: var(--text-micro);
   font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .endWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
   min-inline-size: 0;
-  padding-block-start: 0.0625rem;
+  padding-block-start: 0.125rem;
 }
 
 .who {
   font-weight: var(--font-weight-ui);
 }
 
+/* Read as a row, name then figure, the dot between them is not drawn. */
 .dot {
-  color: var(--color-ink-quiet);
+  display: none;
 }
 
 .gets {
+  margin-inline-start: auto;
   font-weight: var(--font-weight-strong);
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
 .result {
-  display: block;
-  font-size: var(--text-note);
-  line-height: var(--text-note--line-height);
+  flex-basis: 100%;
   color: var(--color-ink-quiet);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Being built: dashed outlines only, nothing solid and no holes yet. In
-   "first" only the bank's fill is solid; what was put in stays a plan. */
-.picture:is([data-build="plan"], [data-build="first"])
-  .column:not([data-sale])
-  .face {
-  background: none;
-  box-shadow: none;
+/* Read once, by a screen reader: the drawing in one sentence. */
+.told {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* While a question is open the same sentence is printed under the picture,
+   so the eye is told what is withheld too. */
+.picture[data-withheld] .told {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0.75rem 0 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
   color: var(--color-ink-quiet);
 }
 
-.picture:is([data-build="plan"], [data-build="first"])
-  .column:not([data-sale])
-  .block {
-  outline: 1.5px dashed var(--c-top);
-  outline-offset: -1.5px;
-}
-
-.picture:is([data-build="plan"], [data-build="first"])
-  .column:not([data-sale])
-  .block::before,
-.picture:is([data-build="plan"], [data-build="first"])
-  .column:not([data-sale])
-  .block::after {
-  visibility: hidden;
-}
-
-.end[data-open] .order {
-  background: none;
-  outline: 1.5px dashed var(--c-top);
-  outline-offset: -1.5px;
-  color: var(--color-ink-quiet);
-}
-
-/* Standing: two columns on one floor, the end-labels beside them, each on
-   the floor of its slot. */
+/* Standing: two columns on one floor, the list beside them, each row on the
+   floor of its slot. */
 @container widget (width >= 30rem) {
   .picture[data-lay="stand"] .stage {
-    --head-room: calc(var(--text-total) + 2.25rem);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(9rem, 1.15fr);
+    --head-room: calc(
+      var(--text-total) *
+      var(--text-total--line-height) +
+      var(--text-ui) *
+      var(--text-ui--line-height) +
+      1rem
+    );
+    /* Standing, a block meets its neighbours above and below, and its free
+       end is the top. */
+    --seams: 1px 0;
+    --end-radius: var(--radius-block) var(--radius-block) 0 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(10.5rem, 1.3fr);
     align-content: stretch;
     column-gap: 1.75rem;
   }
@@ -387,19 +504,19 @@
     inset-block-end: calc(
       (var(--floor) + var(--top)) *
       (100% - var(--head-room)) +
-      var(--rise) +
       0.5rem
     );
-    inset-inline: 0 var(--depth);
+    inset-inline: 0;
     flex-direction: column;
     align-items: center;
     gap: 0.125rem;
   }
 
+  /* The head's words cover the dots behind them, so they read cleanly. */
   .picture[data-lay="stand"] .head > * {
     padding-inline: 0.25rem;
     border-radius: var(--radius-1);
-    background: var(--color-raised);
+    background: var(--ground, var(--color-raised));
   }
 
   .picture[data-lay="stand"] .total {
@@ -411,7 +528,6 @@
   .picture[data-lay="stand"] .well {
     --drag-axis: block;
     block-size: 100%;
-    margin-inline-end: var(--depth);
   }
 
   /* One row of dots a step of the control, from the floor up. */
@@ -419,7 +535,7 @@
     content: "";
     position: absolute;
     inset-block: 0 calc(var(--floor) * 100%);
-    inset-inline: 0 calc(var(--depth) * -1);
+    inset-inline: 0;
     background-image: radial-gradient(
       circle at 50% 1.5px,
       var(--color-dot) 1px,
@@ -432,7 +548,7 @@
 
   .picture[data-lay="stand"] .well::after {
     inset-block: auto calc(var(--floor) * 100%);
-    inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
+    inset-inline: -0.25rem;
     border-inline-start: 0;
     border-block-end: 2px dotted var(--color-edge);
   }
@@ -446,41 +562,30 @@
     block-size: calc(var(--v) * 100%);
   }
 
-  /* The lit top and the shaded side: one lamp, up and to the left. */
-  .picture[data-lay="stand"] .block::before {
-    inset-block: auto 100%;
-    inset-inline: 0 auto;
-    inline-size: 100%;
-    block-size: var(--rise);
-    transform-origin: 0 100%;
-    transform: skewX(-60deg);
-  }
-
-  .picture[data-lay="stand"] .block::after {
-    inset-block: auto 0;
-    inset-inline: 100% auto;
-    inline-size: var(--depth);
-    block-size: 100%;
-    transform-origin: 0 100%;
-    transform: skewY(-30deg);
-  }
-
   .picture[data-lay="stand"] .block[data-empty],
   .picture[data-lay="stand"] .slot[data-empty] {
     border-inline-start: 0;
-    border-block-end: 2px dashed var(--c-top);
-  }
-
-  .picture[data-lay="stand"] .plate {
-    display: block;
-  }
-
-  .picture[data-lay="stand"] .lyingOnly {
-    display: none;
+    border-block-end: 2px dashed var(--c-edge);
   }
 
   .picture[data-lay="stand"] .block[data-grip] {
+    cursor: ns-resize;
     touch-action: none;
+  }
+
+  .picture[data-lay="stand"] .grip {
+    inset-block-start: calc(var(--target) / -2);
+    inset-inline: 50% auto;
+    translate: -50% 0;
+  }
+
+  /* Standing, the pill lies across the top, just inside the face. */
+  .picture[data-lay="stand"] .grip::before {
+    inset-block-start: calc(50% + 0.375rem);
+    inset-inline: 50% auto;
+    inline-size: var(--pill, 1.75rem);
+    block-size: 0.25rem;
+    translate: -50% 0;
   }
 
   .picture[data-lay="stand"] .ends {
@@ -499,19 +604,6 @@
   }
 }
 
-/* Read once, by a screen reader: the drawing in one sentence. */
-.told {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 @media (forced-colors: active) {
   .face {
     forced-color-adjust: none;
@@ -519,25 +611,13 @@
     background: CanvasText;
     color: Canvas;
   }
-  .picture:is([data-build="plan"], [data-build="first"])
-    .column:not([data-sale])
-    .face {
-    background: Canvas;
-    color: CanvasText;
-  }
-  .block::before,
-  .block::after {
-    display: none;
-  }
   .slot,
   .hole {
     outline-color: CanvasText;
   }
-  .hole {
+  .hole,
+  .slot[data-withheld] {
     background-image: none;
-  }
-  .plate {
-    border: 1px solid CanvasText;
   }
   .order {
     border: 1px solid CanvasText;
@@ -545,16 +625,8 @@
   .block[data-lit] .face {
     outline: 3px solid Highlight;
   }
-}
-
-/* The Widget's plan hides what every piece carries; a split's plan keeps its
-   names, so the dashed slots read as places to fill, not a broken picture. */
-.picture[data-build="plan"] :is(.block, .slot) > .label,
-.picture[data-build="plan"] :is(.block) > .face,
-.picture[data-build="plan"] .ends > .end > * {
-  opacity: 1;
-}
-
-.picture[data-build="plan"] .column > .head {
-  opacity: 1;
+  .grip::before {
+    forced-color-adjust: none;
+    background: Canvas;
+  }
 }

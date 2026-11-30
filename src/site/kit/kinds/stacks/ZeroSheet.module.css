@@ -3,5 +3,6 @@
   container: widget / inline-size;
   aspect-ratio: 1.6;
   min-inline-size: 0;
-  --stacks-cover: var(--color-canvas);
+  /* It stands on the page: its seams and covers are the page's colour. */
+  --ground: var(--color-canvas);
 }

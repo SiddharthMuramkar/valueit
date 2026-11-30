@@ -8,24 +8,34 @@ import { createComponentImplementation } from "@a2ui/react";
 import { Catalog, createFunctionImplementation } from "@a2ui/web_core";
 import {
   type CSSProperties,
+  createContext,
   Fragment,
   type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useState,
 } from "react";
 import { writeFigure } from "@/lesson-plans/figures";
 import {
   AmountSliderApi,
   BlockStacksApi,
+  BridgeApi,
   buildingBlocksId,
   financeRuleApis,
+  LinksApi,
   PaymentSplitApi,
+  SideBySideApi,
   StepDownApi,
   type Tone,
+  TwoWaySwitchApi,
   WidgetFrameApi,
 } from "./building-blocks";
 import { runFinanceRule } from "./finance-rules";
-import { useLinkedAmount } from "./linked-highlighting";
+import { useLightLinks, useLinkedAmount } from "./linked-highlighting";
 
 const asFigure = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
@@ -34,6 +44,46 @@ const written = (value: unknown) => {
   const figure = asFigure(value);
   return figure === undefined ? "—" : writeFigure(figure);
 };
+
+type Scale = { lowest: number; highest: number };
+
+/**
+ * The scale, stretched where an amount reaches past it. Below zero it stretches
+ * a quarter further, to leave room for the words beneath a hanging block.
+ */
+function stretched(scale: Scale, reaches: Iterable<Scale>): Scale {
+  let { lowest, highest } = scale;
+  for (const reach of reaches) {
+    lowest = Math.min(lowest, reach.lowest * 1.25);
+    highest = Math.max(highest, reach.highest);
+  }
+  return { lowest, highest };
+}
+
+/**
+ * The one scale the blocks inside a side by side are drawn on. Each says how
+ * far its amounts reach, so the scale stretches for both cases at once.
+ */
+const OneScale = createContext<
+  | { scale: Scale; reach(key: string, reach: Scale | undefined): void }
+  | undefined
+>(undefined);
+
+/**
+ * The scale a block is drawn on: its own, or inside a side by side the one
+ * both cases share, told how far this block's amounts reach.
+ */
+function useOneScale(own: Scale, reach: Scale): Scale {
+  const shared = useContext(OneScale);
+  const report = shared?.reach;
+  const key = useId();
+  const { lowest, highest } = reach;
+  useLayoutEffect(() => {
+    report?.(key, { lowest, highest });
+    return () => report?.(key, undefined);
+  }, [report, key, lowest, highest]);
+  return shared?.scale ?? own;
+}
 
 const WidgetFrame = createComponentImplementation(
   WidgetFrameApi,
@@ -60,6 +110,7 @@ type Block = {
   label: string;
   group?: string;
   amount?: unknown;
+  belowZero?: string;
   tone: Tone;
 };
 
@@ -82,16 +133,34 @@ function onTheScale(blocks: Block[], lowest: number, highest: number) {
         height: `${share(amount)}%`,
       };
       above += amount;
-      return { ...block, place, belowZero: false };
+      return { ...block, place, hangs: false };
     }
     const place: CSSProperties = {
       top: `${100 - floor + share(below)}%`,
       height: `${share(amount)}%`,
     };
     below -= amount;
-    return { ...block, place, belowZero: true };
+    return { ...block, place, hangs: true };
   });
   return { floor, top: floor + share(above), placed };
+}
+
+/** How far stacks of blocks reach: up from the floor, and down below it. */
+function reachOf(stacks: { blocks: Block[] }[]): Scale {
+  let lowest = 0;
+  let highest = 0;
+  for (const { blocks } of stacks) {
+    let above = 0;
+    let below = 0;
+    for (const block of blocks) {
+      const amount = asFigure(block.amount) ?? 0;
+      if (amount >= 0) above += amount;
+      else below += amount;
+    }
+    lowest = Math.min(lowest, below);
+    highest = Math.max(highest, above);
+  }
+  return { lowest, highest };
 }
 
 function Stack({
@@ -146,67 +215,76 @@ function StackBlock({
   label,
   group,
   amount,
+  belowZero,
   tone,
   place,
-  belowZero,
-}: Block & { place: CSSProperties; belowZero: boolean }) {
+  hangs,
+}: Block & { place: CSSProperties; hangs: boolean }) {
   const linked = useLinkedAmount(label, tone);
+  const words = (
+    <span className="flex items-start justify-between gap-2">
+      <span className="min-w-0 truncate">
+        <span className="font-semibold">{label}</span>{" "}
+        {group && <span className="text-xs opacity-80">{group}</span>}
+      </span>{" "}
+      <span className="shrink-0 font-semibold tabular-nums">
+        {written(amount)}
+      </span>
+    </span>
+  );
   return (
     <li
       {...linked}
-      className={`absolute inset-x-0 rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${belowZero ? "" : "overflow-hidden"}`}
+      className={`absolute inset-x-0 rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${hangs ? "" : "standing-block overflow-hidden"}`}
       style={{ ...place, backgroundColor: `var(--tone-${tone})` }}
     >
-      {/* A block below zero hangs from the floor, its words beneath it. */}
-      <span
-        className={`flex items-start justify-between gap-2 px-3 py-1 text-sm leading-tight ${belowZero ? "absolute inset-x-0 top-full" : "text-[#f6f8fd]"}`}
-      >
-        <span className="min-w-0 truncate">
-          <span className="font-semibold">{label}</span>{" "}
-          {group && <span className="text-xs opacity-80">{group}</span>}
-        </span>{" "}
-        <span className="shrink-0 font-semibold tabular-nums">
-          {written(amount)}
-          {belowZero && (
-            <>
-              {" "}
-              <span className="text-xs font-normal">below zero</span>
-            </>
-          )}
+      {hangs ? (
+        // A block below zero hangs from the floor, its words beneath it.
+        <span className="absolute inset-x-0 top-full px-3 py-1 text-sm leading-tight">
+          {words}{" "}
+          <span className="block text-xs">{belowZero ?? "below zero"}</span>
         </span>
-      </span>
+      ) : (
+        // A block too short for its words shows only its colour.
+        <span className="block px-3 py-1 text-sm leading-tight text-[#f6f8fd]">
+          {words}
+        </span>
+      )}
     </li>
   );
 }
 
 const BlockStacks = createComponentImplementation(
   BlockStacksApi,
-  ({ props }) => (
-    <figure className="m-0 flex min-h-48 flex-1 flex-col gap-2">
-      {props.date && (
-        <figcaption className="text-sm text-muted-foreground">
-          {props.date}
-        </figcaption>
-      )}
-      <div
-        className="grid min-h-0 flex-1 gap-x-6 pb-6"
-        style={{
-          gridTemplateColumns: `repeat(${props.stacks.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {props.stacks.map((stack) => (
-          <Stack
-            key={stack.label}
-            label={stack.label}
-            total={stack.total}
-            blocks={stack.blocks}
-            lowest={props.lowest}
-            highest={props.highest}
-          />
-        ))}
-      </div>
-    </figure>
-  ),
+  ({ props }) => {
+    const { lowest, highest } = useOneScale(props, reachOf(props.stacks));
+    return (
+      <figure className="m-0 flex min-h-48 flex-1 flex-col gap-2">
+        {props.date && (
+          <figcaption className="text-sm text-muted-foreground">
+            {props.date}
+          </figcaption>
+        )}
+        <div
+          className="grid min-h-0 flex-1 gap-x-6 pb-6"
+          style={{
+            gridTemplateColumns: `repeat(${props.stacks.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {props.stacks.map((stack) => (
+            <Stack
+              key={stack.label}
+              label={stack.label}
+              total={stack.total}
+              blocks={stack.blocks}
+              lowest={lowest}
+              highest={highest}
+            />
+          ))}
+        </div>
+      </figure>
+    );
+  },
 );
 
 /** The share of a scale from zero to `highest` an amount takes, in percent. */
@@ -434,6 +512,20 @@ function onTheStepScale(lines: Line[], lowest: number, highest: number) {
   return { floor: `${at(0)}%`, placed };
 }
 
+/** How far a step-down's lines reach, either side of zero. */
+function reachOfLines(lines: Line[]): Scale {
+  let level = 0;
+  let lowest = 0;
+  let highest = 0;
+  for (const line of lines) {
+    const amount = asFigure(line.amount) ?? 0;
+    level = line.kind === "cost" ? level - amount : amount;
+    lowest = Math.min(lowest, level);
+    highest = Math.max(highest, level);
+  }
+  return { lowest, highest };
+}
+
 /**
  * Which lines changed when the amounts last moved: undefined until they first
  * move, then whether each line's amount differs from what it was just before.
@@ -477,7 +569,8 @@ function StepLine({
     <li
       {...linked}
       data-changed={changed || undefined}
-      className={`group grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4.5rem_5rem] items-center gap-x-3 rounded-sm transition-opacity duration-200 motion-reduce:transition-none ${unchanged ? "opacity-60" : ""}`}
+      // In a narrow step-down, its bar goes beneath its words.
+      className={`group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-sm transition-opacity duration-200 motion-reduce:transition-none @md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4.5rem_5rem] ${unchanged ? "opacity-60" : ""}`}
     >
       <span className="text-sm leading-tight">
         {kind === "cost" && (
@@ -485,7 +578,7 @@ function StepLine({
         )}
         <span className={kind === "cost" ? "" : "font-semibold"}>{label}</span>
       </span>{" "}
-      <span className="relative h-4">
+      <span className="relative col-span-full row-start-2 h-4 @md:col-span-1 @md:col-start-2 @md:row-start-1">
         <hr
           aria-orientation="vertical"
           className="absolute -inset-y-1 m-0 h-auto border-0 border-l-2 border-dotted border-muted-foreground/60"
@@ -533,17 +626,14 @@ function StepLine({
 
 const StepDown = createComponentImplementation(StepDownApi, ({ props }) => {
   const dateId = useId();
-  const { floor, placed } = onTheStepScale(
-    props.lines,
-    props.lowest,
-    props.highest,
-  );
+  const { lowest, highest } = useOneScale(props, reachOfLines(props.lines));
+  const { floor, placed } = onTheStepScale(props.lines, lowest, highest);
   const changed = useWhatChanged(
     props.lines.map((line) => asFigure(line.amount)),
   );
 
   return (
-    <figure className="m-0 flex flex-col gap-1">
+    <figure className="@container m-0 flex flex-col gap-1">
       {props.date && (
         <figcaption id={dateId} className="text-sm text-muted-foreground">
           {props.date}
@@ -567,6 +657,330 @@ const StepDown = createComponentImplementation(StepDownApi, ({ props }) => {
     </figure>
   );
 });
+
+type Named = { label: string; amount?: unknown };
+
+/**
+ * Where each line of a bridge stands on its scale, in percent of its width.
+ * The opening and closing amounts are bars from zero; each step is a block from
+ * where the amount stood after the step before it. Where the amount reaches
+ * past the scale, the scale stretches to show it.
+ */
+function onTheBridge(
+  start: number,
+  steps: number[],
+  end: number,
+  scale: Scale,
+) {
+  const levels = [start];
+  for (const amount of steps) levels.push(levels[levels.length - 1] + amount);
+  const lowest = Math.min(scale.lowest, end, ...levels);
+  const highest = Math.max(scale.highest, end, ...levels);
+  const span = highest - lowest;
+  const at = (value: number) => ((value - lowest) / span) * 100;
+  const between = (from: number, to: number): CSSProperties => ({
+    left: `${at(Math.min(from, to))}%`,
+    width: `${(Math.abs(to - from) / span) * 100}%`,
+  });
+  return {
+    floor: `${at(0)}%`,
+    start: between(0, start),
+    steps: steps.map((_, at) => between(levels[at], levels[at + 1])),
+    end: between(0, end),
+  };
+}
+
+/** One line of a bridge: its name, its block on the scale, and its figure. */
+function BridgeLine({
+  label,
+  tone,
+  place,
+  floor,
+  figure,
+  children,
+}: {
+  label: string;
+  tone: Tone;
+  place: CSSProperties;
+  floor: string;
+  figure: string;
+  children?: ReactNode;
+}) {
+  const linked = useLinkedAmount(label, tone);
+  return (
+    <li
+      {...linked}
+      className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem] items-center gap-x-3 rounded-sm"
+    >
+      <span className="text-sm leading-tight font-semibold">{label}</span>{" "}
+      <span className="relative h-4">
+        <hr
+          aria-orientation="vertical"
+          className="absolute -inset-y-1 m-0 h-auto border-0 border-l-2 border-dotted border-muted-foreground/60"
+          style={{ left: floor }}
+        />
+        <span
+          data-bar
+          className="absolute inset-y-0 rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[left,width] duration-200 motion-reduce:transition-none"
+          style={{ ...place, backgroundColor: `var(--tone-${tone})` }}
+        />
+      </span>
+      <span className="text-right font-semibold tabular-nums">{figure}</span>
+      {children && (
+        <>
+          {" "}
+          <span className="col-span-2 col-start-1 flex flex-wrap gap-x-4 pb-0.5 text-xs leading-tight text-muted-foreground">
+            {children}
+          </span>
+        </>
+      )}
+    </li>
+  );
+}
+
+/** One amount a bridge's step is made of, written small beneath it. */
+function Part({ label, amount }: Named) {
+  const linked = useLinkedAmount(label);
+  return (
+    <span {...linked} className="rounded-sm">
+      {label} <span className="tabular-nums">{written(amount)}</span>
+    </span>
+  );
+}
+
+/** A step's figure, with its plus for money in or its minus for money out. */
+const withItsSign = (amount: unknown) =>
+  `${(asFigure(amount) ?? 0) > 0 ? "+" : ""}${written(amount)}`;
+
+const Bridge = createComponentImplementation(BridgeApi, ({ props }) => {
+  const dateId = useId();
+  const { start, steps, end } = props;
+  const endsBelowZero = (asFigure(end.amount) ?? 0) < 0;
+  const place = onTheBridge(
+    asFigure(start.amount) ?? 0,
+    steps.map((step) => asFigure(step.amount) ?? 0),
+    asFigure(end.amount) ?? 0,
+    props,
+  );
+
+  return (
+    <figure className="m-0 flex flex-col gap-1">
+      {props.date && (
+        <figcaption id={dateId} className="text-sm text-muted-foreground">
+          {props.date}
+        </figcaption>
+      )}
+      <ol
+        // biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list
+        role="list"
+        aria-labelledby={props.date ? dateId : undefined}
+        className="flex flex-col gap-1"
+      >
+        <BridgeLine
+          label={start.label}
+          tone={start.tone}
+          place={place.start}
+          floor={place.floor}
+          figure={written(start.amount)}
+        />
+        {steps.map((step, at) => (
+          <BridgeLine
+            key={step.label}
+            label={step.label}
+            tone={step.tone}
+            place={place.steps[at]}
+            floor={place.floor}
+            figure={withItsSign(step.amount)}
+          >
+            {step.parts?.map((part, partAt) => (
+              <Fragment key={part.label}>
+                {partAt > 0 && " "}
+                <Part {...part} />
+              </Fragment>
+            ))}
+          </BridgeLine>
+        ))}
+        <BridgeLine
+          label={end.label}
+          tone={end.tone}
+          place={place.end}
+          floor={place.floor}
+          figure={written(end.amount)}
+        >
+          {endsBelowZero && (end.belowZero ?? "below zero")}
+        </BridgeLine>
+      </ol>
+    </figure>
+  );
+});
+
+/** One of the cases side by side, named above it. */
+function Case({ label, children }: { label: string; children: ReactNode }) {
+  const labelId = useId();
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a case is a named group of blocks, not of form fields
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className="flex min-h-0 min-w-0 flex-col gap-2"
+    >
+      <p id={labelId} className="font-bold">
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+/** Keeps how far each block reaches, and tells it apart from no change. */
+function withReach(
+  reaches: ReadonlyMap<string, Scale>,
+  key: string,
+  reach: Scale | undefined,
+) {
+  const before = reaches.get(key);
+  if (before?.lowest === reach?.lowest && before?.highest === reach?.highest) {
+    return reaches;
+  }
+  const after = new Map(reaches);
+  if (reach) after.set(key, reach);
+  else after.delete(key);
+  return after;
+}
+
+const SideBySide = createComponentImplementation(
+  SideBySideApi,
+  ({ props, buildChild }) => {
+    const [reaches, setReaches] = useState<ReadonlyMap<string, Scale>>(
+      new Map(),
+    );
+    const reach = useCallback(
+      (key: string, reached: Scale | undefined) =>
+        setReaches((before) => withReach(before, key, reached)),
+      [],
+    );
+    const { lowest, highest } = stretched(props, reaches.values());
+    const shared = useMemo(
+      () => ({ scale: { lowest, highest }, reach }),
+      [lowest, highest, reach],
+    );
+    return (
+      // As tall as its cases need, and taller where the pane has room.
+      <figure className="m-0 flex min-h-72 shrink-0 grow flex-col gap-2">
+        <OneScale value={shared}>
+          <div className="grid min-h-0 flex-1 grid-cols-2 gap-x-6">
+            {props.cases.map((each) => (
+              <Case key={each.label} label={each.label}>
+                {buildChild(each.child)}
+              </Case>
+            ))}
+          </div>
+        </OneScale>
+        {props.note && (
+          <figcaption className="text-sm text-muted-foreground">
+            {props.note}
+          </figcaption>
+        )}
+      </figure>
+    );
+  },
+);
+
+/** One link: an amount, and the amounts it lands on elsewhere. */
+function LinkLine({ label, amount, landsOn }: Named & { landsOn: string[] }) {
+  const linked = useLinkedAmount(label);
+  return (
+    <li
+      {...linked}
+      className="rounded-md border border-border px-2 py-1 text-sm leading-tight"
+    >
+      <span className="font-semibold">{label}</span>{" "}
+      <span className="font-semibold tabular-nums">{written(amount)}</span>{" "}
+      <span className="text-muted-foreground">lands on</span>{" "}
+      {landsOn.join(", ")}
+    </li>
+  );
+}
+
+const Links = createComponentImplementation(LinksApi, ({ props }) => {
+  const titleId = useId();
+  const block = useId();
+  const lightLinks = useLightLinks();
+  const changed = useWhatChanged(
+    props.links.map((link) => asFigure(link.amount)),
+  );
+  // Each link whose number changed lights, with what it lands on.
+  const lit = props.links
+    .flatMap((link, at) => (changed?.[at] ? [link.label, ...link.landsOn] : []))
+    .join("\n");
+  useEffect(() => {
+    lightLinks(block, lit ? lit.split("\n") : []);
+    return () => lightLinks(block, []);
+  }, [lightLinks, block, lit]);
+
+  return (
+    <figure className="m-0 flex flex-col gap-1">
+      <figcaption id={titleId} className="text-sm text-muted-foreground">
+        {props.title}
+      </figcaption>
+      <ul
+        // biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list
+        role="list"
+        aria-labelledby={titleId}
+        className="flex flex-wrap gap-2"
+      >
+        {props.links.map((link) => (
+          <LinkLine key={link.label} {...link} />
+        ))}
+      </ul>
+    </figure>
+  );
+});
+
+const TwoWaySwitch = createComponentImplementation(
+  TwoWaySwitchApi,
+  ({ props, buildChild }) => {
+    const labelId = useId();
+    const name = useId();
+    const { sides, setValue } = props;
+    // Until one of its options is chosen, it shows the first.
+    const chosen =
+      sides.find((side) => side.option === props.value) ?? sides[0];
+    return (
+      <div className="flex shrink-0 grow flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span id={labelId} className="text-sm font-medium">
+            {props.label}
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby={labelId}
+            className="inline-flex rounded-lg border border-border p-1"
+          >
+            {sides.map((side) => (
+              <label
+                key={side.option}
+                className="relative rounded-md px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors duration-150 has-checked:bg-primary has-checked:text-[#f6f8fd] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary motion-reduce:transition-none"
+              >
+                {/* Unseen, over its words, so that touching the words chooses it. */}
+                <input
+                  type="radio"
+                  name={name}
+                  value={side.option}
+                  checked={side === chosen}
+                  onChange={() => setValue(side.option)}
+                  className="absolute inset-0 m-0 cursor-pointer opacity-0"
+                />
+                {side.option}
+              </label>
+            ))}
+          </div>
+        </div>
+        {buildChild(chosen.child)}
+      </div>
+    );
+  },
+);
 
 /** Keeps a typed amount to the slider's range and step. */
 function keptTo(amount: number, min: number, max: number, step: number) {
@@ -657,6 +1071,16 @@ const financeRuleFunctions = financeRuleApis.map((api) =>
 export const buildingBlockViews = new Catalog(
   buildingBlocksId,
   "1.0",
-  [WidgetFrame, BlockStacks, PaymentSplit, StepDown, AmountSlider],
+  [
+    WidgetFrame,
+    BlockStacks,
+    PaymentSplit,
+    StepDown,
+    Bridge,
+    SideBySide,
+    Links,
+    TwoWaySwitch,
+    AmountSlider,
+  ],
   financeRuleFunctions,
 );

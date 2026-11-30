@@ -3,7 +3,8 @@
 // Linked highlighting: the Chatbot's words about an amount carry that amount's
 // colour, and touching them lights the amount in the Widget, so words and
 // picture read as one. The Building blocks say which amounts they show; the
-// conversation reads the Chatbot's words against them.
+// conversation reads the Chatbot's words against them. A Widget's links light
+// the amounts they land on, when their number changes.
 
 import {
   type CSSProperties,
@@ -27,18 +28,27 @@ type Linked = {
   shown: ReadonlyMap<string, Tone | undefined>;
   /** Says an amount is on screen, until the returned function is called. */
   show(label: string, tone?: Tone): () => void;
+  /** The amounts lit because a link's number changed when amounts last moved. */
+  linkLit: ReadonlySet<string>;
+  /** Lights what one block's links say, in place of what it lit before. */
+  lightLinks(block: string, labels: readonly string[]): void;
 };
 
 const LinkedContext = createContext<Linked>({
   light() {},
   shown: new Map(),
   show: () => () => {},
+  linkLit: new Set(),
+  lightLinks() {},
 });
 
 /** Holds what is lit, for the words and the Widget inside it. */
 export function LinkedHighlighting({ children }: { children: ReactNode }) {
   const [lit, setLit] = useState<string>();
   const [onScreen, setOnScreen] = useState<Shown[]>([]);
+  const [byLinks, setByLinks] = useState<
+    ReadonlyMap<string, readonly string[]>
+  >(new Map());
 
   const light = useCallback(
     (label?: string) => setLit(label && amountNamed(label)),
@@ -49,13 +59,24 @@ export function LinkedHighlighting({ children }: { children: ReactNode }) {
     setOnScreen((before) => [...before, shown]);
     return () => setOnScreen((before) => before.filter((at) => at !== shown));
   }, []);
+  const lightLinks = useCallback(
+    (block: string, labels: readonly string[]) =>
+      setByLinks((before) => {
+        const after = new Map(before);
+        if (labels.length > 0) after.set(block, labels);
+        else after.delete(block);
+        return after.size === 0 && before.size === 0 ? before : after;
+      }),
+    [],
+  );
   const linked = useMemo<Linked>(() => {
     const shown = new Map<string, Tone | undefined>();
     for (const { amount, tone } of onScreen) {
       shown.set(amount, shown.get(amount) ?? tone);
     }
-    return { lit, light, shown, show };
-  }, [lit, light, onScreen, show]);
+    const linkLit = new Set([...byLinks.values()].flat().map(amountNamed));
+    return { lit, light, shown, show, linkLit, lightLinks };
+  }, [lit, light, onScreen, show, byLinks, lightLinks]);
 
   return <LinkedContext value={linked}>{children}</LinkedContext>;
 }
@@ -65,13 +86,17 @@ export function LinkedHighlighting({ children }: { children: ReactNode }) {
  * at it. Returns the props that light it while words about it are touched.
  */
 export function useLinkedAmount(label: string, tone?: Tone) {
-  const { lit, show } = useContext(LinkedContext);
+  const { lit, show, linkLit } = useContext(LinkedContext);
   useEffect(() => show(label, tone), [show, label, tone]);
   return {
     "data-amount": "",
     "data-lit": lit === amountNamed(label) || undefined,
+    "data-link-lit": linkLit.has(amountNamed(label)) || undefined,
   };
 }
+
+/** Lights the amounts a block's links land on, by the block's own key. */
+export const useLightLinks = () => useContext(LinkedContext).lightLinks;
 
 /** The Chatbot's words, with its words about an amount linked to it. */
 export function LinkedWords({ words }: { words: string }) {

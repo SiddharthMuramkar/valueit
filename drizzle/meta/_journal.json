@@ -15,6 +15,20 @@
       "when": 1796027209317,
       "tag": "0001_lesson_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796028980210,
+      "tag": "0002_turn_endings",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796029194106,
+      "tag": "0003_usage_records",
+      "breakpoints": true
     }
   ]
 }

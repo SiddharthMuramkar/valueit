@@ -3,7 +3,7 @@
 // (the sign-in proxy sends a signed-out visitor away from any page missing
 // there). No private area is ever public.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { navRoutes, publicPaths, routes, siteUrl } from "@/site/content/routes";
@@ -128,11 +128,22 @@ test("publicPaths are unique addresses", () => {
   for (const path of publicPaths) expect(path).toMatch(/^\//);
 });
 
-test("the sign-in proxy still reads publicPaths", () => {
-  const proxy = readFileSync(
-    join(repoRoot, "src/access/sign-in-proxy.ts"),
-    "utf8",
-  );
-  expect(proxy).toContain('from "@/site/content/routes"');
-  expect(proxy).toMatch(/publicRoutes:\s*\[\.\.\.publicPaths\]/);
+test("the sign-in proxy lets a signed-out visitor open every public address and nothing private", async () => {
+  const { NextRequest } = await import("next/server");
+  const { signInProxy } = await import("@/access/sign-in-proxy");
+  const sentToSignIn = async (path: string) => {
+    const response = await signInProxy(
+      new NextRequest(new URL(path, "http://127.0.0.1:3100")),
+    );
+    return response.headers.get("location")?.endsWith("/sign-in") ?? false;
+  };
+
+  for (const path of [...publicPaths, "/sign-in"]) {
+    expect(await sentToSignIn(path), path).toBe(false);
+  }
+  // The sign-in page is not the public site's, but anyone has to reach it.
+  for (const path of privateAreas.filter((area) => area !== "/sign-in")) {
+    expect(await sentToSignIn(path), path).toBe(true);
+    expect(await sentToSignIn(`${path}/below`), `${path}/below`).toBe(true);
+  }
 });

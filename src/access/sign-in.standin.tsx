@@ -1,9 +1,10 @@
-import { sql } from "drizzle-orm";
+import { asc, like } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { database } from "@/db/database";
+import { signInIdentities } from "@/db/schema";
 import { firstPage, type Identity, type SignIn } from "./sign-in-contract";
 import { standInCookie } from "./stand-in-cookie";
 
@@ -31,12 +32,12 @@ async function signedInIdentity(): Promise<Identity | null> {
 
 /** The made-up sign-in identities the test copy holds. */
 async function madeUpIdentities(): Promise<Identity[]> {
-  const { rows } = await database().execute(sql`
-    SELECT id::text AS id, email, name, "emailVerified"
-    FROM neon_auth."user"
-    WHERE email LIKE '%@example.test'
-    ORDER BY email
-  `);
+  const { id, email, name, emailVerified } = signInIdentities;
+  const rows = await database()
+    .select({ id, email, name, emailVerified })
+    .from(signInIdentities)
+    .where(like(email, "%@example.test"))
+    .orderBy(asc(email));
   return z.array(madeUpIdentity).parse(rows);
 }
 

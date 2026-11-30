@@ -4,7 +4,6 @@ import { shared } from "@/site/content/shared";
 import { accessButton } from "@/site/content/status";
 import { ButtonLink } from "@/site/ui/ButtonLink";
 import { Heading } from "@/site/ui/Heading";
-import { ArrowRightIcon } from "@/site/ui/icons";
 import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
@@ -23,11 +22,7 @@ export function Access() {
           <div className={styles.second}>
             <Steps labelledBy="access-title" ruleAbove steps={accessSteps} />
             <div className={styles.go}>
-              <ButtonLink
-                href={accessButton.href}
-                variant="outline"
-                icon={<ArrowRightIcon />}
-              >
+              <ButtonLink href={accessButton.href} variant="outline">
                 {accessButton.label}
               </ButtonLink>
               <p className={styles.device}>{shared.needsLaptop}</p>

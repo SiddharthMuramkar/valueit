@@ -1,5 +1,10 @@
-/* 14/640 on one line. Pressing moves it 1px down; hover never carries
-   anything that is not also there without it. */
+/* Every action's look (docs/design-spec.md §6.1): one look, three strengths,
+   two sizes. Primary is an ink fill for the main action of a view, secondary
+   (.outline) an edge, quiet a wash. Inter at 14/640, radius 8. With a pointer
+   over it the fill deepens, and hover never carries anything that is not also
+   there without it; pressing moves it 1px down. The focus ring is the one in
+   globals.css. The site's buttons, the shared Button in src/components/ui and
+   the Lesson's own buttons follow this file. */
 .button {
   position: relative;
   display: inline-flex;
@@ -8,83 +13,191 @@
   justify-content: center;
   gap: var(--s2);
   box-sizing: border-box;
+  margin: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-2);
+  background-color: transparent;
+  color: var(--color-ink);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-strong);
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  text-wrap: balance;
+  cursor: pointer;
   touch-action: manipulation;
   transition:
     background-color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out),
-    box-shadow var(--t-fast) var(--ease-out),
     translate var(--t-press) var(--ease-out);
-
-  &:active {
-    translate: 0 1px;
-  }
 }
 
+/* 44px, on one line where there is room: words too long for a narrow page
+   wrap and the button grows, rather than run off the page. */
 .regular {
   min-block-size: var(--target);
+  padding-block: var(--s1);
   padding-inline: var(--s5);
 }
 
-/* 36px to see, 44px to press: the target reaches 4px above and below. */
+/* 36px to see, 44px to press: the target reaches 4px above and below. Its
+   few words stay on one line. */
 .compact {
   block-size: 2.25rem;
   padding-inline: 0.875rem;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -0.25rem 0;
-  }
+  white-space: nowrap;
 }
 
-/* The accent fill. Hover rings it inside and keeps the fill (the brighter
-   fill fails 4.5:1 with the words). Never disabled. */
+.compact::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+/* The main action of the view: an ink fill, words on the accent. */
 .primary {
   background-color: var(--color-accent);
   color: var(--color-on-accent);
-
-  &:active {
-    background-color: var(--color-accent-lo);
-  }
 }
 
+/* Any other action: an edge, ink words, no fill. */
 .outline {
   border-color: var(--color-edge);
-  color: var(--color-ink);
-
-  &:active {
-    background-color: var(--color-wash-strong);
-  }
 }
 
+/* Reset, Pause, Save as Note, I'm stuck: a wash, no edge. */
+.quiet {
+  background-color: var(--color-wash);
+}
+
+/* Unavailable: still in the tab order, so it can say why. A line edge,
+   edge-coloured words, no fill, and nothing happens under the pointer. */
+.button[aria-disabled="true"] {
+  border-color: var(--color-line);
+  background-color: transparent;
+  color: var(--color-edge);
+  cursor: default;
+}
+
+/* Taken out of the tab order instead: the look it had, faded, until its page
+   moves it to the unavailable state above. */
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Hover and pressed leave an unavailable button as it is. */
 @media (hover: hover) {
-  .primary:hover {
-    box-shadow: inset 0 0 0 1px var(--color-accent-text);
+  .primary:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--color-accent-hi);
   }
 
-  .primary:active {
-    box-shadow: none;
-  }
-
-  .outline:hover {
+  .outline:hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--color-wash);
   }
 
-  .outline:active {
+  .quiet:hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--color-wash-strong);
   }
 }
 
+/* Pressed: 1px down, and the deeper fill. After hover, so it wins while a
+   pointer is still over it. */
+.button:active:not(:disabled, [aria-disabled="true"]) {
+  translate: 0 1px;
+}
+
+.primary:active:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--color-accent-lo);
+}
+
+.outline:active:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--color-wash-strong);
+}
+
+/* Busy: the words stay, the button is unavailable, and the thinking mark
+   stands before them, a small stack being built: three bars, 4px tall and
+   1px apart, 16, 12 and 8px wide from the bottom up, appearing one every
+   400ms, then clearing. */
+.mark {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.mark > span {
+  display: block;
+  block-size: 4px;
+  background-color: var(--color-ink-quiet);
+  animation: 1.6s step-end infinite;
+}
+
+.mark > span:nth-child(1) {
+  inline-size: 16px;
+  animation-name: bottom-bar;
+}
+
+.mark > span:nth-child(2) {
+  inline-size: 12px;
+  animation-name: middle-bar;
+}
+
+.mark > span:nth-child(3) {
+  inline-size: 8px;
+  animation-name: top-bar;
+}
+
+@keyframes bottom-bar {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes middle-bar {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes top-bar {
+  0% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+
+/* With reduced motion the three bars stand still. */
+@media (prefers-reduced-motion: reduce) {
+  .mark > span {
+    animation: none;
+  }
+}
+
+/* The system's colours: an edge on every button, in place of any fill, and
+   grey once it is unavailable. */
 @media (forced-colors: active) {
   .button {
     border-color: ButtonText;
+  }
+
+  .button:is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .mark > span {
+    forced-color-adjust: none;
+    background-color: GrayText;
   }
 }

@@ -11,11 +11,12 @@ type Props = {
   className?: string;
 };
 
-function leavesTheSite(href: string): boolean {
+/** A link to another site, which says so with the north-east arrow. */
+export function leavesTheSite(href: string): boolean {
   return /^https?:\/\//.test(href);
 }
 
-/** A link inside running text: accent-text colour, underlined. */
+/** A link inside running text: ink, underlined in the edge colour. */
 export function TextLink({ href, children, className }: Props) {
   if (leavesTheSite(href)) {
     return (

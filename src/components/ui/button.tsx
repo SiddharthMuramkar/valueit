@@ -1,28 +1,69 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import look from "@/site/ui/ButtonLink.module.css";
 
-type Variant = "primary" | "outline";
+/**
+ * "primary" is the ink fill, for the main action of a view. "secondary" is an
+ * edge, for any other action ("outline" is its older name). "quiet" is a wash.
+ */
+type Variant = "primary" | "secondary" | "outline" | "quiet";
 
-/** How a button looks, for the few links that should look like one. */
-export function buttonLook(variant: Variant = "primary") {
-  return cn(
-    "inline-flex h-10 cursor-pointer items-center justify-center rounded-md px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
-    variant === "primary"
-      ? "bg-primary text-primary-foreground"
-      : "border border-border text-foreground",
-  );
+/** "regular" is 44px; "compact" is 36px to see and 44px to press. */
+type Size = "regular" | "compact";
+
+const strengths: Record<Variant, string | undefined> = {
+  primary: look.primary,
+  secondary: look.outline,
+  outline: look.outline,
+  quiet: look.quiet,
+};
+
+/**
+ * Every action's look, for a button or a link that should look like one: the
+ * one the site's buttons wear, from src/site/ui/ButtonLink.module.css
+ * (docs/design-spec.md §6.1).
+ */
+export function buttonLook(
+  variant: Variant = "primary",
+  size: Size = "regular",
+) {
+  return cn(look.button, strengths[variant], look[size]);
 }
+
+type Props = ComponentProps<"button"> & {
+  variant?: Variant;
+  size?: Size;
+  /**
+   * Waiting on what it started, as Send does for its reply: the words stay,
+   * the button is unavailable, and the thinking mark stands before them.
+   * The page ignores presses meanwhile.
+   */
+  busy?: boolean;
+};
 
 export function Button({
   className,
   variant,
+  size,
+  busy = false,
+  children,
   ...props
-}: ComponentProps<"button"> & { variant?: Variant }) {
+}: Props) {
   return (
     <button
       data-slot="button"
-      className={cn(buttonLook(variant), className)}
+      className={cn(buttonLook(variant, size), className)}
       {...props}
-    />
+      aria-disabled={busy || props["aria-disabled"]}
+    >
+      {busy && (
+        <span className={look.mark} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      )}
+      {children}
+    </button>
   );
 }

@@ -87,7 +87,7 @@ describe("RecordingLabel", () => {
     );
     expect(
       renderToStaticMarkup(<RecordingLabel text="Recording." />),
-    ).toContain("Recording.");
+    ).toContain(">Recording<");
     expect(
       renderToStaticMarkup(<RecordingLabel text="Recording." />),
     ).not.toContain(shared.recordingLabel);

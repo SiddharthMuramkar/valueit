@@ -1,0 +1,6 @@
+/* A jump to a Topic (/course#statistics-for-finance) lands its name where a
+   column that stays in view stops, --sticky-top under the top of the window:
+   the page's own scroll padding already gives the header's height. */
+.name {
+  scroll-margin-block-start: calc(var(--sticky-top) - var(--header-height));
+}

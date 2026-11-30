@@ -6,23 +6,23 @@ import { palette } from "@/site/seo/palette";
 /** The cart on day one, as the balance-sheet Widget starts. */
 export const dayOne = balanceSheet({ loan: 5_000, own: 6_000, lost: 0 });
 
+/** The share image is drawn on Slate. */
+const slate = palette.dark;
+
+/** Each block's face, with its top and side in its edge colour until the image is redrawn flat. */
 const colours: Record<
   "equity" | "cash" | "machine" | "owes" | "cart",
   { face: string; top: string; side: string }
 > = {
-  equity: {
-    face: palette.equity,
-    top: palette.equityTop,
-    side: palette.equitySide,
-  },
-  cash: { face: palette.cash, top: palette.cashTop, side: palette.cashSide },
+  equity: { face: slate.equity, top: slate.equityEdge, side: slate.equityEdge },
+  cash: { face: slate.cash, top: slate.cashEdge, side: slate.cashEdge },
   machine: {
-    face: palette.machine,
-    top: palette.machineTop,
-    side: palette.machineSide,
+    face: slate.machine,
+    top: slate.machineEdge,
+    side: slate.machineEdge,
   },
-  owes: { face: palette.owes, top: palette.owesTop, side: palette.owesSide },
-  cart: { face: palette.cart, top: palette.cartTop, side: palette.cartSide },
+  owes: { face: slate.owes, top: slate.owesEdge, side: slate.owesEdge },
+  cart: { face: slate.cart, top: slate.cartEdge, side: slate.cartEdge },
 };
 
 function colourOf(series: Series | undefined) {
@@ -59,7 +59,7 @@ export function SharePicture({ height }: Props) {
           marginTop: 22,
           fontSize: 44,
           fontWeight: 700,
-          color: palette.inkQuiet,
+          color: slate.inkQuiet,
         }}
       >
         =
@@ -89,14 +89,14 @@ function Column({ stack, perUnit }: { stack: Stack; perUnit: number }) {
           marginBottom: 18 + rise,
         }}
       >
-        <div style={{ fontSize: 20, fontWeight: 500, color: palette.inkQuiet }}>
+        <div style={{ fontSize: 20, fontWeight: 500, color: slate.inkQuiet }}>
           {stack.name}
         </div>
         <div
           style={{
             fontSize: 44,
             fontWeight: 700,
-            color: palette.ink,
+            color: slate.ink,
             letterSpacing: -1.5,
           }}
         >
@@ -108,7 +108,7 @@ function Column({ stack, perUnit }: { stack: Stack; perUnit: number }) {
           display: "flex",
           flexDirection: "column-reverse",
           paddingRight: depth,
-          borderBottom: `2px solid ${palette.line}`,
+          borderBottom: `2px solid ${slate.line}`,
         }}
       >
         {stack.amounts.map((amount, index) => (
@@ -155,7 +155,7 @@ function Block({
         fontSize: 19,
         lineHeight: 1.2,
         fontWeight: 500,
-        color: palette.onAccent,
+        color: slate.onData,
       }}
     >
       <svg

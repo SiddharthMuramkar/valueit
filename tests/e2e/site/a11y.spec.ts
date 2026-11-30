@@ -3,8 +3,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { scrollThrough, settle, sitePaths } from "./visit";
 
 // Every public page against WCAG 2.2 A and AA, at a laptop's width and a
-// phone's, and again with the system's forced colours; then with reduced
-// motion, nothing may still be moving once the page has loaded.
+// phone's, on a light device (Paper) and a dark one (Slate), and again with
+// the system's forced colours; then with reduced motion, nothing may still be
+// moving once the page has loaded.
 
 const wcag22 = [
   "wcag2a",
@@ -33,14 +34,25 @@ const widths = [
   { name: "390 wide", width: 390, height: 844 },
 ];
 
+const schemes = [
+  { name: "on a light device", colorScheme: "light" },
+  { name: "on a dark device", colorScheme: "dark" },
+] as const;
+
 for (const path of sitePaths) {
   test.describe(path, () => {
-    for (const { name, width, height } of widths) {
-      test(`passes axe at ${name}`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await page.goto(path);
-        await settle(page);
-        expect(await violations(page)).toEqual([]);
+    for (const { name: device, colorScheme } of schemes) {
+      test.describe(device, () => {
+        test.use({ colorScheme });
+
+        for (const { name, width, height } of widths) {
+          test(`passes axe at ${name}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto(path);
+            await settle(page);
+            expect(await violations(page)).toEqual([]);
+          });
+        }
       });
     }
 

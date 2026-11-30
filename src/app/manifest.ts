@@ -11,8 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en-GB",
     start_url: "/",
     display: "browser",
-    background_color: palette.canvas,
-    theme_color: palette.canvas,
+    // A manifest holds one colour of each, so it takes Slate's canvas.
+    background_color: palette.dark.canvas,
+    theme_color: palette.dark.canvas,
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/apple-icon", sizes: "180x180", type: "image/png" },

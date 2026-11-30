@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { requireApproved } from "@/access/access";
 import { accounting101, lessonNumber } from "@/course/accounting-101";
 import {
@@ -24,9 +25,31 @@ export default async function LessonPage({
       notFound();
     const attempt = await findAttempt(student, lesson, Number(selected));
     if (!attempt?.finished) notFound();
-    return <LessonScreen lesson={lesson} attempt={attempt} archived />;
+    return (
+      <OnSlate>
+        <LessonScreen lesson={lesson} attempt={attempt} archived />
+      </OnSlate>
+    );
   }
   return (
-    <LessonScreen lesson={lesson} attempt={await attemptAt(student, lesson)} />
+    <OnSlate>
+      <LessonScreen
+        lesson={lesson}
+        attempt={await attemptAt(student, lesson)}
+      />
+    </OnSlate>
+  );
+}
+
+/**
+ * The live Lesson keeps Slate and its royal blue until it takes Ledger's
+ * colours: src/styles/theme.css pins the page while this marker is on it.
+ * It draws no box of its own.
+ */
+function OnSlate({ children }: { children: ReactNode }) {
+  return (
+    <div data-theme-pin="dark" className="contents">
+      {children}
+    </div>
   );
 }

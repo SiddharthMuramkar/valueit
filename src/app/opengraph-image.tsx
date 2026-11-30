@@ -31,7 +31,7 @@ export default function OpengraphImage() {
         padding: "72px 80px 72px 80px",
         justifyContent: "space-between",
         alignItems: "flex-end",
-        backgroundColor: palette.canvas,
+        backgroundColor: palette.dark.canvas,
         fontFamily: "Inter",
       }}
     >
@@ -48,7 +48,7 @@ export default function OpengraphImage() {
           style={{
             fontSize: 44,
             fontWeight: 700,
-            color: palette.ink,
+            color: palette.dark.ink,
             letterSpacing: -1.2,
           }}
         >
@@ -59,7 +59,7 @@ export default function OpengraphImage() {
             fontSize: 64,
             lineHeight: 1.05,
             fontWeight: 700,
-            color: palette.ink,
+            color: palette.dark.ink,
             letterSpacing: -2.3,
           }}
         >

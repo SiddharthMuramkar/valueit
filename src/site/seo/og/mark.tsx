@@ -1,22 +1,26 @@
 import { palette } from "@/site/seo/palette";
 
+/** The phone icon draws the mark on Slate. */
+const slate = palette.dark;
+
 /**
  * The provisional mark: two blocks of the same height and an equals sign,
- * each block with a lit top and a shaded side. No logo has been decided.
- * Drawn on a 32 grid; src/app/icon.svg is the same drawing written out.
+ * each block with a top and a side drawn in its edge colour, until the mark
+ * is redrawn flat. No logo has been decided. Drawn on a 32 grid;
+ * src/app/icon.svg is the same drawing written out.
  */
 export const markBlocks = [
   {
     x: 4,
-    face: palette.cash,
-    top: palette.cashTop,
-    side: palette.cashSide,
+    face: slate.cash,
+    top: slate.cashEdge,
+    side: slate.cashEdge,
   },
   {
     x: 20,
-    face: palette.equity,
-    top: palette.equityTop,
-    side: palette.equitySide,
+    face: slate.equity,
+    top: slate.equityEdge,
+    side: slate.equityEdge,
   },
 ] as const;
 
@@ -40,7 +44,7 @@ export function Mark({ size, rounded }: { size: number; rounded: boolean }) {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx={rounded ? 7 : 0} fill={palette.canvas} />
+      <rect width="32" height="32" rx={rounded ? 7 : 0} fill={slate.canvas} />
       {markBlocks.map((block) => {
         const right = block.x + width;
         return (
@@ -73,8 +77,8 @@ export function Mark({ size, rounded }: { size: number; rounded: boolean }) {
           </g>
         );
       })}
-      <rect x="14" y="14" width="4" height="2" fill={palette.ink} />
-      <rect x="14" y="18" width="4" height="2" fill={palette.ink} />
+      <rect x="14" y="14" width="4" height="2" fill={slate.ink} />
+      <rect x="14" y="18" width="4" height="2" fill={slate.ink} />
     </svg>
   );
 }

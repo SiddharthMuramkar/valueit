@@ -1,14 +1,16 @@
-/* Raised, radius 16 (12 on a page under 40rem). The transparent border
-   becomes the edge in forced colours, where the raised tone is lost. */
+/* Raised, with a 1px line round it, radius 16 (12 on a page under 40rem),
+   and the stage shadow, which falls on Paper only: on Slate the token is
+   clear and the line alone draws the edge, as it does in forced colours. */
 .stage {
   container: stage / inline-size;
   position: relative;
   box-sizing: border-box;
   min-inline-size: 0;
   padding: var(--s5);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-4);
   background-color: var(--color-raised);
+  box-shadow: var(--shadow-stage);
 }
 
 @container page (width < 40rem) {
@@ -18,7 +20,7 @@
   }
 }
 
-/* The title on the left, the slot on the right, on one baseline. */
+/* The title on the left, the tag and Reset on the right, on one baseline. */
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -28,12 +30,13 @@
   margin-block-end: var(--s5);
 }
 
+/* A Widget's title is measured, not said: Inter at the figure size. */
 .title {
   margin: 0;
-  font-size: var(--text-title);
-  line-height: var(--text-title--line-height);
-  letter-spacing: var(--text-title--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-size: var(--text-figure);
+  line-height: var(--text-figure--line-height);
+  letter-spacing: var(--text-figure--letter-spacing);
+  font-weight: var(--font-weight-strong);
   color: var(--color-ink);
   text-wrap: balance;
 }
@@ -44,4 +47,63 @@
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--s2) var(--s4);
+  margin-inline-start: auto;
+}
+
+/* Reset, quiet and compact: a wash under ink words and no border, 36px to
+   see and 44px to press. The wash deepens under the pointer and while
+   pressed, and pressing moves it 1px down. */
+.reset {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  block-size: 2.25rem;
+  padding-inline: 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  background-color: var(--color-wash);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem 0;
+  }
+
+  &:active {
+    background-color: var(--color-wash-strong);
+    translate: 0 1px;
+  }
+}
+
+@media (hover: hover) {
+  .reset:hover {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* The wash is lost in forced colours; the border shows the button. */
+@media (forced-colors: active) {
+  .reset {
+    border-color: ButtonText;
+  }
 }

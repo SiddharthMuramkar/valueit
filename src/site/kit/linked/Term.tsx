@@ -88,6 +88,7 @@ export function Term({ k, series, tinted = false, children }: TermProps) {
       data-term=""
       data-series={tint}
       data-tinted={tinted || undefined}
+      data-lit={linked.wordsLit.has(k) || undefined}
       aria-pressed={pressed}
       tabIndex={tabStop ? 0 : -1}
       onClick={() => linked.toggle(k)}

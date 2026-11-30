@@ -1,15 +1,17 @@
-/* The page a Student saves: worth saving. */
+/* The page a Student saves: worth saving. What the Lesson says to keep is
+   said, so the heading and the lines are set in the serif. */
 .keep {
   display: grid;
-  gap: 1rem;
+  gap: var(--s4);
   min-inline-size: 0;
 }
 
 .heading {
+  font-family: var(--font-serif);
   font-size: var(--text-title);
   line-height: var(--text-title--line-height);
   letter-spacing: var(--text-title--letter-spacing);
-  font-weight: var(--font-weight-focus);
+  font-weight: var(--font-weight-heading);
   color: var(--color-ink);
   text-wrap: balance;
 }
@@ -21,21 +23,26 @@
   padding: 0;
 }
 
-/* Sentences one under another run together, so a hairline parts them. */
+/* Ruled rows: each at least 44px tall, with a hairline between them. */
 .item {
   display: grid;
   grid-template-columns: 1.125rem minmax(0, 1fr);
-  column-gap: 0.75rem;
+  column-gap: var(--s3);
   align-items: start;
+  min-block-size: var(--target);
   max-inline-size: 38em;
-  padding-block: 0.75rem;
-  border-block-start: 1px solid var(--color-line);
-  font-size: var(--text-body);
-  line-height: 1.5;
-  letter-spacing: var(--text-body--letter-spacing);
-  font-weight: var(--font-weight-text);
+  padding-block: var(--s3);
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+  font-weight: var(--font-weight-prose);
   color: var(--color-ink);
   text-wrap: pretty;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--color-line);
 }
 
 /* As tall as one line of the sentence, so the tick sits on its first line. */

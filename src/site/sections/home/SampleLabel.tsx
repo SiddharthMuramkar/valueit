@@ -19,7 +19,8 @@ export function SampleLabel({
   dashed?: boolean;
   /**
    * The first label of its kind on the page, which prints the full sentence
-   * under its constant id. Left out, a text past its first sentence prints.
+   * under its constant id; false for a later one, which shows the tag alone.
+   * Left out, words past their first sentence print as they are, under no id.
    */
   first?: boolean;
 }) {

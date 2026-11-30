@@ -16,14 +16,26 @@ export function leavesTheSite(href: string): boolean {
   return /^https?:\/\//.test(href);
 }
 
+/**
+ * After the words of a link that leaves the site: the north-east arrow, and
+ * "(another site)" for a screen reader.
+ */
+export function OutsideSiteMark({ className }: { className?: string }) {
+  return (
+    <>
+      <ArrowUpRightIcon className={className} />
+      <span className="sr-only"> {chrome.outsideLink}</span>
+    </>
+  );
+}
+
 /** A link inside running text: ink, underlined in the edge colour. */
 export function TextLink({ href, children, className }: Props) {
   if (leavesTheSite(href)) {
     return (
       <a href={href} rel="noopener" className={cn(styles.link, className)}>
         {children}
-        <ArrowUpRightIcon className={styles.outside} />
-        <span className="sr-only"> {chrome.outsideLink}</span>
+        <OutsideSiteMark className={styles.outside} />
       </a>
     );
   }

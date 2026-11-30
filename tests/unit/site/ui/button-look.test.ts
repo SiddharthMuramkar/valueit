@@ -5,9 +5,10 @@
 
 import { describe, expect, test } from "vitest";
 import { readSource } from "../content/source-scan";
-import { type CssRule, cssRules, declared } from "./css-rules";
+import { type CssRule, cssRules, declared, layersOf } from "./css-rules";
 
-const rules = cssRules(readSource("src/site/ui/ButtonLink.module.css"));
+const source = readSource("src/site/ui/ButtonLink.module.css");
+const rules = cssRules(source);
 
 const hoverMedia = "(hover: hover)";
 
@@ -174,4 +175,16 @@ describe("sizes, type and shape", () => {
     expect(button.get("font-weight")).toBe("var(--font-weight-strong)");
     expect(button.get("border-radius")).toBe("var(--radius-2)");
   });
+});
+
+test("the look sits in Tailwind's components layer, under the utilities, so the classes a call site passes still place or adjust a button", () => {
+  // Tailwind's order first, then every rule in one components block: a page
+  // that loads this file before the globals still places the layer rightly.
+  expect(layersOf(source)).toEqual([
+    "properties, theme, base, components, utilities",
+    "components",
+  ]);
+  expect(readSource("node_modules/tailwindcss/index.css")).toMatch(
+    /^@layer theme, base, components, utilities;$/m,
+  );
 });

@@ -14,9 +14,10 @@ export function RecordingLabel({
   text?: string;
   /**
    * The first recording on the page, which prints the full sentence under
-   * its constant id. Left out, a text past its first sentence prints.
+   * its constant id; false for a later one, which shows the tag alone. Left
+   * out, words past their first sentence print as they are, under no id.
    */
   first?: boolean;
 }) {
-  return <LabelTag as="p" text={text} first={first} wide />;
+  return <LabelTag as="p" kind="recording" text={text} first={first} wide />;
 }

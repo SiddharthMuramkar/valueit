@@ -1,38 +1,21 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import {
+  type ButtonSize,
+  type ButtonStrength,
+  buttonClasses,
+} from "@/site/ui/ButtonLink";
 import look from "@/site/ui/ButtonLink.module.css";
 
 /**
- * "primary" is the ink fill, for the main action of a view. "secondary" is an
- * edge, for any other action ("outline" is its older name). "quiet" is a wash.
- */
-type Variant = "primary" | "secondary" | "outline" | "quiet";
-
-/** "regular" is 44px; "compact" is 36px to see and 44px to press. */
-type Size = "regular" | "compact";
-
-const strengths: Record<Variant, string | undefined> = {
-  primary: look.primary,
-  secondary: look.outline,
-  outline: look.outline,
-  quiet: look.quiet,
-};
-
-/**
  * Every action's look, for a button or a link that should look like one: the
- * one the site's buttons wear, from src/site/ui/ButtonLink.module.css
- * (docs/design-spec.md §6.1).
+ * one the site's buttons wear (docs/design-spec.md §6.1).
  */
-export function buttonLook(
-  variant: Variant = "primary",
-  size: Size = "regular",
-) {
-  return cn(look.button, strengths[variant], look[size]);
-}
+export const buttonLook = buttonClasses;
 
 type Props = ComponentProps<"button"> & {
-  variant?: Variant;
-  size?: Size;
+  variant?: ButtonStrength;
+  size?: ButtonSize;
   /**
    * Waiting on what it started, as Send does for its reply: the words stay,
    * the button is unavailable, and the thinking mark stands before them.
@@ -52,7 +35,7 @@ export function Button({
   return (
     <button
       data-slot="button"
-      className={cn(buttonLook(variant, size), className)}
+      className={cn(buttonClasses(variant, size), className)}
       {...props}
       aria-disabled={busy || props["aria-disabled"]}
     >

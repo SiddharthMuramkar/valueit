@@ -95,9 +95,12 @@ function tagOf(html: string) {
   };
 }
 
-/** The full sentence a label prints beside its tag, and the id it carries. */
+/** The full sentence a label prints beside its tag, and the id it carries, if any. */
 function noteOf(html: string) {
-  const note = /<span id="([^"]*)" class="[^"]*">([^<]*)<\/span>/.exec(html);
+  const note =
+    /<span (?:id="([^"]*)" )?class="[^"]*_note_[^"]*">([^<]*)<\/span>/.exec(
+      html,
+    );
   return note
     ? { id: note[1], words: note[2].replaceAll("&#x27;", "'") }
     : undefined;
@@ -109,9 +112,9 @@ describe("the sample and recording labels", () => {
     expect(recordingNoteId).toBe("recording-note");
   });
 
-  test("the first label draws its first word as a dashed tag, with the full sentence beside it under the kind's id", () => {
+  test("the first label draws its first word as a dashed tag, with its kind's full sentence beside it under the kind's id", () => {
     const html = renderToStaticMarkup(
-      <SampleLabel text={shared.sampleLabel} />,
+      <SampleLabel text={shared.sampleLabel} first />,
     );
 
     expect(tagOf(html)).toEqual({
@@ -122,6 +125,22 @@ describe("the sample and recording labels", () => {
     expect(noteOf(html)).toEqual({
       id: sampleNoteId,
       words: shared.sampleLabel,
+    });
+  });
+
+  test("the first label prints its kind's full sentence, even where the page gives it the short line", () => {
+    const html = renderToStaticMarkup(
+      <SampleLabel text={home.recordingShort} first />,
+    );
+
+    expect(tagOf(html)).toEqual({
+      looks: ["dashed", "tag"],
+      words: "Recording",
+      hidden: true,
+    });
+    expect(noteOf(html)).toEqual({
+      id: recordingNoteId,
+      words: shared.recordingLabel,
     });
   });
 
@@ -148,13 +167,29 @@ describe("the sample and recording labels", () => {
     expect(noteOf(html)).toBeUndefined();
   });
 
+  test("left unsaid, full words print as they are under no id, so a page not yet wired never prints one id twice", () => {
+    for (const [html, words] of [
+      [
+        renderToStaticMarkup(<SampleLabel text={shared.sampleLabel} />),
+        shared.sampleLabel,
+      ],
+      [renderToStaticMarkup(<RecordingLabel />), shared.recordingLabel],
+    ]) {
+      expect(tagOf(html)?.hidden).toBe(true);
+      expect(noteOf(html)).toEqual({ id: undefined, words });
+      expect(html).not.toContain("id=");
+    }
+  });
+
   test("the recording's sentence takes the recording's id, whichever label prints it", () => {
     expect(
       noteOf(
-        renderToStaticMarkup(<SampleLabel text={shared.recordingLabel} wide />),
+        renderToStaticMarkup(
+          <SampleLabel text={shared.recordingLabel} wide first />,
+        ),
       ),
     ).toEqual({ id: recordingNoteId, words: shared.recordingLabel });
-    expect(noteOf(renderToStaticMarkup(<RecordingLabel />))).toEqual({
+    expect(noteOf(renderToStaticMarkup(<RecordingLabel first />))).toEqual({
       id: recordingNoteId,
       words: shared.recordingLabel,
     });

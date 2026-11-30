@@ -4,6 +4,8 @@
 // selector in place of "&"; @layer blocks are read through; @keyframes and
 // the other at-rules are left out.
 
+import postcss, { type ChildNode } from "postcss";
+
 export type CssRule = {
   /** The condition of the @media block around the rule, if any. */
   media: string | undefined;
@@ -11,76 +13,25 @@ export type CssRule = {
   declarations: Map<string, string>;
 };
 
-/** Splits at a character that stands outside every bracket and quote. */
-function splitOutside(text: string, at: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let quote = "";
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (quote) {
-      if (char === quote) quote = "";
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === "(" || char === "[") {
-      depth++;
-    } else if (char === ")" || char === "]") {
-      depth--;
-    } else if (char === at && depth === 0) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  parts.push(text.slice(start));
-  return parts.map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
-}
-
-/** The index just past the brace that closes the one opened before `from`. */
-function closing(text: string, from: number): number {
-  let depth = 1;
-  let i = from;
-  while (i < text.length && depth > 0) {
-    if (text[i] === "{") depth++;
-    else if (text[i] === "}") depth--;
-    i++;
-  }
-  return i;
+/** Whitespace as one space, as a guard compares it. */
+function tidy(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
 
 export function cssRules(css: string): CssRule[] {
   const rules: CssRule[] = [];
   const walk = (
-    block: string,
+    nodes: ChildNode[],
     media: string | undefined,
     parents: string[],
   ) => {
-    const declarations = new Map<string, string>();
-    let at = 0;
-    while (at < block.length) {
-      const open = block.indexOf("{", at);
-      const semicolon = block.indexOf(";", at);
-      if (semicolon !== -1 && (open === -1 || semicolon < open)) {
-        const [property, ...value] = block.slice(at, semicolon).split(":");
-        if (value.length > 0) {
-          declarations.set(
-            property.trim(),
-            value.join(":").replace(/\s+/g, " ").trim(),
-          );
-        }
-        at = semicolon + 1;
-        continue;
-      }
-      if (open === -1) break;
-      const head = block.slice(at, open).replace(/\s+/g, " ").trim();
-      const end = closing(block, open + 1);
-      const body = block.slice(open + 1, end - 1);
-      if (head.startsWith("@media")) {
-        walk(body, head.slice("@media".length).trim(), parents);
-      } else if (head.startsWith("@layer")) {
-        walk(body, media, parents);
-      } else if (!head.startsWith("@")) {
-        const own = splitOutside(head, ",");
+    for (const node of nodes) {
+      if (node.type === "atrule" && node.name === "media") {
+        walk(node.nodes ?? [], tidy(node.params), parents);
+      } else if (node.type === "atrule" && node.name === "layer") {
+        walk(node.nodes ?? [], media, parents);
+      } else if (node.type === "rule") {
+        const own = node.selectors.map(tidy);
         const selectors =
           parents.length === 0
             ? own
@@ -91,16 +42,38 @@ export function cssRules(css: string): CssRule[] {
                     : `${parent} ${selector}`,
                 ),
               );
-        walk(body, media, selectors);
+        const declarations = new Map<string, string>();
+        for (const child of node.nodes) {
+          if (child.type === "decl") {
+            declarations.set(child.prop, tidy(child.value));
+          }
+        }
+        if (declarations.size > 0) {
+          rules.push({ media, selectors, declarations });
+        }
+        walk(node.nodes, media, selectors);
       }
-      at = end;
-    }
-    if (parents.length > 0 && declarations.size > 0) {
-      rules.push({ media, selectors: parents, declarations });
     }
   };
-  walk(css.replace(/\/\*[\s\S]*?\*\//g, ""), undefined, []);
+  walk(postcss.parse(css).nodes, undefined, []);
   return rules;
+}
+
+/**
+ * The layer each top-level block of a stylesheet sits in, leaving out
+ * @keyframes: "" for a rule written outside any layer.
+ */
+export function layersOf(css: string): string[] {
+  return postcss
+    .parse(css)
+    .nodes.filter(
+      (node) =>
+        node.type === "rule" ||
+        (node.type === "atrule" && node.name !== "keyframes"),
+    )
+    .map((node) =>
+      node.type === "atrule" && node.name === "layer" ? node.params : "",
+    );
 }
 
 /**

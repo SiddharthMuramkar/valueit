@@ -1,7 +1,8 @@
 /* A link in running text (docs/design-spec.md §6.2): ink, underlined 1px in
    the edge colour. With a pointer over it the underline turns ink and 2px;
    the same once visited; quiet ink while pressed. A plain <a> in running
-   text gets the same from globals.css. */
+   text gets the same from globals.css, declaration for declaration
+   (tests/unit/site/ui/links-and-focus.test.ts holds the two together). */
 .link {
   color: var(--color-accent-text);
   text-decoration-line: underline;
@@ -9,7 +10,6 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   border-radius: var(--radius-1);
-  transition: text-decoration-color var(--t-fast) var(--ease-out);
 }
 
 .link:visited {

@@ -1,0 +1,67 @@
+.text {
+  display: grid;
+  row-gap: var(--s5);
+}
+
+.runsHere {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* Seven ruled rows, 44px each: number in quiet ink, the name as a link. */
+.anchors {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.item {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--s4);
+  align-items: center;
+  min-block-size: var(--target);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.number {
+  justify-self: end;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--target);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-accent-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+
+  &:active {
+    color: var(--color-ink);
+  }
+}
+
+@media (hover: hover) {
+  .anchor:hover {
+    text-decoration-thickness: 2px;
+  }
+}

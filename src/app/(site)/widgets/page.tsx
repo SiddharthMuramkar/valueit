@@ -1,21 +1,31 @@
-import { route } from "@/site/content/routes";
+import { Intro } from "@/site/sections/widgets/Intro";
+import { LinkedSample } from "@/site/sections/widgets/LinkedSample";
+import { Sample } from "@/site/sections/widgets/Sample";
 import { pageMetadata } from "@/site/seo/metadata";
-import { Heading } from "@/site/ui/Heading";
-import { Prose } from "@/site/ui/Prose";
+import { Container } from "@/site/ui/Container";
 import { Section } from "@/site/ui/Section";
 
 export const metadata = pageMetadata("widgets");
 
+/**
+ * One playable, labelled sample for each Building block, fewest moving parts
+ * first. Interest and the two ways of paying stay off this page.
+ */
 export default function WidgetsPage() {
-  const { title, description } = route("widgets");
   return (
-    <Section space="tight">
-      <Heading level={1} size="headline">
-        {title}
-      </Heading>
-      <Prose size="lead" quiet className="mt-6">
-        <p>{description}</p>
-      </Prose>
-    </Section>
+    <>
+      <Section space="tight">
+        <Intro />
+      </Section>
+      <Container>
+        <Sample which="costOrEstimate" />
+        <Sample which="balanceSheet" />
+        <Sample which="saleSplit" />
+        <Sample which="twoMachines" />
+        <Sample which="yearStepDown" />
+        <Sample which="cashBridge" />
+        <LinkedSample />
+      </Container>
+    </>
   );
 }

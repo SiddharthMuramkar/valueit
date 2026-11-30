@@ -1,0 +1,10 @@
+.claude/worktrees/
+.env
+.env.*
+.neon
+.vercel/
+.next/
+node_modules/
+*.tsbuildinfo
+playwright-report/
+test-results/

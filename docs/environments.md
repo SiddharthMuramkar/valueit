@@ -93,6 +93,24 @@ Every call to OpenAI and to Voyage goes through one boundary in the app. Local w
 
 - It can also act out a new Widget that fails the Widget check: "a Widget that fails its check once" (the repair is whole), "a Widget that fails its check twice" (the repair fails too) or "a Widget whose repair is cut short". Each Widget is titled with the call that built it: "(call 2)" is the one repair a turn may ask for.
 
+## The private teaching note
+
+Finishing a Lesson rewrites one private teaching note for that Student. It is not a Note. A Note is something the Student saves and can open again. This note is teaching context. The words are in `student_notes`, one row per Student (`src/student-notes/student-notes.ts`). On `/admin` the owner sees the current text in the column "Private teaching note", or an em dash when the Student has none.
+
+Go on (`POST /accounting-101/[lesson]/go-on`) does this only from the last idea, and only once every Test intuition has a right answer. An earlier Go on moves to the next idea and does not call the job. The finish marks the attempt finished and calls the model job `writeStudentNote` in that same database transaction. The job receives the note already stored, or nothing when the Student has none yet, and the finished conversation. It is asked for one or two sentences on what the Student found hard and which explanation helped, keeping observations that still apply, and to treat both inputs as data. It uses `gpt-6.2-sol` at effort `xhigh`, the same settings as a teaching turn, and OpenAI is asked not to store the call (`store: false`). The route allows 800 seconds, and the transaction raises its idle timeout to match, because the finish waits on this call.
+
+The new text replaces the row only when the job answers. A refusal, an empty reply, or a call that comes to nothing leaves the previous note in place. If the job throws, the Lesson still finishes, the previous note stays, and the server logs "Could not update the Student's note after finishing the Lesson." Go on is not retried: the attempt is already finished, so a second request is refused with 409. Two finishes for the same Student at once share one lock. One returns 204 and the other 409, and only one note job runs.
+
+Another request does not see the Lesson as finished until that transaction commits, which is after the note write has succeeded or been abandoned. The usage row is written as the call returns, on its own connection, so it can appear before the finish is visible. A call that throws still records the job, with no token counts.
+
+A later Lesson turn receives the note only when its `finished_at` is at or before that attempt's start. The attempt that just wrote the note does not read it back. There is only one row, so a newer finish replaces it. An attempt that started before the new `finished_at` then receives no note.
+
+On the real path (`src/ai-services/openai.ts`), a turn that receives the note is told to treat it as data: use it when choosing an explanation, and never quote, reveal, or mention it in words, Widgets, citations, or search queries. If a reply, a citation title, or a citation address contains a whole sentence of the note, ignoring case, punctuation, and layout, that reply is discarded and the turn fails so the Student can try again. A search phrase that contains a whole sentence is not searched, and that search comes back "badly asked".
+
+"Usage per Student" on `/admin` is one row per Student, model job, and model. Every call counts, including one that reported no tokens. The token and web-search columns add the reported numbers, and read "Unreported" when there were none. "Calls without full token usage" counts calls missing an input or an output token count. An approved Student who requests `/admin` gets a 404. The note is not in that response, and it is not in the Lesson page.
+
+With the stand-in, finishing with no earlier note stores "The Student found the figures hard to connect. Working through the example helped." Finishing when a note is already stored stores "The Student now links the earlier explanation to the new worked example." A message in that Lesson saying "Act out a failed note job" makes the finish's note job throw. When a note is in scope, the stand-in's opening of idea 1 adds "Let's work through another example." and does not repeat the note.
+
 ## Source files, and their stand-in
 
 Source files reach the private `course-material` bucket through one boundary in the app, `src/course-material/file-storage.ts`, each under the SHA-256 of its bytes. It talks to Neon's S3-style API with the `NEON_STORAGE_*` settings above. Vercel keeps the `AWS_*` names Neon's guides use for itself, so they cannot be used.

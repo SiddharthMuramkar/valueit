@@ -78,7 +78,11 @@ _Avoid_: final exam, Student grade, Test intuition (a question inside the Lesson
 
 **Note**:
 Something a Student saves from a Lesson to come back to later. A Student's Notes are all of these together.
-_Avoid_: clipboard, bookmark, favourite
+_Avoid_: clipboard, bookmark, favourite, private teaching note
+
+**Private teaching note**:
+The one private note kept about a Student and rewritten when a Lesson finishes. The Chatbot may use it on a later attempt. The Student never sees the words. It is not a Note.
+_Avoid_: Note, memory, profile, grade
 
 **Class**:
 One of Damodaran's own short online classes, which a Topic is built on.

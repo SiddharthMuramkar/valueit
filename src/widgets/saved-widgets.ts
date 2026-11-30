@@ -11,8 +11,10 @@ import { widgets } from "@/db/schema";
 import {
   type AmountSet,
   type AmountsOnScreen,
+  controlsOf,
   keptTo,
   type SavedWidget,
+  switchesOf,
 } from "./amounts";
 import { opened } from "./widget-reply";
 
@@ -24,34 +26,68 @@ export async function widgetsSavedWith(
     .select({
       surfaceId: widgets.surfaceId,
       messages: widgets.messages,
+      builtForYou: widgets.builtForYou,
       amounts: widgets.amounts,
     })
     .from(widgets)
     .where(eq(widgets.attemptId, attemptId))
     .orderBy(asc(widgets.builtAt), asc(widgets.id));
-  return saved.flatMap((widget) => opened(widget) ?? []);
+  return saved.flatMap((row) => {
+    const widget = opened(row);
+    return widget ? [{ ...widget, builtForYou: row.builtForYou }] : [];
+  });
 }
 
 /**
  * The Widgets on screen, with the amounts the Student has just left on them.
- * The Widget pane shows the latest Widget built. Of the amounts sent, only
+ * The pane shows its latest Lesson Widget beside those built for the Student. Only
  * those its sliders can hold are kept.
  */
 export function widgetsOnScreen(
   saved: SavedWidget[],
   sent: AmountsOnScreen = {},
 ): SavedWidget[] {
-  const shown = saved.at(-1);
-  if (!shown) return [];
-  const left = keptTo(shown.messages, sent[shown.surfaceId]);
-  return [{ ...shown, amounts: { ...shown.amounts, ...left } }];
+  const lesson = saved.findLast((widget) => !widget.builtForYou);
+  return saved
+    .filter((widget) => widget === lesson || widget.builtForYou)
+    .map((widget) => ({
+      ...widget,
+      amounts: {
+        ...widget.amounts,
+        ...keptTo(widget.messages, sent[widget.surfaceId]),
+      },
+    }));
+}
+
+/** Keep live amounts that the edited Widget still supports, including moves
+ * saved by another tab while the model was working. SQL reads the locked row
+ * within the same transaction that writes the checked pieces. */
+function currentAmountsForEdit(widget: SavedWidget) {
+  const controls = [...controlsOf(widget.messages).values()];
+  const choices = Object.fromEntries(switchesOf(widget.messages));
+  return sql`excluded.amounts || coalesce((
+    select jsonb_object_agg(live.amount, live.value)
+    from jsonb_each(${widgets.amounts}) as live(amount,value)
+    left join jsonb_to_recordset(${JSON.stringify(controls)}::jsonb)
+      as control(amount text, min numeric, max numeric, step numeric)
+      on control.amount = live.amount
+    where case jsonb_typeof(live.value)
+      when 'number' then live.value::numeric between control.min and control.max
+        and mod(live.value::numeric - control.min, control.step) = 0
+      when 'string' then (${JSON.stringify(choices)}::jsonb -> live.amount) @> jsonb_build_array(live.value)
+      else false end
+  ), '{}'::jsonb)`;
 }
 
 /**
  * Saves a Widget the Chatbot has just built. One built under the surface id of
  * an earlier one takes its place.
  */
-export function saveBuilt(attemptId: string, widget: SavedWidget) {
+export function saveBuilt(
+  attemptId: string,
+  widget: SavedWidget,
+  editing: boolean,
+) {
   return database()
     .insert(widgets)
     .values({ attemptId, ...widget })
@@ -59,8 +95,11 @@ export function saveBuilt(attemptId: string, widget: SavedWidget) {
       target: [widgets.attemptId, widgets.surfaceId],
       set: {
         messages: sql`excluded.messages`,
-        amounts: sql`excluded.amounts`,
-        builtAt: sql`excluded.built_at`,
+        amounts: editing
+          ? currentAmountsForEdit(widget)
+          : sql`excluded.amounts`,
+        builtForYou: sql`excluded.built_for_you`,
+        ...(!editing && { builtAt: sql`excluded.built_at` }),
       },
     });
 }
@@ -89,10 +128,14 @@ export async function saveAmountsLeft(
   saved: SavedWidget[],
   sent: AmountsOnScreen,
 ) {
-  for (const { surfaceId, amounts } of widgetsOnScreen(saved, sent)) {
+  for (const { surfaceId, messages } of widgetsOnScreen(saved)) {
+    const amounts = keptTo(messages, sent[surfaceId]);
+    if (!Object.keys(amounts).length) continue;
     await database()
       .update(widgets)
-      .set({ amounts })
+      .set({
+        amounts: sql`${widgets.amounts} || ${JSON.stringify(amounts)}::jsonb`,
+      })
       .where(
         and(eq(widgets.attemptId, attemptId), eq(widgets.surfaceId, surfaceId)),
       );

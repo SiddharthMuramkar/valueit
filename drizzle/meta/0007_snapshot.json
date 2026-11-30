@@ -1,5 +1,5 @@
 {
-  "id": "827c1d00-7326-4cca-9cb7-9c1d22c78a30",
+  "id": "35886c79-94af-4d19-8ab6-bc24fda7d509",
   "prevId": "846bdcd0-cd77-4b86-91f4-73cc1271dc5e",
   "version": "7",
   "dialect": "postgresql",
@@ -147,6 +147,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "attempt_number": {
+          "name": "attempt_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
         "current_idea": {
           "name": "current_idea",
           "type": "integer",
@@ -199,13 +206,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "lesson_attempts_student_id_topic_lesson_unique": {
-          "name": "lesson_attempts_student_id_topic_lesson_unique",
+        "lesson_attempt_number_unique": {
+          "name": "lesson_attempt_number_unique",
           "nullsNotDistinct": false,
           "columns": [
             "student_id",
             "topic",
-            "lesson"
+            "lesson",
+            "attempt_number"
           ]
         }
       },
@@ -651,51 +659,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.student_notes": {
-      "name": "student_notes",
-      "schema": "",
-      "columns": {
-        "student_id": {
-          "name": "student_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "student_notes_student_id_people_id_fk": {
-          "name": "student_notes_student_id_people_id_fk",
-          "tableFrom": "student_notes",
-          "tableTo": "people",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

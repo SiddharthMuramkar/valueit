@@ -17,8 +17,22 @@ export type HeldPassage = Passage & {
   source: string;
   topic: string;
   lessons: number[];
-  /** The passage as kept, once, whichever versions hold it. */
-  kept: { id: string; textHash: string };
+  /**
+   * The passage as kept, once, whichever versions hold it, and the model that
+   * made its vector.
+   */
+  kept: { id: string; textHash: string; embeddingModel: string | null };
+};
+
+/** What a passage keeps, as the Chatbot is given it, column by column. */
+export const passageColumns = {
+  reference: passages.reference,
+  kind: passages.kind,
+  class: passages.class,
+  session: passages.session,
+  place: passages.place,
+  text: passages.text,
+  figures: passages.figures,
 };
 
 /** A Topic's current material: its latest published version, if it has one. */
@@ -55,6 +69,7 @@ export async function passagesHeld(versionId: string): Promise<HeldPassage[]> {
       lessons: materialPassages.lessons,
       id: passages.id,
       textHash: passages.textHash,
+      embeddingModel: passages.embeddingModel,
     })
     .from(materialPassages)
     .innerJoin(passages, eq(passages.id, materialPassages.passageId))
@@ -65,10 +80,10 @@ export async function passagesHeld(versionId: string): Promise<HeldPassage[]> {
     )
     .where(eq(materialPassages.versionId, versionId))
     .orderBy(asc(passages.reference));
-  return held.map(({ topic, id, textHash, ...passage }) => ({
+  return held.map(({ topic, id, textHash, embeddingModel, ...passage }) => ({
     ...passage,
     topic: topic ?? "",
-    kept: { id, textHash },
+    kept: { id, textHash, embeddingModel },
   }));
 }
 
@@ -92,15 +107,7 @@ export async function namedPassages(
 ): Promise<Passage[]> {
   if (references.length === 0) return [];
   const found = await database()
-    .select({
-      reference: passages.reference,
-      kind: passages.kind,
-      class: passages.class,
-      session: passages.session,
-      place: passages.place,
-      text: passages.text,
-      figures: passages.figures,
-    })
+    .select(passageColumns)
     .from(materialPassages)
     .innerJoin(passages, eq(passages.id, materialPassages.passageId))
     .where(

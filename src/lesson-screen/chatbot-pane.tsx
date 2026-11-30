@@ -14,20 +14,26 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  attemptHeader,
+  type Citation,
   type Exchange,
   hasOpened,
   longestMessage,
   mayGoOn,
-  type StudentDid,
   type TryAgain,
   type TurnAsked,
+  whatTheStudentDid,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
+import { SaveNote } from "@/notes/save-note";
 import type { AmountsOnScreen } from "@/widgets/amounts";
 import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
+  attemptId: string;
+  archived: boolean;
+  attemptNumber: number;
   /** Where a Lesson turn is sent. */
   turnAddress: string;
   /** The conversation as saved. */
@@ -47,6 +53,9 @@ type Props = {
  * stuck beside it, and Go on once the Student may move on.
  */
 export function ChatbotPane({
+  attemptId,
+  archived,
+  attemptNumber,
   turnAddress,
   saved,
   toOpen,
@@ -72,8 +81,15 @@ export function ChatbotPane({
       setFailed(undefined);
       setAnswering(did);
       const amounts = turns.amounts();
+      const activeWidget = turns.activeWidget();
       await turns.started(did);
-      const outcome = await sendTurn(turnAddress, did, amounts);
+      const outcome = await sendTurn(
+        turnAddress,
+        did,
+        amounts,
+        attemptNumber,
+        activeWidget,
+      );
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
@@ -85,7 +101,7 @@ export function ChatbotPane({
       setAnswering(undefined);
       turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
-    [turnAddress, turns],
+    [turnAddress, turns, attemptNumber],
   );
 
   // A pick in the Widget pane is a turn like any other.
@@ -132,36 +148,41 @@ export function ChatbotPane({
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, ended, reply, amountsSet }, place) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
-              <Fragment key={place}>
-                {did.kind !== "opened" && (
-                  <StudentWords words={inTheirWords(did)} />
-                )}
-                {ended === "declined" ? (
-                  <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
-                    <span className="sr-only">Chatbot: </span>
-                    <strong className="font-semibold text-foreground">
-                      Declined.
-                    </strong>{" "}
-                    {reply}
-                  </li>
-                ) : (
-                  <li className="whitespace-pre-wrap">
-                    <span className="sr-only">Chatbot: </span>
-                    <LinkedWords words={reply} />
-                  </li>
-                )}
-                {amountsSet.map(({ widget, amount, label, to }) => (
-                  <li
-                    key={`${widget}/${amount}`}
-                    className="text-base text-muted-foreground"
-                  >
-                    The Chatbot set {label} to {writeFigure(to)}.
-                  </li>
-                ))}
-              </Fragment>
-            ))}
+            {conversation.map(
+              ({ place, did, ended, reply, citations, amountsSet }) => (
+                <Fragment key={place}>
+                  {did.kind !== "opened" && (
+                    <StudentWords words={whatTheStudentDid(did)} />
+                  )}
+                  {ended === "declined" ? (
+                    <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
+                      <span className="sr-only">Chatbot: </span>
+                      <strong className="font-semibold text-foreground">
+                        Declined.
+                      </strong>{" "}
+                      {reply}
+                    </li>
+                  ) : (
+                    <li className="whitespace-pre-wrap">
+                      <span className="sr-only">Chatbot: </span>
+                      <WithSources reply={reply} citations={citations} />
+                      <SaveNote
+                        attemptId={attemptId}
+                        source={{ kind: "Chatbot answer", place }}
+                      />
+                    </li>
+                  )}
+                  {amountsSet.map(({ widget, amount, label, to }) => (
+                    <li
+                      key={`${widget}/${amount}`}
+                      className="text-base text-muted-foreground"
+                    >
+                      The Chatbot set {label} to {writeFigure(to)}.
+                    </li>
+                  ))}
+                </Fragment>
+              ),
+            )}
             {answering?.kind === "said" && (
               <StudentWords words={answering.words} />
             )}
@@ -179,10 +200,14 @@ export function ChatbotPane({
                   <li key={kept}>{kept}</li>
                 ))}
               </ol>
+              <SaveNote
+                attemptId={attemptId}
+                source={{ kind: "What to keep" }}
+              />
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
-            <GoOn address={goOnAddress} />
+            <GoOn address={goOnAddress} attemptNumber={attemptNumber} />
           )}
           {answering && <Thinking />}
           {failed && (
@@ -195,56 +220,52 @@ export function ChatbotPane({
           )}
         </div>
       </div>
-      <form
-        onSubmit={send}
-        className="flex flex-col gap-2 border-t border-border px-8 py-4"
-      >
-        <label htmlFor={messageBox} className="text-sm text-muted-foreground">
-          Ask the Chatbot
-        </label>
-        <div className="flex items-end gap-3">
-          <textarea
-            id={messageBox}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={sendOnEnter}
-            rows={1}
-            maxLength={longestMessage}
-            className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          />
-          <Button disabled={!!answering || !draft.trim()}>Send</Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="shrink-0"
-            disabled={!!answering || !opened}
-            onClick={() => void take({ kind: "stuck" })}
-          >
-            I&rsquo;m stuck
-          </Button>
-        </div>
-      </form>
+      {!archived && (
+        <form
+          onSubmit={send}
+          className="flex flex-col gap-2 border-t border-border px-8 py-4"
+        >
+          <label htmlFor={messageBox} className="text-sm text-muted-foreground">
+            Ask the Chatbot
+          </label>
+          <div className="flex items-end gap-3">
+            <textarea
+              id={messageBox}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={sendOnEnter}
+              rows={1}
+              maxLength={longestMessage}
+              className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <Button disabled={!!answering || !draft.trim()}>Send</Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0"
+              disabled={!!answering || !opened}
+              onClick={() => void take({ kind: "stuck" })}
+            >
+              I&rsquo;m stuck
+            </Button>
+          </div>
+        </form>
+      )}
     </>
   );
-}
-
-/** What the Student did, in their own words or as ValueIt puts it for them. */
-function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
-  switch (did.kind) {
-    case "said":
-      return did.words;
-    case "picked":
-      return `I pick ${did.answer}: ${did.text}`;
-    case "stuck":
-      return "I’m stuck.";
-  }
 }
 
 /**
  * Go on: moves the Student to the next idea, which the Chatbot then opens, or
  * to "What to keep". The page then shows where things stand.
  */
-function GoOn({ address }: { address: string }) {
+function GoOn({
+  address,
+  attemptNumber,
+}: {
+  address: string;
+  attemptNumber: number;
+}) {
   const router = useRouter();
   const [going, startGoing] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -253,6 +274,7 @@ function GoOn({ address }: { address: string }) {
     setFailed(false);
     startGoing(async () => {
       const response = await fetch(address, {
+        headers: { [attemptHeader]: String(attemptNumber) },
         method: "POST",
         redirect: "manual",
       }).catch(() => undefined);
@@ -327,13 +349,18 @@ async function sendTurn(
   turnAddress: string,
   did: TurnAsked,
   amounts: AmountsOnScreen,
+  attemptNumber: number,
+  activeWidget?: string,
 ): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
   try {
     const response = await fetch(turnAddress, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        [attemptHeader]: String(attemptNumber),
+      },
       // The Chatbot sees what the Student has set on the Widget.
-      body: JSON.stringify({ did, amounts }),
+      body: JSON.stringify({ did, amounts, activeWidget }),
       redirect: "manual",
     });
     if (response.type === "opaqueredirect" || response.status === 409) {
@@ -345,6 +372,42 @@ async function sendTurn(
     // The connection failed, or the answer was not the turn's own.
   }
   return { tryAgain: "failed" };
+}
+
+/**
+ * The Chatbot's words, with a link to each web page they cite in place of the
+ * citation, beside the claim it supports.
+ */
+export function WithSources({
+  reply,
+  citations,
+}: {
+  reply: string;
+  citations: Citation[];
+}) {
+  let shown = 0;
+  return (
+    <>
+      {citations.map(({ start, end, title, address }) => {
+        const before = reply.slice(shown, start);
+        shown = Math.max(shown, end);
+        return (
+          <Fragment key={`${start}-${end}-${address}`}>
+            <LinkedWords words={before} />
+            <a
+              href={address}
+              target="_blank"
+              rel="noreferrer"
+              className="mx-0.5 inline-block rounded-full border border-border px-2 align-baseline text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {title || new URL(address).hostname}
+            </a>
+          </Fragment>
+        );
+      })}
+      <LinkedWords words={reply.slice(shown)} />
+    </>
+  );
 }
 
 function StudentWords({ words }: { words: string }) {

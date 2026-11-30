@@ -9,11 +9,20 @@ import {
   timestamp,
   unique,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
+import { passageSetting } from "@/ai-services/embedding-settings";
 import type { ModelJob } from "@/ai-services/model-jobs";
+import { type Reach, searchOutcomes } from "@/ai-services/searching";
 import type { Figure, Place } from "@/course-material/passage";
-import type { StudentDid } from "@/lesson-attempts/exchange";
-import type { AmountSet, Amounts, AmountsOnScreen } from "@/widgets/amounts";
+import type { Citation, StudentDid } from "@/lesson-attempts/exchange";
+import type { NoteContent } from "@/notes/note";
+import type {
+  AmountSet,
+  Amounts,
+  AmountsOnScreen,
+  SavedWidget,
+} from "@/widgets/amounts";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
@@ -110,6 +119,13 @@ export const passages = pgTable("passages", {
   session: text().notNull(),
   /** The SHA-256 of everything above: what tells one passage from another. */
   digest: text().notNull().unique(),
+  /**
+   * The Voyage model that made its vector from its text, with the setting for
+   * stored passages. The import sets both once, and only on a passage that
+   * has none; it does not change what the passage keeps.
+   */
+  embeddingModel: text("embedding_model"),
+  embedding: vector({ dimensions: passageSetting.dimensions }),
 });
 
 /** Which passages a version of the material holds, and the Lessons using each. */
@@ -169,6 +185,8 @@ export const lessonAttempts = pgTable(
     planVersionId: uuid("plan_version_id")
       .notNull()
       .references(() => lessonPlanVersions.id),
+    /** One for the first run through the Lesson; one more each time it is taken again. */
+    number: integer("attempt_number").notNull().default(1),
     /** The number of the idea the Student is on. */
     currentIdea: integer("current_idea").notNull().default(1),
     startedAt: timestamp("started_at", { withTimezone: true })
@@ -180,7 +198,14 @@ export const lessonAttempts = pgTable(
      */
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (table) => [unique().on(table.studentId, table.topic, table.lesson)],
+  (table) => [
+    unique("lesson_attempt_number_unique").on(
+      table.studentId,
+      table.topic,
+      table.lesson,
+      table.number,
+    ),
+  ],
 );
 
 /**
@@ -207,12 +232,16 @@ export const exchanges = pgTable(
      * when it declined.
      */
     reply: text().notNull(),
+    /** The web pages the reply cites, each at its place in the reply. */
+    citations: jsonb().$type<Citation[]>().notNull().default([]),
     /**
      * The reply exactly as the model wrote it, Widgets and all, so the same
      * exchange can be tried again after a fix. Missing on exchanges saved
      * before replies were kept whole.
      */
     replyAsWritten: text("reply_as_written"),
+    /** Checked Widgets that were shown; NULL for turns before Notes. */
+    builtWidgets: jsonb("built_widgets").$type<SavedWidget[]>(),
     /** The amounts the reply set on a Widget on screen. */
     amountsSet: jsonb("amounts_set").$type<AmountSet[]>().notNull().default([]),
     endedAt: timestamp("ended_at", { withTimezone: true })
@@ -236,6 +265,7 @@ export const widgets = pgTable(
       .references(() => lessonAttempts.id, { onDelete: "cascade" }),
     /** The Widget's surface id, which the Chatbot gave it. */
     surfaceId: text("surface_id").notNull(),
+    builtForYou: boolean("built_for_you").notNull().default(false),
     messages: jsonb().$type<WidgetMessages>().notNull(),
     amounts: jsonb().$type<Amounts>().notNull(),
     builtAt: timestamp("built_at", { withTimezone: true })
@@ -262,6 +292,11 @@ export const usageRecords = pgTable("usage_records", {
    */
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
+  /**
+   * The calls the model made to web search, as the reply reported them.
+   * Empty when no reply came back to say.
+   */
+  webSearches: integer("web_searches"),
   calledAt: timestamp("called_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -274,4 +309,50 @@ export const studentNotes = pgTable("student_notes", {
     .references(() => people.id, { onDelete: "cascade" }),
   note: text().notNull(),
   finishedAt: timestamp("finished_at", { withTimezone: true }).notNull(),
+});
+
+export const searchOutcome = pgEnum("search_outcome", searchOutcomes);
+
+/**
+ * The Lesson turn's own record of each search of the course material the
+ * Chatbot asked for: how it came out, and where the app searched. It keeps
+ * neither the phrase searched for nor any passage's text.
+ */
+export const materialSearches = pgTable("material_searches", {
+  id: uuid().primaryKey().defaultRandom(),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+  /** The place in the conversation of the turn that asked for it. */
+  place: integer().notNull(),
+  /** Which search of its turn it was, counted from 1. */
+  number: integer().notNull(),
+  outcome: searchOutcome().notNull(),
+  /** The reach the Chatbot asked for, when it asked well. */
+  reach: text().$type<Reach>(),
+  /**
+   * Where the app searched, when it did: the attempt's Topic, and its Lesson
+   * when the reach was this Lesson.
+   */
+  topic: text(),
+  lesson: integer(),
+  /** The references of the passages found, closest first. */
+  found: text().array().notNull(),
+  /** How long it took, in milliseconds. */
+  took: integer("took_ms").notNull(),
+  searchedAt: timestamp("searched_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** The saved material is a snapshot. Its Lesson attempt supplies ownership and context. */
+export const notes = pgTable("notes", {
+  id: uuid().primaryKey().defaultRandom(),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+  idea: integer().notNull(),
+  line: text().notNull().default(""),
+  content: jsonb().$type<NoteContent>().notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -4,11 +4,17 @@
 
 import type { Person } from "@/access/access";
 import {
+  type AboutToday,
   type AiServices,
   aiServicesFor,
   type TeachingTurn,
 } from "@/ai-services/ai-services";
-import type { Exchange, TryAgain, TurnAsked } from "@/lesson-attempts/exchange";
+import type {
+  Citation,
+  Exchange,
+  TryAgain,
+  TurnAsked,
+} from "@/lesson-attempts/exchange";
 import {
   asRecorded,
   attemptAt,
@@ -18,13 +24,18 @@ import {
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { noteForLesson } from "@/student-notes/student-notes";
-import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
+import {
+  type AmountsOnScreen,
+  amountsOf,
+  hasChatbotControl,
+} from "@/widgets/amounts";
 import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import {
   checkReply,
   describeBuildingBlocks,
   type ReadReply,
 } from "@/widgets/widget-reply";
+import { searchesFor } from "./looking-up";
 import { standingRules } from "./standing-rules";
 
 /**
@@ -49,16 +60,41 @@ export async function takeTurn(
   lesson: number,
   asked: TurnAsked,
   amounts: AmountsOnScreen = {},
+  expectedNumber?: string | null,
+  activeWidget?: string,
 ): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
+  if (expectedNumber && String(attempt.number) !== expectedNumber)
+    return undefined;
   // Code marks a pick right or wrong. The Chatbot is told, and explains it.
   const did = asRecorded(attempt, asked);
   if (!did || (did.kind === "opened") === hasOpenedIdea(attempt)) {
     return undefined;
   }
   // The amounts the Student left are theirs, whatever the turn comes to.
+
+  const widgets = widgetsOnScreen(attempt.widgets, amounts).sort(
+    (a, b) =>
+      Number(b.surfaceId === activeWidget) -
+      Number(a.surfaceId === activeWidget),
+  );
+  if (did.kind === "widget") {
+    const source = widgets.find((w) => w.surfaceId === did.widget);
+    if (!source || !hasChatbotControl(source.messages, did.label))
+      return undefined;
+  }
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
-  const widgets = widgetsOnScreen(attempt.widgets, amounts);
+  const aiServices = aiServicesFor(student);
+  let aboutToday: AboutToday | undefined;
+  if (did.kind === "said") {
+    const judged = await aiServices.judgeToday({
+      words: did.words,
+      answering: attempt.conversation.at(-1)?.reply,
+    });
+    if (judged.ended === "try again") return { tryAgain: judged.because };
+    aboutToday = judged.aboutToday;
+  }
+
   const turn: TeachingTurn = {
     standingRules: standingRules(),
     studentNote: await noteForLesson(student, attempt.startedAt),
@@ -76,29 +112,47 @@ export async function takeTurn(
     onScreen: widgets,
     conversation: attempt.conversation,
     did,
+    aboutToday,
+    search: searchesFor(attempt, aiServices.embedSearchPhrase),
   };
-  const aiServices = aiServicesFor(student);
   const taught = await aiServices.teach(turn);
   if (taught.ended === "try again") return { tryAgain: taught.because };
 
   // Checked whole before anything is saved or shown. A refusal is saved as
   // the model wrote it.
-  const { words, built, amountsSet } =
-    taught.ended === "answered"
-      ? await withCheckedWidget(aiServices, turn, taught.reply)
-      : { words: taught.reply, built: [], amountsSet: [] };
+  const {
+    words,
+    citations,
+    built: checked,
+    amountsSet,
+  } = taught.ended === "answered"
+    ? await withCheckedWidget(aiServices, turn, taught.reply, taught.citations)
+    : { words: taught.reply, citations: [], built: [], amountsSet: [] };
+  const built = checked.map((widget) => ({
+    ...widget,
+    builtForYou:
+      widgets.find((w) => w.surfaceId === widget.surfaceId)?.builtForYou ??
+      (did.kind === "said" || did.kind === "widget" || did.kind === "stuck"),
+  }));
   const saved = await saveExchange(attempt, {
     did,
     ended: taught.ended,
     reply: words,
+    citations,
     amountsSet,
     replyAsWritten: taught.reply,
     given: amountsOf(widgets),
     built,
   });
-  return (
-    saved && { saved: { ...saved, ...(built[0] && { widget: built[0] }) } }
-  );
+  if (!saved) return undefined;
+  const [widget, ...otherWidgetsChanged] = built;
+  return {
+    saved: {
+      ...saved,
+      ...(widget && { widget }),
+      ...(otherWidgetsChanged.length && { otherWidgetsChanged }),
+    },
+  };
 }
 
 /**
@@ -112,8 +166,9 @@ async function withCheckedWidget(
   aiServices: AiServices,
   turn: TeachingTurn,
   reply: string,
+  citations: Citation[],
 ): Promise<ReadReply> {
-  const checked = checkReply(reply, turn.onScreen);
+  const checked = checkReply(reply, turn.onScreen, citations);
   if (checked.failed === undefined) return checked;
   console.warn("A Widget failed its check:", checked.failed);
 
@@ -133,6 +188,7 @@ async function withCheckedWidget(
   }
   return {
     words: checked.words,
+    citations: checked.citations,
     built: rechecked?.built ?? [],
     amountsSet: rechecked?.amountsSet ?? [],
   };

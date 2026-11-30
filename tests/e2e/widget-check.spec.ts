@@ -91,6 +91,7 @@ test("a Widget that fails its check goes back to the model once: the Student see
   );
   // The repair was a call of its own, with its own usage record.
   expect((await usageOf(email)).slice(before.length)).toEqual([
+    { job: "judge today", model: "gpt-6.2-sol" },
     { job: "teach", model: "gpt-6.2-sol" },
     { job: "teach", model: "gpt-6.2-sol" },
   ]);

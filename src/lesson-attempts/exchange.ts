@@ -1,11 +1,16 @@
 import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
+/** The Lesson attempt on the sending page, including saves delayed by navigation. */
+export const attemptHeader = "X-Lesson-Attempt";
+
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
   /** Opened the idea they are on: the Lesson's first, or the next after Go on. */
   | { kind: "opened" }
   /** Typed a message. */
   | { kind: "said"; words: string }
+  /** Pressed a named Chatbot control on a checked Widget. */
+  | { kind: "widget"; widget: string; label: string }
   /**
    * Picked an answer to the Test intuition of the idea they are on. Code marks
    * it right or wrong from the Plan, never the Chatbot.
@@ -35,12 +40,19 @@ export type TurnAsked =
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {
+  /** Its persisted place in the attempt, counted from 1. */
+  place: number;
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;
   /** Answered, or declined: the model refused, and the reply is its refusal. */
   ended: "answered" | "declined";
   reply: string;
+  /**
+   * The web pages the reply cites, in the order they appear. Only an answer
+   * that used the web has any. Course material is never one.
+   */
+  citations: Citation[];
   /** The amounts the reply set on a Widget on screen. */
   amountsSet: AmountSet[];
   /**
@@ -49,6 +61,22 @@ export type Exchange = {
    * Widgets.
    */
   widget?: SavedWidget;
+  /** Other existing Widgets whose pieces the same reply updated. */
+  otherWidgetsChanged?: SavedWidget[];
+};
+
+/**
+ * A web page the Chatbot cited: the place in the reply where the citation
+ * sits, the page's title and its address. The Student sees a link there,
+ * beside the claim it supports.
+ */
+export type Citation = {
+  /** Where the citation starts and ends in the reply, as JavaScript counts. */
+  start: number;
+  end: number;
+  title: string;
+  /** An http or https address. */
+  address: string;
 };
 
 /**
@@ -93,4 +121,20 @@ export function mayGoOn(
     return picksOn(idea.testIntuition, conversation).some(({ right }) => right);
   }
   return hasOpened(idea.number, conversation);
+}
+
+/** What the Student did, in their own words or as ValueIt puts it for them. */
+export function whatTheStudentDid(
+  did: Exclude<StudentDid, { kind: "opened" }>,
+) {
+  switch (did.kind) {
+    case "widget":
+      return did.label;
+    case "said":
+      return did.words;
+    case "picked":
+      return `I pick ${did.answer}: ${did.text}`;
+    case "stuck":
+      return "I’m stuck.";
+  }
 }

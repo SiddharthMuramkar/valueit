@@ -68,6 +68,7 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
   const checked = checkReply(replyWith());
 
   expect(checked).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     built: [expect.any(Object)],
     amountsSet: [],
@@ -79,6 +80,7 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
 
 test("a reply with no Widget is words alone", () => {
   expect(checkReply("Profit is what is left of sales.")).toEqual({
+    citations: [],
     words: "Profit is what is left of sales.",
     built: [],
     amountsSet: [],
@@ -98,6 +100,7 @@ test("a worked-out figure stored as an input fails, and the reason names it", ()
   );
 
   expect(checked).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     failed: expect.stringContaining("/sales"),
   });
@@ -162,6 +165,7 @@ for (const startsAt of [120, -10]) {
 test("a control may start at either end of its range", () => {
   for (const startsAt of [0, 100]) {
     expect(checkReply(replyWith({ dataModel: { cups: startsAt } }))).toEqual({
+      citations: [],
       words: "Here is the stand's day.",
       built: [expect.objectContaining({ amounts: { cups: startsAt } })],
       amountsSet: [],
@@ -173,6 +177,7 @@ test("a Widget whose block never closes fails, and the words before it are kept"
   const reply = replyWith().replace("\n</a2ui-json>", "");
 
   expect(checkReply(reply)).toEqual({
+    citations: [],
     words: "Here is the stand's day.",
     failed: expect.stringContaining("</a2ui-json>"),
   });
@@ -190,6 +195,7 @@ ${JSON.stringify([
 </a2ui-json>`);
 
   expect(checked).toEqual({
+    citations: [],
     words: "Cups are now 60.",
     failed: expect.stringContaining("W5"),
   });
@@ -220,6 +226,7 @@ ${JSON.stringify([
   );
 
   expect(checked).toEqual({
+    citations: [],
     words: "Cups are now 60.",
     built: [],
     amountsSet: [{ widget: "W1", amount: "cups", label: "Cups sold", to: 60 }],
@@ -306,6 +313,7 @@ for (const standardPiece of [
 ]) {
   test(`a Widget built from A2UI's standard ${standardPiece.component} fails: it is not a Building block`, () => {
     expect(checkReply(replyWith({ components: [standardPiece] }))).toEqual({
+      citations: [],
       words: "Here is the stand's day.",
       failed: expect.stringContaining(
         `Unknown component type '${standardPiece.component}'`,
@@ -420,4 +428,215 @@ test("the description of the Building blocks names the new blocks and says how w
   expect(description).toContain(
     "[what is left for Maya](amount:Left for Maya)",
   );
+});
+
+test("each web citation keeps its place in the words, on either side of a Widget", () => {
+  const before = "Stands sold more ([a.test](https://a.test)).";
+  const after = "Carts paid down loans ([b.test](https://b.test)).";
+  // The Widget title repeats the later words. Only their occurrence outside
+  // its A2UI block is a displayed passage to which a citation can belong.
+  const widget = replyWith({
+    components: [
+      { ...frame("sales", "cups"), title: after },
+      sales(),
+      slider(),
+    ],
+  }).replace("Here is the stand's day.", before);
+  const reply = `${widget}\n\n  ${after}`;
+  const cite = (text: string, link: string, address: string) => ({
+    start: reply.lastIndexOf(text) + text.indexOf(link),
+    end: reply.lastIndexOf(text) + text.indexOf(link) + link.length,
+    title: address,
+    address,
+  });
+
+  const { words, citations } = checkReply(
+    reply,
+    [],
+    [
+      cite(before, "([a.test](https://a.test))", "https://a.test"),
+      cite(after, "([b.test](https://b.test))", "https://b.test"),
+    ],
+  );
+
+  expect(words).toBe(`${before}\n\n${after}`);
+  expect(citations.map(({ start, end }) => words.slice(start, end))).toEqual([
+    "([a.test](https://a.test))",
+    "([b.test](https://b.test))",
+  ]);
+});
+
+for (const brief of ["W4", "W5", "W6", "W7"]) {
+  test(`${brief}, built from the bridge, the two-way switch or the side by side, passes the Widget check`, () => {
+    const { words, built } = checkReply(
+      replyBuilding("Here it is.", scriptedWidgets[brief]),
+    );
+
+    expect(words).toBe("Here it is.");
+    expect(built?.[0]?.messages).toEqual(scriptedWidgets[brief]);
+  });
+}
+
+test("W4's bridge, links and sliders exceed the pane if all are stacked", () => {
+  const stacked = changed("W4", "root", (frame) => {
+    delete frame.pairedWithNext;
+  });
+  expect(checkReply(replyBuilding("", stacked)).failed).toContain("15 rows");
+});
+
+test("a two-way switch must open on one of its declared options", () => {
+  const other = changed("W5", "recordedAt", (control) => {
+    (control.sides as Component[])[0].option = "Other";
+  });
+  expect(checkReply(replyBuilding("", other)).failed).toContain(
+    "one of its two distinct options",
+  );
+});
+
+test("a bridge with no steps from the opening amount to the closing one fails the Widget check", () => {
+  const noSteps = changed("W4", "year", (bridge) => {
+    bridge.steps = [];
+  });
+
+  expect(checkReply(replyBuilding("", noSteps)).failed).toContain(
+    "steps: Array must contain at least 1 element(s)",
+  );
+});
+
+test("a side by side with only one case fails the Widget check", () => {
+  const oneCart = changed("W6", "carts", (carts) => {
+    carts.cases = (carts.cases as unknown[]).slice(0, 1);
+  });
+
+  expect(checkReply(replyBuilding("", oneCart)).failed).toContain(
+    "cases: Array must contain at least 2 element(s)",
+  );
+});
+
+test("a two-way switch with a third option fails the Widget check", () => {
+  const threeWays = changed("W5", "recordedAt", (recordedAt) => {
+    const sides = recordedAt.sides as Component[];
+    recordedAt.sides = [...sides, { ...sides[0], option: "What it was worth" }];
+  });
+
+  expect(checkReply(replyBuilding("", threeWays)).failed).toContain(
+    "sides: Array must contain at most 2 element(s)",
+  );
+});
+
+test("a link that lands on nothing fails the Widget check", () => {
+  const landsNowhere = changed("W4", "links", (links) => {
+    (links.links as Component[])[0].landsOn = [];
+  });
+
+  expect(checkReply(replyBuilding("", landsNowhere)).failed).toContain(
+    "landsOn: Array must contain at least 1 element(s)",
+  );
+});
+
+test("a figure worked out more than five calls deep fails the Widget check", () => {
+  // Net income is four calls deep; a total of the year's cash, nesting cash
+  // at the end inside it, would be six.
+  const tooDeep = changed("W4", "yearEnd", (yearEnd) => {
+    const [owns] = yearEnd.stacks as Component[];
+    const [, , , cash] = owns.blocks as Component[];
+    owns.total = {
+      "@call": "add",
+      args: {
+        amounts: [
+          3000,
+          { "@call": "add", args: { amounts: [cash.amount, 0] } },
+        ],
+      },
+    };
+  });
+
+  expect(checkReply(replyBuilding("", tooDeep)).failed).toContain(
+    "functionCall depth > 5",
+  );
+});
+
+test("the description of the Building blocks names the new blocks, and says how deep a figure's calls can go and where a switch starts", () => {
+  const description = describeBuildingBlocks();
+
+  for (const name of ["Bridge", "SideBySide", "TwoWaySwitch", "Links"]) {
+    expect(description).toContain(`"${name}"`);
+  }
+  expect(description).toContain("at most five calls deep");
+  expect(description).toContain("each two-way switch at its starting option");
+});
+
+test("a replacement piece is checked with the other pieces and keeps the Student's amounts", () => {
+  const [saved] = onScreen();
+  const patch = (component: object) => `Here is another view.
+<a2ui-json>${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId: "W1", components: [component] } }])}</a2ui-json>`;
+  const changed = checkReply(patch(slider({ label: "Cups today" })), [
+    { ...saved, amounts: { cups: 80 } },
+  ]);
+  expect(changed.built?.[0]).toMatchObject({
+    surfaceId: "W1",
+    amounts: { cups: 80 },
+  });
+  expect(checkReply(patch(sales(99)), [saved]).failed).toContain("fixed");
+});
+
+test("an edit cannot reset the Student's other amounts by resending the model", () => {
+  const [saved] = onScreen();
+  const reply = `<a2ui-json>${JSON.stringify([
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: "W1",
+        components: [slider({ label: "Cups today" })],
+      },
+    },
+    {
+      version: "1.0",
+      updateDataModel: { surfaceId: "W1", path: "/", value: { cups: 40 } },
+    },
+  ])}</a2ui-json>`;
+  const result = checkReply(reply, [{ ...saved, amounts: { cups: 80 } }]);
+  expect(result.built?.[0]?.amounts).toEqual({ cups: 80 });
+});
+
+test("replacing a slider and the display bound to it removes the old input", () => {
+  const sold = { "@path": "/sold" };
+  const reply = `<a2ui-json>${JSON.stringify([
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: "W1",
+        components: [
+          sales({ "@call": "add", args: { amounts: [sold, 20] } }, sold),
+          slider({ value: sold, label: "Sold today" }),
+        ],
+      },
+    },
+    {
+      version: "1.0",
+      updateDataModel: { surfaceId: "W1", path: "/sold", value: 70 },
+    },
+  ])}</a2ui-json>`;
+  expect(checkReply(reply, onScreen()).built?.[0]?.amounts).toEqual({
+    sold: 70,
+  });
+});
+
+test("a reply may update an existing piece alongside a new Widget", () => {
+  const [prior] = onScreen();
+  const change = {
+    version: "1.0",
+    updateComponents: {
+      surfaceId: "W1",
+      components: [slider({ label: "Cups today" })],
+    },
+  };
+  const checked = checkReply(
+    `${replyWith().replaceAll('"W1"', '"W2"')}\n<a2ui-json>${JSON.stringify([change])}</a2ui-json>`,
+    [prior],
+  );
+  expect(checked.built?.map((widget) => widget.surfaceId)).toEqual([
+    "W2",
+    "W1",
+  ]);
 });

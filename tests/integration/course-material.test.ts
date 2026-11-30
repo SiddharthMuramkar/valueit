@@ -4,24 +4,32 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { Person } from "@/access/access";
+import { aiServicesFor } from "@/ai-services/ai-services";
+import { searchPhraseSetting } from "@/ai-services/embedding-settings";
+import type { SearchOutcome } from "@/ai-services/searching";
 import { standIn } from "@/ai-services/stand-in";
+import { madeUpVector } from "@/ai-services/stand-in-vectors";
+import { voyage } from "@/ai-services/voyage";
 import { standInFolder } from "@/course-material/file-storage-stand-in";
 import { importMaterial, imports } from "@/course-material/import";
 import { sha256 } from "@/course-material/passage";
 import type { WrittenPassageList } from "@/course-material/passage-list";
 import { currentMaterial, passagesHeld } from "@/course-material/passages";
+import { searchMaterial } from "@/course-material/search";
 import {
   addSourceFile,
   readSourceFile,
   sourceFileList,
 } from "@/course-material/source-files";
 import { database } from "@/db/database";
-import { people } from "@/db/schema";
+import { materialSearches, passages, people, usageRecords } from "@/db/schema";
+import { attemptAt, leaveAmounts } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea, publishPlan } from "@/lesson-plans/published-plans";
-import { takeTurn } from "@/lesson-turn/lesson-turn";
+import { type TurnOutcome, takeTurn } from "@/lesson-turn/lesson-turn";
+import { searchesFor } from "@/lesson-turn/looking-up";
 import { madeUpMaterial, putMadeUpMaterialInPlace } from "../made-up-material";
 
 const needsTestCopy =
@@ -30,6 +38,8 @@ const needsTestCopy =
 
 beforeAll(() => {
   vi.stubEnv("VALUEIT_FILE_STORAGE", "stand-in");
+  // The scripted stand-in in place of OpenAI and Voyage: no test pays for a call.
+  vi.stubEnv("VALUEIT_AI_SERVICES", "stand-in");
 });
 
 /** Made-up bytes no other run has: each test's files are its own. */
@@ -182,6 +192,38 @@ function madeUpList({ transcript, slides, workbook }: Sources): List {
 
 type List = WrittenPassageList;
 
+/** The same list, with text no other run has embedded. */
+function withFreshText(list: List): List {
+  const run = randomUUID().slice(0, 8);
+  return {
+    ...list,
+    passages: list.passages.map((passage) => ({
+      ...passage,
+      text: `${passage.text} (${run})`,
+    })),
+  };
+}
+
+/** What the test copy keeps of each passage's vector, by the passage's text. */
+async function vectorsKept(texts: string[]) {
+  const kept = await database()
+    .select({
+      text: passages.text,
+      model: passages.embeddingModel,
+      vector: passages.embedding,
+    })
+    .from(passages)
+    .where(inArray(passages.text, texts));
+  return kept;
+}
+
+/** Counts the texts the import sends to Voyage, through the stand-in in its place. */
+function textsSentToVoyage() {
+  const embed = vi.spyOn(standIn, "embedPassages");
+  onTestFinished(() => embed.mockRestore());
+  return () => embed.mock.calls.flatMap(([texts]) => texts);
+}
+
 async function addList(list: List) {
   return addSourceFile({
     name: "passages.json",
@@ -287,6 +329,95 @@ describe.skipIf(needsTestCopy)("the import", () => {
     expect(is?.kept.textHash).toBe(sha256(list.passages[1].text));
     expect(is?.text).toBe(was?.text);
   });
+
+  test("the import keeps a vector for each passage, made from its text by voyage-4-large at 1,024 dimensions", async () => {
+    const embed = vi.spyOn(standIn, "embedPassages");
+    onTestFinished(() => embed.mockRestore());
+    const list = withFreshText(madeUpList(await madeUpSources()));
+    const texts = list.passages.map(({ text }) => text);
+
+    const outcome = await importMaterial(await addList(list));
+
+    expect(outcome).toMatchObject({ outcome: "published" });
+    expect(embed.mock.calls.flatMap(([sent]) => sent).toSorted()).toEqual(
+      texts.toSorted(),
+    );
+    const made = new Map(
+      await Promise.all(
+        embed.mock.calls.map(async ([sent], call) => {
+          const vectors = await embed.mock.results[call].value;
+          return sent.map((text, index) => [text, vectors[index]] as const);
+        }),
+      ).then((all) => all.flat()),
+    );
+    const kept = await vectorsKept(texts);
+    expect(kept).toHaveLength(4);
+    for (const { text, model, vector } of kept) {
+      expect(model).toBe("voyage-4-large");
+      expect(vector).toHaveLength(1024);
+      vector?.forEach((each, index) => {
+        expect(each).toBeCloseTo(made.get(text)?.[index] ?? Number.NaN, 6);
+      });
+    }
+  });
+
+  test("importing unchanged text again, or relabelling a passage, sends nothing to Voyage", async () => {
+    const list = withFreshText(madeUpList(await madeUpSources()));
+    const listFile = await addList(list);
+    await importMaterial(listFile);
+    const sent = textsSentToVoyage();
+
+    // The same list again; the same passages with other Lessons; the same
+    // passage moved to another place in its file, which makes it another
+    // passage with the same text.
+    const again = await importMaterial(listFile);
+    const relabelled = await importMaterial(
+      await addList({
+        ...list,
+        passages: list.passages.map((passage) => ({
+          ...passage,
+          lessons: [3, 4],
+        })),
+      }),
+    );
+    const moved = await importMaterial(
+      await addList({
+        ...list,
+        passages: list.passages.map((passage) =>
+          passage.kind === "slide"
+            ? { ...passage, place: { page: 30 } }
+            : passage,
+        ),
+      }),
+    );
+
+    expect([again, relabelled, moved]).toMatchObject([
+      { outcome: "already published" },
+      { outcome: "published" },
+      { outcome: "published" },
+    ]);
+    expect(sent()).toEqual([]);
+    // The moved passage is kept with the vector its text already had.
+    const slide = list.passages.find(({ kind }) => kind === "slide");
+    const kept = await vectorsKept([slide?.text ?? ""]);
+    expect(kept).toHaveLength(2);
+    expect(kept[1].vector).toEqual(kept[0].vector);
+
+    // Changed text is new text, and only it is sent.
+    const changed = await importMaterial(
+      await addList({
+        ...list,
+        passages: list.passages.map((passage) =>
+          passage.kind === "video"
+            ? { ...passage, text: `${passage.text} Changed.` }
+            : passage,
+        ),
+      }),
+    );
+    expect(changed).toMatchObject({ outcome: "published" });
+    const video = list.passages.find(({ kind }) => kind === "video");
+    expect(sent()).toEqual([`${video?.text} Changed.`]);
+  }, 30_000);
 });
 
 /** The made-up Lesson Plan, naming these passages for its one idea. */
@@ -383,6 +514,120 @@ describe.skipIf(needsTestCopy)("a Lesson Plan and the course material", () => {
   });
 });
 
+/**
+ * A Topic of its own: eight made-up slides on debt and equity, three of them
+ * in Lesson 1 and six in Lesson 2.
+ */
+async function debtAndEquity(topic = `made-up-${randomUUID().slice(0, 8)}`) {
+  const slides = await addSourceFile({
+    name: "debt-and-equity.pdf",
+    origin: "Made up",
+    bytes: madeUp("Made-up slides on debt and equity"),
+  });
+  const slide = (page: number, text: string, lessons: number[]) => ({
+    reference: `made-up/debt-and-equity/slide-${page}`,
+    kind: "slide" as const,
+    class: "Made-up Class (2020)",
+    session: "Session 3",
+    source: slides.digest,
+    place: { page },
+    text,
+    lessons,
+  });
+  return {
+    topic,
+    passages: [
+      slide(1, "Debt is money a shop borrows.", [1]),
+      slide(2, "Debt must be paid back, with interest.", [1, 2]),
+      slide(3, "Lenders are paid before the owners.", [2]),
+      slide(4, "More borrowing means more risk for the owners.", [2]),
+      slide(5, "Interest comes off profit before tax.", [2]),
+      slide(6, "A bank lends against what a shop owns.", [2]),
+      slide(7, "Owners and lenders together pay for the shop.", [2]),
+      slide(8, "Equity is what is left for the owners.", [1]),
+    ],
+  } satisfies List;
+}
+
+/** The references a search for a phrase finds, closest first. */
+async function found(topic: string, lesson: number | null, phrase: string) {
+  const passages = await searchMaterial({
+    topic,
+    lesson,
+    vector: madeUpVector(phrase, searchPhraseSetting),
+  });
+  return passages.map(({ reference }) => reference);
+}
+
+const slide = (page: number) => `made-up/debt-and-equity/slide-${page}`;
+
+describe.skipIf(needsTestCopy)("searching the course material", () => {
+  test("a search of a Lesson finds only that Lesson's passages, closest first, and never more than six", async () => {
+    const list = await debtAndEquity();
+    await importMaterial(await addList(list));
+
+    const inLessonOne = await found(list.topic, 1, "debt");
+    const inLessonTwo = await found(list.topic, 2, "debt");
+
+    // Lesson 1's three, the two on debt first.
+    expect(inLessonOne.slice(0, 2).toSorted()).toEqual([slide(1), slide(2)]);
+    expect(inLessonOne[2]).toBe(slide(8));
+    // Lesson 2 holds six, and all six come back.
+    expect(inLessonTwo[0]).toBe(slide(2));
+    expect(inLessonTwo.toSorted()).toEqual([2, 3, 4, 5, 6, 7].map(slide));
+  });
+
+  test("a search of a Topic finds only that Topic's passages, and never more than six", async () => {
+    const list = await debtAndEquity();
+    await importMaterial(await addList(list));
+    // Another Topic holds a passage closer to the phrase than any of these.
+    const other = await debtAndEquity();
+    await importMaterial(
+      await addList({
+        ...other,
+        passages: [{ ...other.passages[0], text: "Debt, debt and debt." }],
+      }),
+    );
+
+    const inTopic = await found(list.topic, null, "debt");
+
+    expect(inTopic).toHaveLength(6);
+    expect(inTopic.slice(0, 2).toSorted()).toEqual([slide(1), slide(2)]);
+    const held = await passagesHeld((await currentMaterial(list.topic)) ?? "");
+    const ofThisTopic = new Set(held.map(({ reference }) => reference));
+    expect(inTopic.every((reference) => ofThisTopic.has(reference))).toBe(true);
+    expect(await found(other.topic, null, "debt")).toEqual([slide(1)]);
+  });
+
+  test("only the Topic's current material is searched: a passage its earlier version held is not found", async () => {
+    const list = await debtAndEquity();
+    const dropped = {
+      ...list.passages[0],
+      reference: "made-up/debt-and-equity/dropped",
+      text: "Debt, debt and more debt.",
+    };
+    await importMaterial(
+      await addList({ ...list, passages: [...list.passages, dropped] }),
+    );
+    const before = await found(list.topic, 1, "debt");
+
+    await importMaterial(await addList(list));
+    const after = await found(list.topic, 1, "debt");
+
+    expect(before[0]).toBe(dropped.reference);
+    expect(after).not.toContain(dropped.reference);
+    expect(after).toHaveLength(3);
+  });
+
+  test("a Topic with no material, or a Lesson with no passages, finds nothing", async () => {
+    const list = await debtAndEquity();
+    await importMaterial(await addList(list));
+
+    expect(await found(list.topic, 3, "debt")).toEqual([]);
+    expect(await found(`made-up-${randomUUID()}`, null, "debt")).toEqual([]);
+  });
+});
+
 describe.skipIf(needsTestCopy)("the Lesson turn", () => {
   const databaseUrl = process.env.DATABASE_URL ?? "";
 
@@ -429,6 +674,44 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     expect(await kept(imported.versionId)).toEqual(await kept(seeded ?? ""));
   });
 
+  test("editing a piece keeps an amount saved from another tab while the Chatbot works", async () => {
+    const student = await madeUpStudent();
+    await takeTurn(student, 1, { kind: "opened" });
+    const built = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Show me another balance sheet",
+    });
+    const widget = built && "saved" in built && built.saved.widget;
+    if (!widget) throw new Error("The requested Widget was not built");
+    const moved = { [widget.surfaceId]: { loan: 8000 } };
+    const teach = standIn.teach;
+    const duringTurn = vi
+      .spyOn(standIn, "teach")
+      .mockImplementationOnce(async (turn) => {
+        await leaveAmounts(student, 1, moved);
+        return teach(turn);
+      });
+    onTestFinished(() => {
+      duringTurn.mockRestore();
+    });
+    await takeTurn(
+      student,
+      1,
+      {
+        kind: "said",
+        words: "Add a button to explain this balance sheet",
+      },
+      {},
+      undefined,
+      widget.surfaceId,
+    );
+    const saved = (await attemptAt(student, 1)).widgets.find(
+      (w) => w.surfaceId === widget.surfaceId,
+    );
+    expect(saved?.amounts.loan).toBe(8000);
+    expect(JSON.stringify(saved?.messages)).toContain("AskChatbot");
+  });
+
   test("on a turn, the passages Lesson 1's Plan names for the current idea arrive in Plan order, with no call to anything but the database", async () => {
     const student = await madeUpStudent();
     const teach = vi.spyOn(standIn, "teach");
@@ -446,6 +729,15 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     await takeTurn(student, 1, { kind: "opened" });
 
     expect(teach).toHaveBeenCalledOnce();
+    expect(teach.mock.calls[0][0].passages).toEqual(namedForIdeaOne());
+    // Every request went to the database, in Neon's region, and none to Voyage.
+    const region = new URL(databaseUrl).hostname.replace(/^[^.]+/, "");
+    expect(hosts.length).toBeGreaterThan(0);
+    expect(hosts.filter((host) => !host.endsWith(region))).toEqual([]);
+  });
+
+  /** The passages Lesson 1's Plan names for its first idea, in its order. */
+  function namedForIdeaOne() {
     const ideaOne = [
       "accounting/preview/just-enough",
       "accounting/s1/slide-2",
@@ -456,22 +748,314 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       "foundations/s2/debt-and-equity-claims",
     ];
     const madeUp = madeUpMaterial().passages;
-    expect(teach.mock.calls[0][0].passages).toEqual(
-      ideaOne.map((reference) => {
-        const {
-          source: _,
-          lessons: __,
-          ...passage
-        } = madeUp.find(
-          (each) => each.reference === reference,
-        ) as (typeof madeUp)[number];
-        return { ...passage, figures: passage.figures ?? null };
-      }),
+    return ideaOne.map((reference) => {
+      const {
+        source: _,
+        lessons: __,
+        ...passage
+      } = madeUp.find(
+        (each) => each.reference === reference,
+      ) as (typeof madeUp)[number];
+      return { ...passage, figures: passage.figures ?? null };
+    });
+  }
+
+  /** The Chatbot's words, once a turn has ended and been saved. */
+  const replyOf = (outcome: TurnOutcome | undefined) =>
+    outcome && "saved" in outcome ? outcome.saved.reply : undefined;
+
+  /** A Student in Lesson 1, which the Chatbot has opened. */
+  async function studentInLessonOne() {
+    const student = await madeUpStudent();
+    await takeTurn(student, 1, { kind: "opened" });
+    return student;
+  }
+
+  /** The route's own record of the searches in a Student's attempt at Lesson 1. */
+  async function searchesRecorded(student: Person) {
+    const { id } = await attemptAt(student, 1);
+    return database()
+      .select({
+        place: materialSearches.place,
+        number: materialSearches.number,
+        outcome: materialSearches.outcome,
+        reach: materialSearches.reach,
+        topic: materialSearches.topic,
+        lesson: materialSearches.lesson,
+        found: materialSearches.found,
+      })
+      .from(materialSearches)
+      .where(eq(materialSearches.attemptId, id))
+      .orderBy(asc(materialSearches.place), asc(materialSearches.number));
+  }
+
+  /** Every passage of the test copy's material for Accounting 101, Lesson 1. */
+  const inLessonOne = new Set(
+    madeUpMaterial()
+      .passages.filter(({ lessons }) => lessons.includes(1))
+      .map(({ reference }) => reference),
+  );
+
+  test("a search the Chatbot asks for runs on the attempt's own Lesson or Topic, and is written to the route's own record", async () => {
+    const student = await studentInLessonOne();
+
+    const inLesson = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search this Lesson for what a shop owes",
+    });
+    const inTopic = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search this Topic for cash",
+    });
+
+    expect([replyOf(inLesson), replyOf(inTopic)]).toEqual([
+      "Scripted reply 2: the search of this Lesson for “what a shop owes” found 6 passages to teach from.",
+      "Scripted reply 3: the search of this Topic for “cash” found 6 passages to teach from.",
+    ]);
+    const recorded = await searchesRecorded(student);
+    expect(recorded).toMatchObject([
+      {
+        place: 2,
+        number: 1,
+        outcome: "found",
+        reach: "this Lesson",
+        topic: "accounting-101",
+        lesson: 1,
+      },
+      {
+        place: 3,
+        number: 1,
+        outcome: "found",
+        reach: "this Topic",
+        topic: "accounting-101",
+        lesson: null,
+      },
+    ]);
+    for (const { found } of recorded) {
+      expect(found).toHaveLength(6);
+      expect(found.filter((reference) => !inLessonOne.has(reference))).toEqual(
+        [],
+      );
+    }
+  });
+
+  test("the Chatbot cannot choose a Lesson or Topic other than the attempt's own", async () => {
+    const student = await studentInLessonOne();
+    const outcomes: SearchOutcome[] = [];
+    const teach = vi
+      .spyOn(standIn, "teach")
+      .mockImplementation(async ({ search }) => {
+        for (const asked of [
+          { phrase: "debt", reach: "Lesson 2" },
+          {
+            phrase: "debt",
+            reach: "this Topic",
+            topic: "portfolio-management",
+          },
+          { phrase: "debt", reach: "this Lesson", lesson: 2 },
+        ]) {
+          outcomes.push(await search(asked));
+        }
+        return {
+          result: {
+            ended: "answered",
+            reply: "Taught from the Lesson Plan.",
+            citations: [],
+          },
+        };
+      });
+    onTestFinished(() => teach.mockRestore());
+
+    const exchange = await takeTurn(student, 1, {
+      kind: "said",
+      words: "What does Lesson 2 say about debt?",
+    });
+
+    expect(replyOf(exchange)).toBe("Taught from the Lesson Plan.");
+    expect(outcomes).toEqual([
+      { outcome: "badly asked" },
+      { outcome: "badly asked" },
+      { outcome: "badly asked" },
+    ]);
+    expect(await searchesRecorded(student)).toMatchObject(
+      [1, 2, 3].map((number) => ({
+        number,
+        outcome: "badly asked",
+        topic: null,
+        lesson: null,
+        found: [],
+      })),
     );
-    // Every request went to the database, in Neon's region, and none to Voyage.
-    const region = new URL(databaseUrl).hostname.replace(/^[^.]+/, "");
-    expect(hosts.length).toBeGreaterThan(0);
-    expect(hosts.filter((host) => !host.endsWith(region))).toEqual([]);
+  });
+
+  test("a fourth search in one turn is refused as over the limit, and the turn still ends", async () => {
+    const student = await studentInLessonOne();
+
+    const exchange = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search four times for cash",
+    });
+
+    expect(replyOf(exchange)).toBe(
+      "Scripted reply 2: four searches for “cash” came back found, found, found, over the limit.",
+    );
+    expect(
+      (await searchesRecorded(student)).map(({ number, outcome, found }) => [
+        number,
+        outcome,
+        found.length,
+      ]),
+    ).toEqual([
+      [1, "found", 6],
+      [2, "found", 6],
+      [3, "found", 6],
+      [4, "over the limit", 0],
+    ]);
+  });
+
+  test("with Voyage down, the turn still ends, and the Plan's named passages still arrive", async () => {
+    const student = await studentInLessonOne();
+    const embed = vi
+      .spyOn(standIn, "embedSearchPhrase")
+      .mockRejectedValue(new Error("Voyage is down"));
+    const teach = vi.spyOn(standIn, "teach");
+    onTestFinished(() => {
+      embed.mockRestore();
+      teach.mockRestore();
+    });
+
+    const exchange = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search this Lesson for cash",
+    });
+
+    expect(replyOf(exchange)).toBe(
+      "Scripted reply 2: the search of this Lesson for “cash” came back unavailable, so this answer keeps to the Lesson Plan.",
+    );
+    expect(teach.mock.calls[0][0].passages).toEqual(namedForIdeaOne());
+    expect(await searchesRecorded(student)).toMatchObject([
+      { outcome: "unavailable", reach: "this Lesson", lesson: 1, found: [] },
+    ]);
+  });
+
+  test("with Voyage slow, the search is given up at its time limit, and the turn still ends", async () => {
+    const student = await studentInLessonOne();
+    const embed = vi
+      .spyOn(standIn, "embedSearchPhrase")
+      .mockImplementation(
+        (_, signal) =>
+          new Promise((_, reject) =>
+            signal.addEventListener("abort", () => reject(signal.reason)),
+          ),
+      );
+    onTestFinished(() => embed.mockRestore());
+
+    // Neon also uses timers. Exercise the real deadline so its pending writes
+    // can finish after the app gives up on Voyage.
+    const turn = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search this Topic for cash",
+    });
+    expect(embed).toHaveBeenCalledOnce();
+    expect(embed.mock.calls[0]?.[1].aborted).toBe(true);
+
+    expect(replyOf(turn)).toBe(
+      "Scripted reply 2: the search of this Topic for “cash” came back unavailable, so this answer keeps to the Lesson Plan.",
+    );
+    expect(await searchesRecorded(student)).toMatchObject([
+      { outcome: "unavailable", reach: "this Topic" },
+    ]);
+  });
+
+  test("a search whose reach holds no passage comes back nothing found, and is recorded", async () => {
+    const student = await studentInLessonOne();
+    const attempt = await attemptAt(student, 1);
+    const empty = `made-up-${randomUUID().slice(0, 8)}`;
+
+    const search = searchesFor(
+      { ...attempt, topic: empty },
+      aiServicesFor(student).embedSearchPhrase,
+    );
+
+    expect(await search({ phrase: "cash", reach: "this Topic" })).toEqual({
+      outcome: "nothing found",
+    });
+    expect(await searchesRecorded(student)).toMatchObject([
+      { outcome: "nothing found", topic: empty, lesson: null, found: [] },
+    ]);
+  });
+
+  test("what a turn sends to Voyage is the search phrase alone: no name, conversation or account detail", async () => {
+    vi.stubEnv("VOYAGE_API_KEY", "not-a-voyage-key");
+    const sent: { headers: Headers; body: string }[] = [];
+    const fetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.host !== "ai.mongodb.com") return fetch(input, init);
+      sent.push({
+        headers: new Headers(init?.headers),
+        body: String(init?.body),
+      });
+      const texts: string[] = JSON.parse(String(init?.body)).input;
+      return Response.json({
+        usage: { total_tokens: 7 },
+        data: texts.map((text, index) => ({
+          index,
+          embedding: madeUpVector(text, searchPhraseSetting),
+        })),
+      });
+    });
+    // The scripted Chatbot, with the real path to Voyage.
+    const embed = vi
+      .spyOn(standIn, "embedSearchPhrase")
+      .mockImplementation(voyage.embedSearchPhrase);
+    onTestFinished(() => {
+      embed.mockRestore();
+      vi.unstubAllGlobals();
+    });
+    const student = await studentInLessonOne();
+    const said =
+      "I am Maya Fernandes, maya@example.test, and I run a coffee cart";
+    await takeTurn(student, 1, { kind: "said", words: said });
+
+    const exchange = await takeTurn(student, 1, {
+      kind: "said",
+      words: "Search this Topic for cash",
+    });
+
+    expect(replyOf(exchange)).toContain("found 6 passages");
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(sent[0].body)).toEqual({
+      input: ["cash"],
+      model: "voyage-4-large",
+      input_type: "query",
+      output_dimension: 1024,
+    });
+    const usage = await database()
+      .select()
+      .from(usageRecords)
+      .where(eq(usageRecords.studentId, student.id));
+    expect(
+      usage.filter(({ job }) => job === "embedSearchPhrase"),
+    ).toMatchObject([
+      {
+        model: "voyage-4-large",
+        inputTokens: 7,
+        outputTokens: 0,
+        webSearches: 0,
+      },
+    ]);
+    const everything = `${sent[0].body} ${[...sent[0].headers].join(" ")}`;
+    for (const detail of [
+      student.id,
+      student.name,
+      student.email,
+      "Maya",
+      "coffee cart",
+      "Scripted reply",
+    ]) {
+      expect(everything).not.toContain(detail);
+    }
   });
 });
 

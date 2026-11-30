@@ -11,7 +11,7 @@ test.skip(
 const lessonOne = "/accounting-101/1";
 const turnAddress = `${lessonOne}/turn`;
 const amountsAddress = `${lessonOne}/amounts`;
-const currentSet = "https://value-it.xyz/building-blocks/3";
+const currentSet = "https://value-it.xyz/building-blocks/5";
 const olderSet = "https://value-it.xyz/building-blocks/1";
 
 const sql = () => neon(process.env.DATABASE_URL ?? "");
@@ -565,4 +565,50 @@ test("each saved exchange holds what the Student did, the Widget's amounts and t
       { widget: "W2", amount: "loan", label: "Bank loan", to: 8000 },
     ],
   });
+});
+
+test("a Widget built for the Student keeps its own amounts and checked pieces across tabs and reopening", async ({
+  newStudent,
+}) => {
+  const { page } = newStudent;
+  await reachTheBalanceSheet(newStudent);
+  await moveAndSave(page, "Bank loan", "7000");
+  await ask(page, "Show me another balance sheet");
+  const personal = page.getByRole("tab", { name: /Built for you/ });
+  const lesson = page.getByRole("tab", { name: /The cart's balance sheet/ });
+  await expect(personal).toHaveAttribute("aria-selected", "true");
+  await moveAndSave(page, "Bank loan", "3000");
+  await lesson.click();
+  await expect(sliderOn(page, "Bank loan")).toHaveValue("7000");
+  await personal.click();
+  await expect(sliderOn(page, "Bank loan")).toHaveValue("3000");
+  await ask(page, "Add a button to explain this balance sheet");
+  const explain = page.getByRole("button", {
+    name: "Explain this balance sheet",
+  });
+  await expect(explain).toBeVisible();
+  const turns = countTurns(page);
+  await moveAndSave(page, "Bank loan", "4000");
+  expect(turns).toHaveLength(0);
+  await explain.click();
+  await expect(saidOn(page).last()).toContainText("Explain this balance sheet");
+  expect(turns).toHaveLength(1);
+  await ask(page, "Act out a Widget that fails its check twice");
+  await expect(saidOn(page).last()).toContainText("Scripted reply");
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await page.reload();
+  await expect(personal).toHaveAttribute("aria-selected", "true");
+  await expect(explain).toBeVisible();
+  await expect(sliderOn(page, "Bank loan")).toHaveValue("4000");
+  await lesson.click();
+  await expect(sliderOn(page, "Bank loan")).toHaveValue("7000");
+  await personal.click();
+  await page.getByRole("button", { name: "Save Widget" }).click();
+  await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Widget/ }).click();
+  await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
+    "4000",
+  );
+  await expect(explain).toBeDisabled();
 });

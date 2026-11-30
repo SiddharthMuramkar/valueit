@@ -228,9 +228,20 @@ test("no passage reaches a Student's screen as a source", async ({
   await expect(conversation).toHaveCount(3);
 
   // The opening builds W1. The next turn only answers the question.
-  const exchangeKeys = ["amountsSet", "did", "ended", "idea", "reply"];
+  const exchangeKeys = [
+    "amountsSet",
+    "citations",
+    "did",
+    "ended",
+    "idea",
+    "place",
+    "reply",
+  ];
   const first = await (await opening).json();
   const next = await (await answer).json();
+  expect([first.place, next.place]).toEqual([1, 2]);
+  expect(first.citations).toEqual([]);
+  expect(next.citations).toEqual([]);
   expect(Object.keys(first).sort()).toEqual([...exchangeKeys, "widget"]);
   expect(Object.keys(next).sort()).toEqual(exchangeKeys);
   // Neither the exchanges nor the rendered page carry the private passages.

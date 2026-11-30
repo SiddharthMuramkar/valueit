@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { Passage } from "@/course-material/passage";
 import { sha256 } from "@/course-material/passage";
 import {
@@ -31,7 +31,23 @@ export type PublishedPlan = {
  * is published the first time it is asked for. Returns the version's id.
  */
 export async function latestPlanVersion(topic: string, lesson: number) {
-  return (await publishPlan(topic, lesson, planInRepo(topic, lesson))).id;
+  const markdown = planInRepo(topic, lesson);
+  if (markdown === undefined) {
+    const [latest] = await database()
+      .select({ id: lessonPlanVersions.id })
+      .from(lessonPlanVersions)
+      .where(
+        and(
+          eq(lessonPlanVersions.topic, topic),
+          eq(lessonPlanVersions.lesson, lesson),
+        ),
+      )
+      .orderBy(desc(lessonPlanVersions.publishedAt))
+      .limit(1);
+    if (!latest) throw new Error(`${topic} has no Plan for Lesson ${lesson}`);
+    return latest.id;
+  }
+  return (await publishPlan(topic, lesson, markdown)).id;
 }
 
 /**
@@ -63,6 +79,8 @@ export async function publishPlan(
   return publishedNow;
 }
 
+class InvalidPlan extends Error {}
+
 /** Reads a Plan as written. One that fails the Plan check is an error. */
 export function readPlan(
   markdown: string,
@@ -73,7 +91,9 @@ export function readPlan(
   const problems = reading.problems.map(
     ({ line, where, problem }) => `line ${line}, ${where}: ${problem}`,
   );
-  throw new Error(`The Plan fails the Plan check:\n${problems.join("\n")}`);
+  throw new InvalidPlan(
+    `The Plan fails the Plan check:\n${problems.join("\n")}`,
+  );
 }
 
 /**
@@ -115,13 +135,39 @@ async function findVersion(version: {
   return { ...published, plan: readPlan(markdown) };
 }
 
+/** The approved Plan files shipped with this deployment, by Lesson number. */
+function planFiles(topic: string) {
+  const folder = path.join(process.cwd(), "docs/lesson-plans", topic);
+  const files = new Map<number, string>();
+  for (const file of readdirSync(folder)) {
+    const numbered = /^(\d{2})-.+\.md$/.exec(file);
+    if (numbered) files.set(Number(numbered[1]), path.join(folder, file));
+  }
+  return files;
+}
+
 /** The repo's Plan for a Lesson, as written: `<topic>/<NN>-<slug>.md`. */
 function planInRepo(topic: string, lesson: number) {
-  const folder = path.join(process.cwd(), "docs/lesson-plans", topic);
-  const numbered = `${String(lesson).padStart(2, "0")}-`;
-  const file = readdirSync(folder).find(
-    (name) => name.startsWith(numbered) && name.endsWith(".md"),
-  );
-  if (!file) throw new Error(`${topic} has no Plan for Lesson ${lesson}`);
-  return readFileSync(path.join(folder, file), "utf8");
+  const file = planFiles(topic).get(lesson);
+  return file && readFileSync(file, "utf8");
+}
+
+/** The Lessons whose Plan has been published. A new file must pass publication
+ * before this deployment offers its Lesson for the first time. */
+export async function lessonsWithPlans(topic: string) {
+  const published = await database()
+    .selectDistinct({ lesson: lessonPlanVersions.lesson })
+    .from(lessonPlanVersions)
+    .where(eq(lessonPlanVersions.topic, topic));
+  const ready = new Set(published.map(({ lesson }) => lesson));
+  for (const lesson of planFiles(topic).keys()) {
+    if (ready.has(lesson)) continue;
+    try {
+      await latestPlanVersion(topic, lesson);
+      ready.add(lesson);
+    } catch (error) {
+      if (!(error instanceof InvalidPlan)) throw error;
+    }
+  }
+  return ready;
 }

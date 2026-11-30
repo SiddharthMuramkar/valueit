@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
+import { passageSetting } from "../src/ai-services/embedding-settings.ts";
+import { madeUpVector } from "../src/ai-services/stand-in-vectors.ts";
 import { passageDigest, sha256 } from "../src/course-material/passage.ts";
 import type { WrittenPassageList } from "../src/course-material/passage-list.ts";
 
@@ -7,7 +9,8 @@ import type { WrittenPassageList } from "../src/course-material/passage-list.ts"
  * The made-up course material every test copy holds for Accounting 101: one
  * made-up passage under each reference the Lesson Plans name, all taken from
  * `tests/fixtures/lesson-material.txt`, which the test copy's private bucket
- * holds under its digest.
+ * holds under its digest. Each passage has the vector the scripted stand-in
+ * for Voyage gives its text, as the import would make with the stand-in.
  */
 const listFile = new URL(
   "./fixtures/course-material/accounting-101.json",
@@ -54,6 +57,7 @@ export async function putMadeUpMaterialInPlace(databaseUrl: string) {
     figures: passage.figures ?? null,
     textHash: sha256(passage.text),
     digest: passageDigest(passage, source.digest),
+    embedding: JSON.stringify(madeUpVector(passage.text, passageSetting)),
     lessons,
   }));
 
@@ -73,17 +77,21 @@ export async function putMadeUpMaterialInPlace(databaseUrl: string) {
     sql`
       INSERT INTO passages
         (reference, kind, text, text_hash, source_file_id, place, figures,
-         class, session, digest)
+         class, session, digest, embedding_model, embedding)
       SELECT passage.reference, passage.kind::passage_kind, passage.text,
              passage."textHash", file.id, passage.place,
              NULLIF(passage.figures, 'null'::jsonb),
-             passage.class, passage.session, passage.digest
+             passage.class, passage.session, passage.digest,
+             ${passageSetting.model}, passage.embedding::vector
       FROM jsonb_to_recordset(${JSON.stringify(passages)}::jsonb)
         AS passage (reference text, kind text, text text, "textHash" text,
                     place jsonb, figures jsonb, class text, session text,
-                    digest text)
+                    digest text, embedding text)
       JOIN source_files AS file ON file.digest = ${source.digest}
-      ON CONFLICT (digest) DO NOTHING
+      ON CONFLICT (digest) DO UPDATE
+        SET embedding_model = excluded.embedding_model,
+            embedding = excluded.embedding
+        WHERE passages.embedding IS NULL
     `,
     sql`
       INSERT INTO material_passages (version_id, passage_id, lessons)

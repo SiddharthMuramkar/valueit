@@ -15,6 +15,7 @@ export async function StudentUsage() {
       calls: count(),
       input: sum(inputTokens),
       output: sum(outputTokens),
+      webSearches: sum(usageRecords.webSearches),
       unreported:
         sql<number>`count(*) filter (where ${inputTokens} is null or ${outputTokens} is null)`.mapWith(
           Number,
@@ -47,7 +48,8 @@ export async function StudentUsage() {
                   "Calls",
                   "Reported input tokens",
                   "Reported output tokens",
-                  "Calls without full usage",
+                  "Reported web searches",
+                  "Calls without full token usage",
                 ].map((heading) => (
                   <th
                     key={heading}
@@ -73,6 +75,9 @@ export async function StudentUsage() {
                   <td className="py-2 pr-3">{row.calls}</td>
                   <td className="py-2 pr-3">{row.input ?? "Unreported"}</td>
                   <td className="py-2 pr-3">{row.output ?? "Unreported"}</td>
+                  <td className="py-2 pr-3">
+                    {row.webSearches ?? "Unreported"}
+                  </td>
                   <td className="py-2">{row.unreported}</td>
                 </tr>
               ))}

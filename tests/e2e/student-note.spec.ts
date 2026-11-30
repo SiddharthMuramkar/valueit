@@ -123,16 +123,16 @@ test("only the owner sees each Student's note and usage grouped by Student, job 
   await saveEarlierNote(email);
   const other = anotherStudent.email;
   await sql()`
-    INSERT INTO usage_records (student_id, job, model, input_tokens, output_tokens)
-    SELECT p.id, u.job, u.model, u.input, u.output
+    INSERT INTO usage_records (student_id, job, model, input_tokens, output_tokens, web_searches)
+    SELECT p.id, u.job, u.model, u.input, u.output, u.searches
     FROM (VALUES
-      (${email}, 'teach', 'model A', 123, 45),
-      (${email}, 'teach', 'model A', 200, 10),
-      (${email}, 'teach', 'model A', null, null),
-      (${email}, 'writeStudentNote', 'model A', 42, 11),
-      (${email}, 'teach', 'model B', 15, 6),
-      (${other}, 'teach', 'model A', 5, 1)
-    ) AS u(email,job,model,input,output)
+      (${email}, 'teach', 'model A', 123, 45, 2),
+      (${email}, 'teach', 'model A', 200, 10, 1),
+      (${email}, 'teach', 'model A', null, null, null),
+      (${email}, 'writeStudentNote', 'model A', 42, 11, 0),
+      (${email}, 'teach', 'model B', 15, 6, 0),
+      (${other}, 'teach', 'model A', 5, 1, 0)
+    ) AS u(email,job,model,input,output,searches)
     JOIN people p ON p.email = u.email
   `;
   await ownerPage.goto("/admin");
@@ -150,9 +150,9 @@ test("only the owner sees each Student's note and usage grouped by Student, job 
   );
   expect(cells).toEqual(
     expect.arrayContaining([
-      ["teach", "model A", "3", "323", "55", "1"],
-      ["writeStudentNote", "model A", "1", "42", "11", "0"],
-      ["teach", "model B", "1", "15", "6", "0"],
+      ["teach", "model A", "3", "323", "55", "3", "1"],
+      ["writeStudentNote", "model A", "1", "42", "11", "0", "0"],
+      ["teach", "model B", "1", "15", "6", "0", "0"],
     ]),
   );
   const otherRow = usage.getByRole("row").filter({
@@ -164,6 +164,7 @@ test("only the owner sees each Student's note and usage grouped by Student, job 
     "1",
     "5",
     "1",
+    "0",
     "0",
   ]);
   for (const student of [page, anotherStudent.page]) {

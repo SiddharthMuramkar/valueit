@@ -171,21 +171,21 @@ const cashBridgeDef = define({
   unit: "dollars",
   scaleMax: 36_500,
   scaleMin: -23_000,
-  aspect: { wide: 0.8 },
+  aspect: { wide: 0.9 },
   controls: [
     range(
       "sales",
       words["cash-bridge"].controls.sales,
       "Sales",
       [20_000, 60_000, 1_000, 40_000],
-      "cash",
+      "sales",
     ),
     range(
       "grinder",
       words["cash-bridge"].controls.grinder,
       "Grinder's price",
       [0, 6_000, 500, 3_000],
-      "machine",
+      "grinder",
     ),
     range(
       "repaid",
@@ -213,7 +213,7 @@ const costOrEstimateDef = define({
   unit: "dollars",
   scaleMax: 19_500,
   scaleMin: 0,
-  aspect: { wide: 2 },
+  aspect: { wide: 1.5 },
   controls: [
     {
       key: "recorded",
@@ -251,7 +251,7 @@ const twoMachinesDef = define({
   unit: "dollars",
   scaleMax: 11_000,
   scaleMin: 0,
-  aspect: { wide: 1.4 },
+  aspect: { wide: 1.2 },
   controls: [
     range(
       "top",

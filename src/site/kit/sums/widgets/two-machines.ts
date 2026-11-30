@@ -42,6 +42,7 @@ function cart(key: string, name: string, buyerWouldPay: number): Case {
   return {
     key,
     name,
+    tickOn: `${key}.machine`,
     aside: [
       {
         key: `${key}.buyer`,

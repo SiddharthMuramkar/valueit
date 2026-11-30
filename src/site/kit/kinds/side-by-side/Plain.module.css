@@ -1,0 +1,39 @@
+.picture {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 0.75rem;
+  block-size: 100%;
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2rem;
+  min-block-size: 0;
+}
+
+.case {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.name {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  font-weight: var(--font-weight-strong);
+}
+
+.note {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  color: var(--color-ink-quiet);
+}
+
+@container widget (width < 30rem) {
+  .cases {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.5rem;
+  }
+}

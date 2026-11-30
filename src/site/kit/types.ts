@@ -182,6 +182,10 @@ export type SwitchPicture = {
   sheet: StacksPicture;
   /** Amounts beside the sheet, such as today's estimate. */
   aside?: readonly Amount[];
+  /** Words on a face in place of its name, by amount key: a guess says so. */
+  faces?: Readonly<Record<string, string>>;
+  /** Where amounts stood at the other choice, by amount key, drawn dashed. */
+  was?: Readonly<Record<string, number>>;
 };
 
 export type Case = {
@@ -190,6 +194,8 @@ export type Case = {
   picture: StacksPicture | StepDownPicture;
   /** Amounts beside the case that are not part of its picture. */
   aside?: readonly Amount[];
+  /** The amount whose base the aside amounts are measured from, as ticks. */
+  tickOn?: string;
 };
 
 export type SideBySidePicture = {

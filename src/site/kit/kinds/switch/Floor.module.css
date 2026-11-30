@@ -1,0 +1,547 @@
+/* Solid blocks on one scale, for the switch, the side-by-side and the bridge.
+   Sizes are fractions of the shown scale: --floor on the drawing, --o and
+   --v on each block, --top on each head. Lying down is one flag, --lie,
+   set by the root when the Widget's box is narrow or laid flat. */
+
+.root {
+  position: relative;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.root[data-lay="flat"] {
+  --lie: 1;
+}
+
+@container widget (width < 30rem) {
+  .root {
+    --lie: 1;
+  }
+}
+
+/* One balance sheet: two stacks and the "=" between them. */
+.sheet {
+  --head-room: calc(var(--text-total) + 2.5rem);
+  container: sheet / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.column {
+  position: relative;
+  display: grid;
+  grid-row: 1;
+  grid-column: 1;
+  padding-block-start: var(--head-room);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.column + .column {
+  grid-column: 3;
+}
+
+.well {
+  --drag-axis: block;
+  position: relative;
+  min-block-size: 0;
+  margin-inline-end: var(--depth);
+}
+
+/* One row of dots a step, from the floor up: the floor is the scale. */
+.well::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 calc(var(--floor) * 100%);
+  inset-inline: 0 calc(var(--depth) * -1);
+  background-image: radial-gradient(
+    circle at 50% 1.5px,
+    var(--color-dot) 1px,
+    transparent 1.5px
+  );
+  background-size: 0.75rem calc(var(--pitch) * 100%);
+  background-position: left bottom;
+  pointer-events: none;
+}
+
+/* The floor. */
+.well::after {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(var(--floor) * 100%);
+  inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
+  border-block-end: 2px dotted var(--color-edge);
+  pointer-events: none;
+}
+
+/* A block: a face, a lit top and a shaded side, from one lamp up and left. */
+.block {
+  --c: var(--color-cart);
+  --c-top: var(--color-cart-top);
+  --c-side: var(--color-cart-side);
+  --c-name: var(--color-on-data);
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-end: calc((var(--floor) + var(--o)) * 100%);
+  block-size: calc(var(--v) * 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.block[data-series="equity"] {
+  --c: var(--color-equity);
+  --c-top: var(--color-equity-top);
+  --c-side: var(--color-equity-side);
+}
+.block[data-series="cash"] {
+  --c: var(--color-cash);
+  --c-top: var(--color-cash-top);
+  --c-side: var(--color-cash-side);
+}
+.block[data-series="machine"] {
+  --c: var(--color-machine);
+  --c-top: var(--color-machine-top);
+  --c-side: var(--color-machine-side);
+}
+.block[data-series="owes"] {
+  --c: var(--color-owes);
+  --c-top: var(--color-owes-top);
+  --c-side: var(--color-owes-side);
+}
+.block[data-series="grinder"] {
+  --c: var(--color-grinder);
+  --c-top: var(--color-grinder-top);
+  --c-side: var(--color-grinder-side);
+}
+.block[data-series="sales"] {
+  --c: var(--color-sales);
+  --c-top: var(--color-sales-top);
+  --c-side: var(--color-sales-side);
+}
+.block[data-series="costs"] {
+  --c: var(--color-costs);
+  --c-top: var(--color-costs-top);
+  --c-side: var(--color-costs-side);
+}
+.block[data-series="profit"] {
+  --c: var(--color-profit);
+  --c-top: var(--color-profit-top);
+  --c-side: var(--color-profit-side);
+  --c-name: var(--color-on-profit);
+}
+
+.block[data-empty] {
+  visibility: hidden;
+}
+
+.block::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: var(--rise);
+  transform-origin: 0 100%;
+  transform: skewX(-60deg);
+  background: var(--c-top);
+}
+
+.block::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 100%;
+  inline-size: var(--depth);
+  block-size: 100%;
+  transform-origin: 0 100%;
+  transform: skewY(-30deg);
+  background: var(--c-side);
+}
+
+/* A guess: its lit top is dashed. */
+.block[data-guess]::before {
+  background: none;
+  border: 1.5px dashed var(--c-top);
+  border-block-end: 0;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--c-name);
+  box-shadow:
+    inset 0 1px 0 var(--color-wash-strong),
+    inset 0 -1px 0 var(--color-sunken);
+}
+
+.label {
+  display: grid;
+  align-content: center;
+  block-size: 100%;
+  padding-inline: 0.625rem 0.5rem;
+  font-size: var(--text-micro);
+  line-height: 1.2;
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+}
+
+/* A name takes two lines before it gives up letters. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  font-weight: var(--font-weight-ui);
+  opacity: 0.82;
+}
+
+@container (height < 2.5rem) or (width < 6.5rem) {
+  .note {
+    display: none;
+  }
+}
+
+@container (height < 1.1rem) or (width < 3.75rem) {
+  .label {
+    display: none;
+  }
+}
+
+/* Rule 1: no negative amount is solid. A hole: sunken, hatched, dashed. */
+.block[data-hole] {
+  z-index: 2;
+  inline-size: 45%;
+}
+
+.column[data-side="end"] .block[data-hole] {
+  inset-inline: auto 0;
+}
+
+.column[data-side="start"] .block[data-hole] {
+  inset-inline: 0 auto;
+}
+
+.block[data-hole]::before,
+.block[data-hole]::after {
+  display: none;
+}
+
+.block[data-hole] .face {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
+      transparent 1.5px 6px
+    ),
+    var(--color-sunken);
+  outline: 1.5px dashed var(--color-ink-quiet);
+  outline-offset: -1.5px;
+  box-shadow: none;
+  color: var(--color-ink-quiet);
+}
+
+.block[data-hole] .label {
+  justify-self: start;
+  align-self: center;
+  block-size: auto;
+  margin-inline: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-1);
+  max-inline-size: calc(100% - 0.75rem);
+  background: var(--color-sunken);
+}
+
+.block[data-hole] .name::before {
+  content: "− ";
+}
+
+.block[data-hole] .name {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where an amount stood, or would stand: an outline, nothing solid. */
+.ghost {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-end: calc((var(--floor) + var(--o)) * 100%);
+  block-size: calc(var(--v) * 100%);
+  border: 1.5px dashed var(--color-ink);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* A dashed tick from a block's base, up to what a buyer would pay. */
+.tick {
+  position: absolute;
+  z-index: 2;
+  inset-inline: -0.625rem 0;
+  inset-block-end: calc((var(--floor) + var(--o)) * 100%);
+  block-size: calc(var(--v) * 100%);
+  border-block-start: 2px dashed var(--color-ink);
+  border-inline-start: 2px dashed var(--color-ink-quiet);
+  pointer-events: none;
+}
+
+.block[data-grip] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.block[data-held] {
+  cursor: grabbing;
+}
+
+.block[data-held] .face,
+.block[data-lit] .face {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+/* A Term lights its blocks; the rest falls into shade. */
+.shade .block:not([data-lit]) {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+.shade .block[data-series="profit"]:not([data-lit]) {
+  --c-name: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    transition: filter var(--t-base) var(--ease-out);
+  }
+}
+
+/* Being built: dashed outlines only. */
+.root[data-build="plan"] .block::before,
+.root[data-build="plan"] .block::after,
+.root[data-build="plan"] .label {
+  visibility: hidden;
+}
+
+.root[data-build="plan"] .face {
+  background: none;
+  box-shadow: none;
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+}
+
+.head {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: calc(
+    (var(--floor) + var(--top)) *
+    (100% - var(--head-room)) +
+    var(--rise) +
+    0.5rem
+  );
+  inset-inline: 0 var(--depth);
+  display: grid;
+  justify-items: center;
+  row-gap: 0.125rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.head > * {
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-1);
+  background: var(--color-raised);
+}
+
+.headEquals {
+  display: none;
+}
+
+.stackName {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: balance;
+}
+
+.total {
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.instead {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+}
+
+.equals {
+  position: absolute;
+  inset-block-end: calc(
+    (var(--floor) + var(--top)) *
+    (100% - var(--head-room)) +
+    var(--rise) +
+    0.5rem
+  );
+  inset-inline: 0;
+  text-align: center;
+  font-size: calc(var(--text-total) * 0.8);
+  line-height: var(--text-total--line-height);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+  pointer-events: none;
+}
+
+/* A sheet with little room says its totals at lead size. */
+@container sheet (width < 24rem) {
+  .total {
+    font-size: var(--text-lead);
+    letter-spacing: var(--text-lead--letter-spacing);
+  }
+
+  .equals {
+    font-size: var(--text-lead);
+  }
+}
+
+/* Lying down: the same blocks as bars on the same scale, heads before them. */
+@container style(--lie: 1) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+    block-size: auto;
+  }
+
+  .column,
+  .column + .column {
+    grid-row: auto;
+    grid-column: 1;
+    grid-template-rows: auto auto;
+    row-gap: calc(var(--rise) + 0.375rem);
+    padding: 0;
+  }
+
+  .equals {
+    display: none;
+  }
+
+  .head {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    text-align: start;
+  }
+
+  .head > * {
+    padding-inline: 0;
+    background: none;
+  }
+
+  .headEquals {
+    display: inline;
+    font-size: var(--text-lead);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-ink-quiet);
+  }
+
+  .stackName {
+    flex: 1;
+  }
+
+  .total {
+    font-size: var(--text-lead);
+    letter-spacing: var(--text-lead--letter-spacing);
+  }
+
+  .well {
+    --drag-axis: inline;
+    block-size: var(--target);
+  }
+
+  .well::before {
+    display: none;
+  }
+
+  .well::after {
+    inset-block: -0.375rem;
+    inset-inline: calc(var(--floor) * 100%) auto;
+    border-block-end: 0;
+    border-inline-start: 2px dotted var(--color-edge);
+  }
+
+  .block,
+  .ghost {
+    inset-block: 0;
+    inset-inline: calc((var(--floor) + var(--o)) * 100%) auto;
+    inline-size: calc(var(--v) * 100%);
+    block-size: auto;
+  }
+
+  .block[data-hole],
+  .column[data-side] .block[data-hole] {
+    inset-block: auto 0;
+    inset-inline: calc((var(--floor) + var(--o)) * 100%) auto;
+    inline-size: calc(var(--v) * 100%);
+    block-size: 55%;
+  }
+
+  .tick {
+    inset-block: auto -0.625rem;
+    inset-inline: calc((var(--floor) + var(--o)) * 100%) auto;
+    inline-size: calc(var(--v) * 100%);
+    block-size: calc(100% + 0.625rem);
+    border-block-start: 0;
+    border-block-end: 2px dashed var(--color-ink-quiet);
+    border-inline-start: 0;
+    border-inline-end: 2px dashed var(--color-ink);
+  }
+
+  .block[data-grip] {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+@media (forced-colors: active) {
+  .face {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .block::before,
+  .block::after {
+    display: none;
+  }
+  .block[data-lit] .face {
+    outline: 3px solid Highlight;
+  }
+  .block[data-hole] .face {
+    border-style: dashed;
+    outline: 0;
+  }
+  .ghost,
+  .tick {
+    border-color: CanvasText;
+  }
+}

@@ -1,46 +1,143 @@
-import { type BarGroup, Bars } from "../../parts/Bars";
-import { amountRow, cascadeRows, sheetGroups } from "../../parts/rows";
-import type { Case, KindModule, KindProps } from "../../types";
+import { useRef } from "react";
+import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
+import { vars } from "../../parts/vars";
+import { registry } from "../../registry";
+import { formatAmount } from "../../sums/format";
+import { dotStep } from "../../sums/fractions";
+import type {
+  Case,
+  KindModule,
+  KindProps,
+  LedgerGroup,
+  StacksPicture,
+} from "../../types";
+import { words } from "../../words";
+import {
+  type Frame,
+  floorOf,
+  layStack,
+  Sheet,
+  sheetTargets,
+} from "../switch/Floor";
+import floor from "../switch/Floor.module.css";
+import { PlainSideBySide } from "./Plain";
 import styles from "./SideBySide.module.css";
 
-function caseGroups(each: Case, changed: ReadonlySet<string>): BarGroup[] {
-  const picture =
-    each.picture.kind === "stacks"
-      ? sheetGroups(each.picture)
-      : [
-          {
-            key: `${each.key}.lines`,
-            rows: cascadeRows(each.picture, changed),
-          },
-        ];
-  return [
-    ...picture,
-    ...(each.aside?.length
-      ? [{ key: `${each.key}.aside`, rows: each.aside.map(amountRow) }]
-      : []),
-  ];
+type SheetCase = Case & { picture: StacksPicture };
+
+function isSheet(each: Case): each is SheetCase {
+  return each.picture.kind === "stacks";
 }
 
-/** Plain for now: two cases on one scale, one beside the other. */
-export function SideBySideDrawing({
+/** The amounts under a case's tick block, and the tick's base. */
+function tickBase(each: SheetCase): number {
+  const stack = each.picture.stacks.find((one) =>
+    one.amounts.some((amount) => amount.key === each.tickOn),
+  );
+  if (!stack) return 0;
+  const index = stack.amounts.findIndex((amount) => amount.key === each.tickOn);
+  return stack.amounts
+    .slice(0, index)
+    .reduce((sum, amount) => sum + amount.value, 0);
+}
+
+/**
+ * Two balance sheets on one scale and one floor, heads level. What they
+ * share is printed once, "both"; what differs, a buyer's price, is a dashed
+ * tick from the machine's base. Lying down, the cases stack, zero aligned.
+ */
+function Machines({
+  id,
   picture,
   scale,
-  unit,
   lit,
-  changed,
+  grips,
+  values,
+  set,
+  lastBy,
+  build,
+  lay,
 }: KindProps<"side-by-side">) {
+  const ref = useRef<HTMLDivElement>(null);
+  const cases = picture.cases.filter(isSheet);
+  const reach = Math.max(
+    0,
+    ...registry[id].controls.map((control) => control.max),
+  );
+  const frame: Frame = {
+    max: Math.max(
+      scale.max,
+      ...cases.map((each) => (each.tickOn ? tickBase(each) + reach : 0)),
+    ),
+    min: Math.min(scale.min, 0),
+  };
+  const span = frame.max - frame.min;
+  const targets: Record<string, Record<`--${string}`, number>> = {
+    "": { "--floor": floorOf(frame) },
+  };
+  for (const each of cases) {
+    Object.assign(targets, sheetTargets(each.picture, frame, true));
+    for (const tick of each.aside ?? []) {
+      if (!each.tickOn) continue;
+      const base = layStack(
+        [{ key: "base", value: tickBase(each) }],
+        frame,
+      ).top;
+      targets[`tick:${each.tickOn}`] = {
+        "--o": base,
+        "--v": tick.value / span,
+      };
+    }
+  }
+  useSpringVars(ref, targets satisfies SpringTargets, { by: lastBy });
+  const w = words["two-machines"];
   return (
-    <div className={styles.picture}>
+    <div
+      ref={ref}
+      className={`${floor.root} ${styles.pair}${lit.size > 0 ? ` ${floor.shade}` : ""}`}
+      aria-hidden="true"
+      data-lay={lay}
+      data-build={build}
+      style={vars({
+        "--floor": floorOf(frame),
+        "--pitch": dotStep(grips, span) / span,
+      })}
+    >
       <div className={styles.cases}>
-        {picture.cases.map((each) => (
+        {cases.map((each, index) => (
           <div key={each.key} className={styles.case}>
-            <p className={styles.name}>{each.name}</p>
-            <Bars
-              scale={scale}
-              unit={unit}
+            <div className={styles.caseHead}>
+              <p className={styles.caseName}>{each.name}</p>
+              {(each.aside ?? []).map((tick) => (
+                <p
+                  key={tick.key}
+                  className={styles.caption}
+                  data-lit={lit.has(tick.key) || undefined}
+                >
+                  <span className={styles.dash} />
+                  {words.figure(w.tick, formatAmount(tick.value))}
+                </p>
+              ))}
+            </div>
+            <Sheet
+              picture={each.picture}
+              frame={frame}
               lit={lit}
-              changed={changed}
-              groups={caseGroups(each, changed)}
+              grips={grips}
+              values={values}
+              set={set}
+              build={build}
+              totals={index === 0}
+              instead={w.both}
+              headsAtTop
+              ticks={
+                each.tickOn
+                  ? (each.aside ?? []).map((tick) => ({
+                      on: each.tickOn ?? "",
+                      value: tick.value,
+                    }))
+                  : []
+              }
             />
           </div>
         ))}
@@ -50,8 +147,43 @@ export function SideBySideDrawing({
   );
 }
 
+export function SideBySideDrawing(props: KindProps<"side-by-side">) {
+  return props.picture.cases.every(isSheet) ? (
+    <Machines {...props} />
+  ) : (
+    <PlainSideBySide {...props} />
+  );
+}
+
+/** Each block once, marked "both" where the two sheets agree. */
+function sideLedger(cases: readonly Case[]): readonly LedgerGroup[] {
+  const [first, second] = cases;
+  if (!first || !isSheet(first) || !second || !isSheet(second)) return [];
+  const other = new Map(
+    second.picture.stacks
+      .flatMap((stack) => stack.amounts)
+      .map((amount) => [amount.key.slice(amount.key.indexOf(".")), amount]),
+  );
+  return first.picture.stacks.map((stack) => ({
+    key: stack.key,
+    name: stack.name,
+    rows: stack.amounts.map((amount) => {
+      const twin = other.get(amount.key.slice(amount.key.indexOf(".")));
+      const same = twin?.value === amount.value;
+      return {
+        key: amount.key,
+        name: same ? amount.name : `${first.name}, ${amount.name}`,
+        value: amount.value,
+        series: amount.series,
+        ...(same ? { note: words["two-machines"].both } : {}),
+      };
+    }),
+  }));
+}
+
 export const sideBySide: KindModule<"side-by-side"> = {
   Picture: SideBySideDrawing,
+  ledger: (picture) => sideLedger(picture.cases),
   headlines: (picture) =>
     picture.cases.flatMap((each) =>
       each.picture.kind === "stacks"

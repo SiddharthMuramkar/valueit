@@ -145,17 +145,20 @@ export const words = {
   },
 
   "cash-bridge": {
-    title: "First day to last day",
+    title: "Day one to year end",
     dayOne: "Day one",
-    yearEnd: "The year's end",
+    yearEnd: "Year end",
     cashAtStart: "Cash at the start",
-    operations: "Cash from operations",
-    investing: "Cash for investing",
-    financing: "Cash for financing",
+    operations: "Operations",
+    investing: "Investing",
+    financing: "Financing",
+    changeInCash: "Change in cash",
     cashAtEnd: "Cash at the end",
     netIncome: "Net income",
+    /** A year's loss, as a step of the bridge, before its amount: "− Loss 1,000". */
+    loss: "− Loss",
     wearAddedBack: "Wear added back",
-    grinderBought: "The grinder",
+    grinderBought: "Grinder",
     loanRepaid: "Loan repaid",
     paidToMaya: "Paid to Maya",
     ...sheet,
@@ -168,19 +171,22 @@ export const words = {
   },
 
   "cost-or-estimate": {
-    title: "What it cost, or what it might sell for now",
-    date: "The year's end",
-    switchName: "Coffee machine recorded at",
+    title: "What it cost, or today's estimate",
+    date: "Year end",
+    switchName: "Record the coffee machine at",
     options: ["What it cost", "Today's estimate"] as const,
     estimate: "Today's estimate",
+    face: "Coffee machine, today's estimate",
+    /** Beside the estimate while the machine is at what it cost. */
+    disabled: "Used only for today's estimate",
     ...sheet,
     controls: {
       recorded: control(
-        "Coffee machine recorded at",
+        "Record the coffee machine at",
         "the coffee machine's record",
       ),
       estimate: control(
-        "Estimate of what it would sell for today",
+        "Today's estimate for the coffee machine",
         "the estimate",
       ),
     },
@@ -191,15 +197,19 @@ export const words = {
     top: "Top model",
     often: "Breaks down often",
     buyerWouldPay: "A buyer would pay today",
+    /** The dashed tick's words, before its price: "A buyer would pay 8,000". */
+    tick: "A buyer would pay",
     note: "Recorded at what it cost",
+    /** A figure the two balance sheets share, printed once. */
+    both: "both",
     ...sheet,
     controls: {
       top: control(
-        "Top model: what a buyer would pay today",
+        "What a buyer would pay today, top model",
         "what a buyer would pay for the top model",
       ),
       often: control(
-        "Breaks down often: what a buyer would pay today",
+        "What a buyer would pay today, breaks down often",
         "what a buyer would pay for the machine that breaks down often",
       ),
     },

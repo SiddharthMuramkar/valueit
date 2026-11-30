@@ -123,8 +123,7 @@ function sheet(
             ...amount("cash", w.cash, owns.cash, "cash", w.groups.current),
             belowZero: words.overdrawn,
           },
-          amount("cart", w.cart, owns.cart, "cart", w.groups.fixed),
-          amount("machine", w.machine, owns.machine, "machine", w.groups.fixed),
+          // At the year's end, bottom-up: Cash, Grinder, Cart, Coffee machine.
           ...(owns.grinder === undefined
             ? []
             : [
@@ -132,10 +131,12 @@ function sheet(
                   "grinder",
                   w.grinder,
                   owns.grinder,
-                  "machine",
+                  "grinder",
                   w.groups.fixed,
                 ),
               ]),
+          amount("cart", w.cart, owns.cart, "cart", w.groups.fixed),
+          amount("machine", w.machine, owns.machine, "machine", w.groups.fixed),
         ],
       },
       {
@@ -159,7 +160,7 @@ export function cashBridge(values: Values): BridgePicture {
       key: "net-income",
       name: w.netIncome,
       value: f["Net income"],
-      series: "equity",
+      series: "profit",
     },
     start: {
       key: "start.cash",
@@ -178,13 +179,13 @@ export function cashBridge(values: Values): BridgePicture {
             key: "operations.net-income",
             name: w.netIncome,
             value: f["Net income"],
-            series: "equity",
+            series: "profit",
           },
           {
             key: "operations.wear",
             name: w.wearAddedBack,
             value: f.Wear,
-            series: "cart",
+            series: "costs",
           },
         ],
       },
@@ -198,7 +199,7 @@ export function cashBridge(values: Values): BridgePicture {
             key: "investing.grinder",
             name: w.grinderBought,
             value: f["Cash for investing"],
-            series: "machine",
+            series: "grinder",
           },
         ],
       },

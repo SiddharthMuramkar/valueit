@@ -1,8 +1,9 @@
-.picture {
+/* Two balance sheets on one scale and one floor; their heads level. */
+
+.pair {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   row-gap: 0.75rem;
-  block-size: 100%;
 }
 
 .cases {
@@ -17,23 +18,75 @@
   grid-template-rows: auto minmax(0, 1fr);
   row-gap: 0.5rem;
   min-inline-size: 0;
+  min-block-size: 0;
 }
 
-.name {
+/* Two lines always, so both floors sit at one height. */
+.caseHead {
+  display: grid;
+  align-content: start;
+  min-block-size: calc(
+    var(--text-ui) *
+    var(--text-ui--line-height) +
+    var(--text-micro) *
+    var(--text-micro--line-height) +
+    0.125rem
+  );
+  row-gap: 0.125rem;
+}
+
+.caseName {
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-strong);
 }
 
-.note {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--color-ink-quiet);
 }
 
-@container widget (width < 30rem) {
+.caption[data-lit] {
+  color: var(--color-ink);
+}
+
+/* The tick's key: the same dashed line as on the picture. */
+.dash {
+  flex: none;
+  inline-size: 1rem;
+  border-block-start: 2px dashed var(--color-ink);
+}
+
+.note {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+@container style(--lie: 1) {
+  .pair {
+    display: grid;
+    grid-template-rows: auto auto;
+  }
+
   .cases {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 1.5rem;
+    row-gap: 1.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .dash {
+    border-color: CanvasText;
   }
 }

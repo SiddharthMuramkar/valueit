@@ -40,11 +40,21 @@ export function costOrEstimateFigures(values: Values) {
 
 export function costOrEstimate(values: Values): SwitchPicture {
   const f = costOrEstimateFigures(values);
+  const atEstimate = values.recorded === 1;
   return {
     kind: "switch",
     name: w.switchName,
     options: w.options,
-    chosen: values.recorded === 1 ? 1 : 0,
+    chosen: atEstimate ? 1 : 0,
+    ...(atEstimate
+      ? {
+          faces: { machine: w.face },
+          was: {
+            machine: f.named["Coffee machine at cost"],
+            equity: f.named["Left for Maya at cost"],
+          },
+        }
+      : {}),
     aside: [
       {
         key: "estimate",
@@ -71,17 +81,17 @@ export function costOrEstimate(values: Values): SwitchPicture {
               group: w.groups.current,
             },
             {
+              key: "grinder",
+              name: w.grinder,
+              value: yearEnd.grinder,
+              series: "grinder",
+              group: w.groups.fixed,
+            },
+            {
               key: "cart",
               name: w.cart,
               value: yearEnd.cart,
               series: "cart",
-              group: w.groups.fixed,
-            },
-            {
-              key: "grinder",
-              name: w.grinder,
-              value: yearEnd.grinder,
-              series: "machine",
               group: w.groups.fixed,
             },
             {

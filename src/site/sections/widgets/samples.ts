@@ -101,7 +101,11 @@ export const samples: readonly Sample[] = [
       if (f["Maya gets"] === 0) {
         return {
           template: w.saleSplit.resultNothing,
-          figures: { price },
+          figures: {
+            price,
+            bank: amount(f["Bank gets"]),
+            owed: amount(f["Bank loan"]),
+          },
           strong: ["price"],
         };
       }
@@ -156,7 +160,7 @@ export const samples: readonly Sample[] = [
     anchor: "cash-bridge",
     widget: "cash-bridge",
     controls: ["sales"],
-    start: { sales: 50_000 },
+    start: { sales: 40_000 },
     result: (values): Result => {
       const f = cashBridgeFigures(values);
       const net = f["Net income"];

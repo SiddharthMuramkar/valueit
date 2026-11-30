@@ -15,8 +15,9 @@ type Route = (
 ) => Promise<Response>;
 
 /**
- * A way of signing in. `sign-in.tsx` is Neon's managed sign-in and the only one
- * a deployed build has. `sign-in.standin.tsx` replaces it for tests and local work.
+ * A way of signing in. `sign-in.tsx` is Google sign-in, run by ValueIt itself,
+ * and the only one a deployed build has. `sign-in.standin.tsx` replaces it for
+ * tests and local work.
  */
 export type SignIn = {
   signedInIdentity(): Promise<Identity | null>;

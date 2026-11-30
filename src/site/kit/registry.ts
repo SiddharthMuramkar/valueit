@@ -97,7 +97,7 @@ const saleSplitDef = define({
   unit: "dollars",
   scaleMax: 20_000,
   scaleMin: 0,
-  aspect: { wide: 1.6 },
+  aspect: { wide: 2.2 },
   controls: [
     range(
       "loan",

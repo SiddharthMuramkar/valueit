@@ -1,23 +1,34 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { neonAuth } from "./neon-auth";
+import { signInService } from "./auth";
 import { firstPage, type Identity, type SignIn } from "./sign-in-contract";
 
 async function signedInIdentity(): Promise<Identity | null> {
-  const { data } = await neonAuth().getSession();
-  if (!data?.user) return null;
-  const { id, email, name, emailVerified } = data.user;
+  const requestHeaders = await headers();
+  // No sign-in cookie, nobody to look up.
+  if (!getSessionCookie(requestHeaders)) return null;
+  const session = await signInService().api.getSession({
+    headers: requestHeaders,
+  });
+  if (!session) return null;
+  const { id, email, name, emailVerified } = session.user;
   return { id, email, name, emailVerified };
 }
 
 async function continueWithGoogle() {
   "use server";
-  const { data } = await neonAuth().signIn.social({
-    provider: "google",
-    callbackURL: firstPage,
+  const { url } = await signInService().api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: firstPage,
+      errorCallbackURL: "/sign-in",
+    },
+    headers: await headers(),
   });
-  if (!data?.url) throw new Error("Google sign-in did not start");
-  redirect(data.url);
+  if (!url) throw new Error("Google sign-in did not start");
+  redirect(url);
 }
 
 function Form() {
@@ -29,23 +40,20 @@ function Form() {
 }
 
 async function signOut() {
-  await neonAuth().signOut();
+  await signInService().api.signOut({ headers: await headers() });
 }
 
-const route =
-  (method: keyof SignIn["routes"]): SignIn["routes"][typeof method] =>
-  (request, context) =>
-    neonAuth().handler()[method](request, context);
+const handle = (request: Request) => signInService().handler(request);
 
 export const signIn: SignIn = {
   signedInIdentity,
   signOut,
   Form,
   routes: {
-    GET: route("GET"),
-    POST: route("POST"),
-    PUT: route("PUT"),
-    PATCH: route("PATCH"),
-    DELETE: route("DELETE"),
+    GET: handle,
+    POST: handle,
+    PUT: handle,
+    PATCH: handle,
+    DELETE: handle,
   },
 };

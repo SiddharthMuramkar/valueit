@@ -5,6 +5,7 @@ import type { WidgetId } from "@/site/kit/types";
 import { Heading } from "@/site/ui/Heading";
 import { Stage } from "@/site/ui/Stage";
 import styles from "./SampleRow.module.css";
+import { sampleOrder } from "./samples";
 
 type Props = {
   anchor: string;
@@ -46,19 +47,22 @@ export function SampleRow({
       data-sample={anchor}
       style={{ "--aspect": aspect } as CSSProperties}
     >
-      <div className={styles.head}>
-        <Heading level={2} size="title" id={nameId}>
-          {name}
-        </Heading>
-        <p className={styles.sentence}>{sentence}</p>
-        {aside}
+      <div className={styles.text}>
+        <div className={styles.head}>
+          <Heading level={2} size="title" id={nameId}>
+            {name}
+          </Heading>
+          <p className={styles.sentence}>{sentence}</p>
+          {aside}
+        </div>
+        <div className={styles.result}>{result}</div>
       </div>
       <div className={styles.stage}>
         <Stage
           title={title}
           slot={
             <div className={styles.slot}>
-              <SampleLabel />
+              <SampleLabel short={anchor !== sampleOrder[0].anchor} />
               <button type="button" className={styles.reset} onClick={onReset}>
                 {widgetsPage.reset}
               </button>
@@ -68,19 +72,22 @@ export function SampleRow({
           {children}
         </Stage>
       </div>
-      <div className={styles.result}>{result}</div>
     </section>
   );
 }
 
-/** "Sample." at 640, the rest quiet, after a dashed mark: not real yet. */
-function SampleLabel() {
+/**
+ * "Sample." at 640, the rest quiet, after a dashed mark: not real yet. The
+ * full sentence once, on the first row; "Sample." alone after it.
+ */
+function SampleLabel({ short }: { short: boolean }) {
   const [first, ...rest] = widgetsPage.sampleLabel.split(". ");
   return (
     <p className={styles.sample}>
       <span className={styles.dashed} aria-hidden="true" />
       <span>
-        <strong>{first}.</strong> {rest.join(". ")}
+        <strong>{first}.</strong>
+        {short ? null : ` ${rest.join(". ")}`}
       </span>
     </p>
   );

@@ -6,8 +6,8 @@
   column-gap: var(--s2);
   align-items: baseline;
   max-inline-size: 15rem;
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
@@ -30,4 +30,11 @@
 
 .wide {
   max-inline-size: none;
+}
+
+/* On a narrow stage the label takes the full line, so it wraps less. */
+@container stage (width < 30rem) {
+  .label {
+    max-inline-size: none;
+  }
 }

@@ -87,7 +87,10 @@ export function TestIntuition({
                 aria-describedby={verdict ? whyId : undefined}
                 onClick={() => pick(answer)}
               >
-                <span className={styles.keyCell} aria-hidden="true">
+                <span
+                  className={styles.keyCell}
+                  aria-hidden={verdict ? "true" : undefined}
+                >
                   <span className={styles.key}>
                     {verdict === "right" ? (
                       <Icon name="tick" />

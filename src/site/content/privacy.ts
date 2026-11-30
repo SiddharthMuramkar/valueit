@@ -15,16 +15,16 @@ export type PrivacyRow = {
 };
 
 /** The words an undecided cell reads. */
-const notDecided = "Not decided yet";
+const notDecided = "Not decided yet.";
 
 const onlyYou =
   "You, and no other Student. Whether the owner may read them is not decided.";
-const storedHere = "Stored by ValueIt";
+const storedHere = "Stored by ValueIt.";
 const sentEachTurn = "Stored by ValueIt. Also sent to OpenAI with each turn.";
 
 export const privacy = {
   h1: "Privacy",
-  lead: "Written 30 November 2026. This page says only what is decided. Where something is not decided, it says so.",
+  lead: "This page says only what is decided. Where something is not decided, it says so.",
   aiLine:
     "The Chatbot is an AI model. Your messages go to OpenAI, whose model writes its replies.",
   webLine:
@@ -72,7 +72,7 @@ export const privacy = {
     {
       key: "account",
       what: "Your name and email from Google, your sign-ins, whether you are approved, and your usage",
-      who: "The owner",
+      who: "The owner.",
       where: storedHere,
       long: notDecided,
     },
@@ -86,16 +86,16 @@ export const privacy = {
     {
       key: "openai",
       what: "Your messages and picks, with the conversation so far, your amounts and the Lesson material",
-      who: "OpenAI, whose model writes the Chatbot's replies",
-      where: "OpenAI, with its storage switched off",
-      long: "Up to 30 days in OpenAI's abuse-monitoring logs, with exceptions OpenAI sets out",
+      who: "OpenAI, whose model writes the Chatbot's replies.",
+      where: "OpenAI, with its storage switched off.",
+      long: "Up to 30 days in OpenAI's abuse-monitoring logs, with exceptions OpenAI sets out.",
     },
     {
       key: "search",
-      what: "A short search phrase",
-      who: "A search service",
+      what: "A short search phrase, to find Lesson material",
+      who: "A search service, not OpenAI.",
       where:
-        "A search service. The phrase can hold your words; no name, conversation or account detail.",
+        "Sent to that service. The phrase can hold your words; no name, conversation or account detail.",
       long: "Set by the search service. Not checked yet.",
     },
     {

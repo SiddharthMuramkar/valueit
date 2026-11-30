@@ -111,4 +111,40 @@ describe("the payment-order split", () => {
     );
     expect(markup).not.toMatch(/data-spring="(maya|bank)\.gets"/);
   });
+
+  test("as a plan, every slot keeps its name", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="sale-split" build="plan" start={{ price: 8_000 }} />,
+    );
+    const slots = markup.match(
+      /<div[^>]*data-spring="slot:[^"]+"[^>]*>.*?<\/div>/g,
+    );
+    expect(slots).toHaveLength(2);
+    for (const slot of slots ?? []) {
+      expect(text(slot).trim()).not.toBe("");
+    }
+  });
+
+  test("first: only the bank's share is drawn; Maya's stays open", () => {
+    const markup = renderToStaticMarkup(
+      <Widget id="sale-split" build="first" start={{ price: 8_000 }} />,
+    );
+    const seen = text(markup);
+    expect(seen).toContain("The bank · gets 5,000");
+    expect(seen).toContain("Maya · gets ?");
+    expect(seen).not.toContain("gets 3,000");
+    expect(markup).toMatch(/data-spring="bank\.gets"/);
+    expect(markup).not.toMatch(/data-spring="maya\.gets"/);
+  });
+
+  test("a hole never shows a bare minus: the bank's says what it lost", () => {
+    const markup = at({ price: 0 });
+    const holes = markup.match(
+      /<div[^>]*data-spring="hole:[^"]+"[^>]*>.*?<\/div>/g,
+    );
+    expect(holes).toHaveLength(2);
+    for (const hole of holes ?? []) {
+      expect(text(hole)).toMatch(/− lost \d/);
+    }
+  });
 });

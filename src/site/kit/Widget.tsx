@@ -58,6 +58,12 @@ export type WidgetProps = {
   start?: Readonly<Record<string, number>>;
   /** Say in the Widget's head that it is a sample set up for the page, with Reset beside it. */
   sample?: boolean;
+  /**
+   * How much of the sample label to print. "short" prints only its first
+   * part ("Sample."), with the same mark; a screen reader still hears the
+   * whole sentence. "full" by default.
+   */
+  sampleNote?: "full" | "short";
   /** Offer Reset beside the sample label. On whenever `sample` is. */
   reset?: boolean;
   /** The level of the title's heading. */
@@ -86,6 +92,11 @@ export type WidgetProps = {
   announce?: boolean;
   /** For placing the Widget in a page's layout. */
   className?: string;
+  /**
+   * Put the controls right under the picture, above the ledger, where a
+   * first screen asks the visitor to move one. Below the ledger by default.
+   */
+  controlsFirst?: boolean;
 };
 
 /** Blocks in the tallest stack: how long the blocks take to land. */
@@ -146,6 +157,7 @@ export function Widget({
   controls,
   start,
   sample = false,
+  sampleNote = "full",
   reset: offerReset = sample,
   headingLevel = 3,
   showTitle = true,
@@ -155,6 +167,7 @@ export function Widget({
   onChange,
   announce: announceChanges = true,
   className,
+  controlsFirst = false,
 }: WidgetProps) {
   const def = registry[id];
   const shown = controls
@@ -287,6 +300,26 @@ export function Widget({
       {def.title}
     </Heading>
   );
+  const controlRow =
+    shown.length > 0 ? (
+      <div className={styles.controls} data-count={shown.length}>
+        {shown.map((control) => {
+          const Control = control.options ? SwitchControl : RangeControl;
+          return (
+            <Control
+              key={control.key}
+              control={control}
+              value={state.values[control.key]}
+              by={last?.key === control.key ? last.by : null}
+              pointed={state.pointed === control.key}
+              held={hand.holding === control.key}
+              lit={controlLit(control.key)}
+              onInput={(value) => commit(control.key, value, "student")}
+            />
+          );
+        })}
+      </div>
+    ) : null;
   return (
     <figure
       ref={rootRef}
@@ -305,7 +338,12 @@ export function Widget({
           {title}
           {sample ? (
             <p className={shell.sample}>
-              <b>{sampleFirst}</b> {sampleRest}
+              <b>{sampleFirst}</b>{" "}
+              {sampleNote === "short" ? (
+                <span className={styles.visuallyHidden}>{sampleRest}</span>
+              ) : (
+                <span className={shell.sampleRest}>{sampleRest}</span>
+              )}
             </p>
           ) : null}
         </div>
@@ -336,6 +374,7 @@ export function Widget({
           lay={lay}
         />
       </div>
+      {controlsFirst ? controlRow : null}
       {announceChanges ? (
         <p
           className={styles.visuallyHidden}
@@ -361,25 +400,7 @@ export function Widget({
           {handLine}
         </p>
       ) : null}
-      {shown.length > 0 ? (
-        <div className={styles.controls} data-count={shown.length}>
-          {shown.map((control) => {
-            const Control = control.options ? SwitchControl : RangeControl;
-            return (
-              <Control
-                key={control.key}
-                control={control}
-                value={state.values[control.key]}
-                by={last?.key === control.key ? last.by : null}
-                pointed={state.pointed === control.key}
-                held={hand.holding === control.key}
-                lit={controlLit(control.key)}
-                onInput={(value) => commit(control.key, value, "student")}
-              />
-            );
-          })}
-        </div>
-      ) : null}
+      {controlsFirst ? null : controlRow}
       {sample && offerReset ? (
         <button
           type="button"
@@ -388,6 +409,11 @@ export function Widget({
         >
           {words.shell.reset}
         </button>
+      ) : null}
+      {sample && sampleNote === "full" ? (
+        <p className={shell.sampleFoot} aria-hidden="true">
+          {sampleRest}
+        </p>
       ) : null}
     </figure>
   );

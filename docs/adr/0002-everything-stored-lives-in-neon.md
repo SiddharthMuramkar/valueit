@@ -4,9 +4,9 @@ Use one project in the owner's existing Neon organisation. Postgres holds Lesson
 
 ## Access and previews
 
-Google sign-in through Neon establishes a person's identity. The owner grants or removes Student access in ValueIt's admin page. Check the current approval on the server before serving private Lesson content or operating on Student data. Only the owner can change approvals or start a production import. [Sign-in decision](https://github.com/SiddharthMuramkar/valueit/issues/5)
+Google sign-in establishes a person's identity. It ran through Neon's managed sign-in until it [moved inside ValueIt](0005-sign-in-runs-inside-valueit.md). The owner grants or removes Student access in ValueIt's admin page. Check the current approval on the server before serving private Lesson content or operating on Student data. Only the owner can change approvals or start a production import. [Sign-in decision](https://github.com/SiddharthMuramkar/valueit/issues/5)
 
-Use a separate production branch and seed the project's default branch with test data and test accounts. Neon creates previews from that default branch, including its authentication state and storage. Give each preview its own credentials and enable deletion of obsolete branches in the integration. The architecture check includes completing Google sign-in on a real preview URL and exercising pending, approved and revoked access. [Neon-managed integration](https://neon.com/docs/guides/neon-managed-vercel-integration) · [Architecture and key ownership](https://github.com/SiddharthMuramkar/valueit/issues/19)
+Use a separate production branch and seed the project's default branch with test data and test accounts. Neon creates previews from that default branch, including its authentication state and storage. Give each preview its own credentials and enable deletion of obsolete branches in the integration. The architecture check includes completing Google sign-in on a real preview URL and exercising pending, approved and revoked access. Since [sign-in moved inside ValueIt](0005-sign-in-runs-inside-valueit.md), a branch no longer brings its own sign-in. [Neon-managed integration](https://neon.com/docs/guides/neon-managed-vercel-integration) · [Architecture and key ownership](https://github.com/SiddharthMuramkar/valueit/issues/19)
 
 ## Reproducing a Lesson's figures
 

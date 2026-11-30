@@ -17,7 +17,12 @@ export function Problem() {
   const answers = [`#${wrongId}`, `#${teacherId}`, `#${heroId}`];
   return (
     <Section id="problem" labelledBy="problem-title">
-      <Heading level={2} size="title" id="problem-title" className={styles.h2}>
+      <Heading
+        level={2}
+        size="headline"
+        id="problem-title"
+        className={styles.h2}
+      >
         {home.problem.h2}
       </Heading>
       <div className={styles.rows}>

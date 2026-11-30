@@ -80,6 +80,10 @@
   --text-ui: 0.875rem;
   --text-ui--line-height: 1.35;
   --text-ui--letter-spacing: -0.003em;
+  /* A sentence set small (a note, a footer line): never under 16px on a phone,
+     the ui size from 40rem. Labels of a word or two keep --text-ui or --text-micro. */
+  --text-note: 1rem;
+  --text-note--line-height: 1.45;
   --text-body: clamp(1.03125rem, 0.7716rem + 0.3846vw, 1.125rem);
   --text-body--line-height: 1.6;
   --text-body--letter-spacing: -0.004em;
@@ -234,6 +238,7 @@
   :root {
     --gutter: 1.5rem;
     --section-space: var(--s9);
+    --text-note: var(--text-ui);
   }
 }
 

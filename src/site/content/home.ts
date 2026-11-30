@@ -3,6 +3,8 @@
  * marks a figure the page fills in; sections/home holds the code that does.
  */
 export const home = {
+  /** After the first demo has said it in full, later demos carry only the word. */
+  recordingShort: "Recording.",
   hero: {
     headline: "A guided finance Course that answers back.",
     lead: "A Chatbot teaches one idea at a time, beside a Widget you can move.",
@@ -16,10 +18,12 @@ export const home = {
     facts: [
       "Five Topics planned, about 137 Lessons",
       "About 25 minutes a Lesson",
-      "There is no score",
+      "One idea at a time",
       "Opening, by invitation",
     ],
     factsName: "Facts",
+    sampleLink: "Go through a sample Lesson",
+    askNote: "By invitation. Ask with your Google account.",
   },
 
   problem: {
@@ -38,14 +42,14 @@ export const home = {
     /** Sentences 2, 3 and 4 link to the sections that answer them. */
     xrefs: [
       "A wrong pick is a step",
-      "Chatbot and Widget, one teacher",
+      "See the Chatbot change the Widget, below",
       "Drag the bank loan, at the top",
     ],
   },
 
   teacher: {
     h2: "Chatbot and Widget, one teacher.",
-    para: "The Chatbot sees what you set on the Widget, and it can change it. When it does, the blocks move and a line says what it changed. They are one teacher.",
+    para: "The Chatbot sees what you set on the Widget, and it can change it. When it does, the blocks move and a line says what it changed.",
     /** [Maya] and [The bank] are coloured words that light their blocks. */
     recorded: {
       opening: "Maya's company got its money from two places.",
@@ -132,6 +136,6 @@ export const home = {
   access: {
     h2: "How to get in.",
     sentences:
-      "Access is by invitation: signing in is how you ask. So far the owner is the only Student, and no Lesson is open yet.",
+      "Access is by invitation. Ask with your Google account. So far the owner is the only Student, and no Lesson is open yet.",
   },
 } as const;

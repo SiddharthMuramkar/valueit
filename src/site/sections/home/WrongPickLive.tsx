@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
-import { shared } from "@/site/content/shared";
 import { Widget } from "@/site/kit/Widget";
 import { TestIntuition, type TestIntuitionAnswers } from "@/site/lesson/parts";
 import { Stage } from "@/site/ui/Stage";
@@ -35,27 +34,22 @@ const answers: TestIntuitionAnswers = [
 ];
 
 /**
- * The stage of "A wrong pick is a step". Until a pick the split is a dashed
- * plan; any pick lets the Chatbot's hand draw it, the bank's 5,000 first.
+ * The stage of "A wrong pick is a step". Until a pick the split is a named
+ * plan. A wrong pick lets the Chatbot's hand draw the bank's slot only, up to
+ * its 5,000, so Maya's share stays open; the right pick draws the whole split.
  * "Ask it again" starts over. Nothing is counted.
  */
 export function WrongPickLive() {
   const [round, setRound] = useState(0);
-  const [picked, setPicked] = useState(false);
+  const [pick, setPick] = useState<"none" | "wrong" | "right">("none");
+  const picked = pick !== "none";
   const question = useRef<HTMLDivElement>(null);
   // After "Ask it again" the button hides, so focus goes to the first answer.
   useEffect(() => {
     if (round > 0) question.current?.querySelector("button")?.focus();
   }, [round]);
   return (
-    <Stage
-      slot={
-        <span className={styles.labels}>
-          <SampleLabel text={shared.recordingLabel} />
-          <SampleLabel text={shared.sampleLabel} />
-        </span>
-      }
-    >
+    <Stage slot={<SampleLabel text={home.recordingShort} />}>
       <div className={styles.play}>
         <Widget
           key={round}
@@ -63,8 +57,9 @@ export function WrongPickLive() {
           controls={[]}
           start={{ price: 8_000, loan: 5_000 }}
           lay="flat"
-          build={picked ? "done" : "plan"}
-          showTitle={false}
+          build={
+            pick === "right" ? "done" : pick === "wrong" ? "first" : "plan"
+          }
           headingLevel={3}
           className={styles.widget}
         />
@@ -81,7 +76,7 @@ export function WrongPickLive() {
             question={w.question}
             answers={answers}
             hint={w.hint}
-            onPick={() => setPicked(true)}
+            onPick={(_, right) => setPick(right ? "right" : "wrong")}
           />
         </div>
         <p className={styles.note}>{w.note}</p>
@@ -92,7 +87,7 @@ export function WrongPickLive() {
             aria-hidden={!picked}
             tabIndex={picked ? undefined : -1}
             onClick={() => {
-              setPicked(false);
+              setPick("none");
               setRound((n) => n + 1);
             }}
           >

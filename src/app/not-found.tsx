@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "@/site/content/not-found";
 import { route } from "@/site/content/routes";
 import { words } from "@/site/kit/words";
+import { metadataBase, shareImage } from "@/site/seo/metadata";
 import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
@@ -14,8 +15,15 @@ import site from "./(site)/layout.module.css";
 import styles from "./not-found.module.css";
 
 export const metadata: Metadata = {
+  metadataBase,
   title: notFound.title,
   description: notFound.description,
+  openGraph: {
+    title: notFound.title,
+    description: notFound.description,
+    images: [shareImage],
+  },
+  twitter: { card: "summary_large_image", images: [shareImage] },
 };
 
 const sheet = words["balance-sheet"];

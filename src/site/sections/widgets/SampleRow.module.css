@@ -15,6 +15,12 @@
   scroll-margin-block-start: calc(var(--s5) - var(--section-space) / 2);
 }
 
+/* The intro's own space already sits above the first row. */
+.row:first-child {
+  padding-block-start: 0;
+  scroll-margin-block-start: var(--s5);
+}
+
 /* Placeholder heights where a Widget's narrow layout grows with what it
    holds rather than with its proportions, measured at 390px. */
 @container page (width < 40rem) {
@@ -54,6 +60,12 @@
 .row + .row {
   content-visibility: auto;
   contain-intrinsic-block-size: auto var(--estimate);
+}
+
+/* One column: the wrapper steps aside so name, stage and result keep
+   their own grid areas. */
+.text {
+  display: contents;
 }
 
 .head {
@@ -112,6 +124,12 @@
 .stage {
   grid-area: stage;
   min-inline-size: 0;
+
+  /* The Stage's slot wraps under the title: give it the whole line, so
+     Reset sits at the stage's right edge, not after the label. */
+  & div:has(> .slot) {
+    flex: 1 1 100%;
+  }
 }
 
 .result {
@@ -134,16 +152,27 @@
     grid-template-areas: none;
   }
 
+  /* Name, sentence and result stay beside the stage while a tall Widget
+     scrolls past, so the result sentence is in view as the figures move. */
+  .text {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-column: text;
+    align-self: start;
+    align-content: start;
+    row-gap: var(--s5);
+    position: sticky;
+    inset-block-start: var(--header-height);
+  }
+
   /* The name's cap level with the stage title's, inside the stage padding. */
   .head {
-    grid-row: 1;
-    grid-column: text;
+    grid-area: auto;
     padding-block-start: var(--s5);
   }
 
   .result {
-    grid-row: 2;
-    grid-column: text;
+    grid-area: auto;
   }
 
   .stage {
@@ -188,6 +217,7 @@
 .reset {
   position: relative;
   flex: none;
+  margin-inline-start: auto;
   block-size: 2.25rem;
   padding-inline: 0.875rem;
   border: 1px solid var(--color-edge);
@@ -214,6 +244,11 @@
   &:active {
     translate: 0 1px;
     background-color: var(--color-wash-strong);
+  }
+
+  /* A thumb's size where the pointer is a finger. */
+  @media (pointer: coarse) {
+    block-size: 2.75rem;
   }
 }
 

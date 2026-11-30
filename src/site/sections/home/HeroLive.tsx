@@ -36,6 +36,7 @@ export function HeroLive() {
               showTitle={false}
               headingLevel={3}
               className={styles.widget}
+              controlsFirst
               announce={false}
               onChange={(values) => {
                 setLoan(values.loan);

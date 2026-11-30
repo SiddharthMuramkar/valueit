@@ -66,9 +66,9 @@ describe("sentences the rules catch", () => {
 
 describe("sentences the rules let through", () => {
   test.each([
-    "A guided course in finance.",
+    "A guided Course in finance.",
     "Built for learning, not for advice.",
-    "ValueIt is independent. It is not affiliated with Aswath Damodaran or NYU Stern, and neither has endorsed it. It follows the order of the Classes he publishes online and teaches in its own words. His Classes are free on his own site, and they are good.",
+    "ValueIt is independent. It is not affiliated with Aswath Damodaran or NYU Stern, and neither has endorsed it. It follows the order of the Classes he publishes online and teaches in its own words.",
     "Each Lesson follows one Lesson Plan.",
     "The Chatbot builds each Widget live from Building blocks.",
     "A Test intuition has four answers and one right.",

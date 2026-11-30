@@ -33,11 +33,11 @@ export async function resetMadeUpAccounts(databaseUrl: string) {
   const sql = await testCopy(databaseUrl);
   const written = await sql`
     INSERT INTO people (id, email, name, access, is_owner)
-    SELECT identity.id::text, identity.email, identity.name,
+    SELECT identity.id, identity.email, identity.name,
            account.access::access, account."isOwner"
     FROM jsonb_to_recordset(${JSON.stringify(madeUpAccounts)}::jsonb)
       AS account (email text, access text, "isOwner" boolean)
-    JOIN neon_auth."user" AS identity ON identity.email = account.email
+    JOIN sign_in_identities AS identity ON identity.email = account.email
     ON CONFLICT (id) DO UPDATE SET
       email = EXCLUDED.email,
       name = EXCLUDED.name,

@@ -51,7 +51,7 @@ test("each sample rests already proving its point", () => {
     "Rent is 8,500. Gross profit did not move. Operating profit is 14,500; net income is 10,500.",
   );
   expect(resultAtRest("cashBridge")).toBe(
-    "Net income is 18,000, but cash rose by only 11,000, to 13,000.",
+    "Net income is 10,500, but cash rose by only 3,500, to 5,500.",
   );
 });
 
@@ -62,14 +62,23 @@ test("a move puts the visitor's figure in strong type", () => {
     <>{fill(sample.result({ loan: 5_000, price: 3_000 }), true)}</>,
   );
   expect(moved).toBe(
-    "Sold for <strong>3,000</strong>: the bank gets all of it. Maya gets nothing, and owes nothing more.",
+    "Sold for <strong>3,000</strong>: the bank gets 3,000 of the 5,000 it is owed. Maya gets nothing, loses her 6,000, and owes nothing more.",
   );
 });
 
 test("the page says the cart is a made-up company and has every sample name", () => {
   const text = textOf(html);
-  expect(text).toContain("a made-up company");
+  const madeUp = widgetsPage.lead.match(/a made‑up company/)?.[0];
+  expect(madeUp).toBeDefined();
+  expect(text).toContain(madeUp);
   for (const { key } of sampleOrder) {
     expect(text).toContain(widgetsPage[key].name);
   }
+});
+
+test("every sample is labelled, and the full label is said once", () => {
+  const text = textOf(html);
+  const rest = widgetsPage.sampleLabel.split(". ").slice(1).join(". ");
+  expect(text.split(rest)).toHaveLength(2);
+  expect(html.match(/<strong>Sample\.<\/strong>/g)).toHaveLength(7);
 });

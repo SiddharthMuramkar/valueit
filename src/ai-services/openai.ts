@@ -1,12 +1,7 @@
 import OpenAI from "openai";
-import type { StudentDid } from "@/lesson-attempts/exchange";
-import type { AiServices, TeachingTurn } from "./ai-services";
-
-/** The one model every model job uses. No other is ever substituted. */
-const model = "gpt-6.2-sol";
-
-/** How hard the model thinks, set by name for each model job. */
-const effort = { teach: "xhigh" } as const;
+import type { StudentDid, TryAgain } from "@/lesson-attempts/exchange";
+import type { ModelPath, Taught, TeachingTurn, Used } from "./ai-services";
+import { effort, model } from "./model-jobs";
 
 function client() {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -16,32 +11,83 @@ function client() {
 }
 
 /** The real path: OpenAI's own SDK and the Responses API. */
-export const openAi: AiServices = {
+export const openAi: ModelPath = {
   async teach(turn) {
-    const response = await client().responses.create({
-      model,
-      reasoning: { effort: effort.teach },
-      // Standard processing: no paid speed lane.
-      service_tier: "default",
-      // ValueIt's database is the record of the conversation. OpenAI keeps
-      // none of it, and hands back its reasoning for use inside the turn.
-      store: false,
-      instructions: briefing(turn),
-      input: [
-        ...turn.conversation.flatMap(({ did, reply }) => [
-          whatTheStudentDid(did),
-          { role: "assistant", phase: "final_answer", content: reply } as const,
-        ]),
-        whatTheStudentDid(turn.did),
-      ],
-    });
-    const reply = response.output_text.trim();
-    if (response.status !== "completed" || !reply) {
-      throw new Error(`The model gave no finished reply (${response.status})`);
+    let response: OpenAI.Responses.Response;
+    try {
+      response = await client().responses.create({
+        model,
+        reasoning: { effort: effort.teach },
+        // Standard processing: no paid speed lane.
+        service_tier: "default",
+        // ValueIt's database is the record of the conversation. OpenAI keeps
+        // none of it, and hands back its reasoning for use inside the turn.
+        store: false,
+        instructions: briefing(turn),
+        input: [
+          ...turn.conversation.flatMap(({ did, reply }) => [
+            whatTheStudentDid(did),
+            {
+              role: "assistant",
+              phase: "final_answer",
+              content: reply,
+            } as const,
+          ]),
+          whatTheStudentDid(turn.did),
+        ],
+      });
+    } catch (error) {
+      return { result: { ended: "try again", because: failure(error) } };
     }
-    return reply;
+    return { result: taughtBy(response), used: usedBy(response) };
   },
 };
+
+/** How much the call used, as OpenAI reported it with the response. */
+function usedBy({ usage }: OpenAI.Responses.Response): Used | undefined {
+  return (
+    usage && {
+      inputTokens: usage.input_tokens,
+      outputTokens: usage.output_tokens,
+    }
+  );
+}
+
+/**
+ * OpenAI's answers that stop ValueIt's requests until someone acts: the
+ * spending limit or too many requests, and a key it will not take.
+ */
+const stops = new Set([401, 403, 429]);
+
+/**
+ * Why the call to OpenAI came to nothing. An error that is not about the call
+ * is ValueIt's own, and is thrown.
+ */
+function failure(error: unknown): TryAgain {
+  if (!(error instanceof OpenAI.APIError)) throw error;
+  console.error("The call to OpenAI failed:", error.message);
+  return error.status && stops.has(error.status) ? "stopped" : "failed";
+}
+
+/** How the model's response ended the turn. */
+function taughtBy(response: OpenAI.Responses.Response): Taught {
+  if (response.status === "incomplete") {
+    return { ended: "try again", because: "cut short" };
+  }
+  if (response.status !== "completed") {
+    return { ended: "try again", because: "failed" };
+  }
+  const refusal = response.output
+    .flatMap((item) => (item.type === "message" ? item.content : []))
+    .flatMap((part) => (part.type === "refusal" ? [part.refusal] : []))
+    .join("\n")
+    .trim();
+  if (refusal) return { ended: "declined", reply: refusal };
+
+  const reply = response.output_text.trim();
+  if (!reply) return { ended: "try again", because: "empty" };
+  return { ended: "answered", reply };
+}
 
 function briefing({ standingRules, plan, idea, buildingBlocks }: TeachingTurn) {
   return `${standingRules.trim()}

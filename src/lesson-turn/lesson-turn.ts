@@ -3,8 +3,12 @@
 // exchange once the turn has ended.
 
 import type { Person } from "@/access/access";
-import { aiServices } from "@/ai-services/ai-services";
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import { aiServicesFor } from "@/ai-services/ai-services";
+import type {
+  Exchange,
+  StudentDid,
+  TryAgain,
+} from "@/lesson-attempts/exchange";
 import {
   attemptAt,
   hasOpenedIdea,
@@ -14,20 +18,29 @@ import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
 /**
- * Takes one turn of the Student's attempt at a Lesson, and returns the saved
- * exchange with the Widget the reply built. Returns nothing when what the
- * Student did cannot start a turn now: the Chatbot opens an idea once and
- * speaks first, and two turns at once cannot both end.
+ * How a turn came out: it ended, answered or declined, and was saved, and the
+ * saved exchange carries the Widget the reply built; or it came to nothing,
+ * and the Student is offered Try again.
+ */
+export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
+
+/**
+ * Takes one turn of the Student's attempt at a Lesson. Returns nothing when
+ * what the Student did cannot start a turn now: the Chatbot opens an idea once
+ * and speaks first, and two turns at once cannot both end.
+ *
+ * Only a turn that has ended is saved. A turn that comes to nothing leaves the
+ * conversation as it was, so trying again carries on from the last saved turn.
  */
 export async function takeTurn(
   student: Person,
   lesson: number,
   did: StudentDid,
-): Promise<Exchange | undefined> {
+): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
   if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
 
-  const reply = await aiServices().teach({
+  const taught = await aiServicesFor(student).teach({
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
     idea: {
@@ -40,9 +53,14 @@ export async function takeTurn(
     conversation: attempt.conversation,
     did,
   });
+  if (taught.ended === "try again") return { tryAgain: taught.because };
+
   // Read whole before anything is saved: a turn whose Widget cannot be shown
   // has not ended.
-  const { words, widget } = readReply(reply);
-  const exchange = await saveExchange(attempt, did, words);
-  return exchange && { ...exchange, ...(widget && { widget }) };
+  const { words, widget } = readReply(taught.reply);
+  const saved = await saveExchange(attempt, did, {
+    ended: taught.ended,
+    reply: words,
+  });
+  return saved && { saved: { ...saved, ...(widget && { widget }) } };
 }

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { aiServices, type TeachingTurn } from "@/ai-services/ai-services";
+import { modelPath, type TeachingTurn } from "@/ai-services/ai-services";
 
 const opening: TeachingTurn = {
   standingRules: "Speak first.",
@@ -18,7 +18,12 @@ const opening: TeachingTurn = {
 const question: TeachingTurn = {
   ...opening,
   conversation: [
-    { idea: 1, did: { kind: "opened" }, reply: "Welcome to the stand." },
+    {
+      idea: 1,
+      did: { kind: "opened" },
+      ended: "answered",
+      reply: "Welcome to the stand.",
+    },
   ],
   did: { kind: "said", words: "What is profit?" },
 };
@@ -32,7 +37,7 @@ test("the scripted stand-in cannot be chosen on Production", () => {
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("VALUEIT_AI_SERVICES", "stand-in");
 
-  expect(() => aiServices()).toThrow("cannot be chosen on Production");
+  expect(() => modelPath()).toThrow("cannot be chosen on Production");
 });
 
 test("outside Production the stand-in gives the same scripted reply every time, and calls nobody", async () => {
@@ -42,15 +47,24 @@ test("outside Production the stand-in gives the same scripted reply every time, 
   vi.stubGlobal("fetch", fetch);
 
   const replies = [
-    await aiServices().teach(opening),
-    await aiServices().teach(opening),
-    await aiServices().teach(question),
+    await modelPath().teach(opening),
+    await modelPath().teach(opening),
+    await modelPath().teach(question),
   ];
 
-  expect(replies).toEqual([
-    "Scripted reply 1: opening idea 1, “What the stand earns”.",
-    "Scripted reply 1: opening idea 1, “What the stand earns”.",
-    "Scripted reply 2: you said “What is profit?”.",
+  expect(replies.map(({ result }) => result)).toEqual([
+    {
+      ended: "answered",
+      reply: "Scripted reply 1: opening idea 1, “What the stand earns”.",
+    },
+    {
+      ended: "answered",
+      reply: "Scripted reply 1: opening idea 1, “What the stand earns”.",
+    },
+    {
+      ended: "answered",
+      reply: "Scripted reply 2: you said “What is profit?”.",
+    },
   ]);
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -88,7 +102,7 @@ const answered = (words: string) =>
 test("the real path sends store: false, the chosen model and the named effort, with no paid call", async () => {
   const sent = inPlaceOfOpenAi(() => answered("Welcome to the stand."));
 
-  const reply = await aiServices().teach(opening);
+  const { result } = await modelPath().teach(opening);
 
   expect(sent).toHaveLength(1);
   expect(sent[0].url).toBe("https://api.openai.com/v1/responses");
@@ -98,7 +112,7 @@ test("the real path sends store: false, the chosen model and the named effort, w
     service_tier: "default",
     store: false,
   });
-  expect(reply).toBe("Welcome to the stand.");
+  expect(result).toEqual({ ended: "answered", reply: "Welcome to the stand." });
 });
 
 type Sent = {
@@ -109,7 +123,7 @@ type Sent = {
 test("the real path sends the standing rules, the Plan, the current idea and the conversation so far", async () => {
   const sent = inPlaceOfOpenAi(() => answered("What is left of sales."));
 
-  await aiServices().teach(question);
+  await modelPath().teach(question);
 
   const { instructions, input } = sent[0].body as Sent;
   expect(instructions).toContain("Speak first.");
@@ -128,8 +142,8 @@ test("the real path sends the standing rules, the Plan, the current idea and the
 test("the real path sends the description of the Building blocks with every turn", async () => {
   const sent = inPlaceOfOpenAi(() => answered("What is left of sales."));
 
-  await aiServices().teach(opening);
-  await aiServices().teach(question);
+  await modelPath().teach(opening);
+  await modelPath().teach(question);
 
   for (const { body } of sent) {
     expect((body as Sent).instructions).toContain(
@@ -142,24 +156,172 @@ test("the real path sends the description of the Building blocks with every turn
 test("on an opening the real path tells the model what the Student did, with no words in the Student's name", async () => {
   const sent = inPlaceOfOpenAi(() => answered("Welcome to the stand."));
 
-  await aiServices().teach(opening);
+  await modelPath().teach(opening);
 
   const { input } = sent[0].body as Sent;
   expect(input.length).toBeGreaterThan(0);
   expect(input.filter(({ role }) => role === "user")).toHaveLength(0);
 });
 
-test("a call that fails is not made again by itself", async () => {
+test("a call OpenAI fails comes back as try again, and is not made again by itself", async () => {
   const sent = inPlaceOfOpenAi(
     () => new Response("overloaded", { status: 503 }),
   );
 
-  await expect(aiServices().teach(opening)).rejects.toThrow();
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "failed" });
   expect(sent).toHaveLength(1);
 });
 
-test("a reply with no words is a failure, not an answer", async () => {
-  inPlaceOfOpenAi(() => answered(""));
+test("a reply with no words comes back as try again, not an answer", async () => {
+  inPlaceOfOpenAi(() => answered("  "));
 
-  await expect(aiServices().teach(opening)).rejects.toThrow();
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "empty" });
+});
+
+/** A reply in which the model refused, as the Responses API sends one back. */
+const refused = (words: string) =>
+  Response.json({
+    id: "resp_made_up",
+    object: "response",
+    status: "completed",
+    output: [
+      {
+        type: "message",
+        id: "msg_made_up",
+        role: "assistant",
+        status: "completed",
+        content: [{ type: "refusal", refusal: words }],
+      },
+    ],
+  });
+
+test("a refusal from the model comes back as declined, with the model's words", async () => {
+  inPlaceOfOpenAi(() => refused("I can't help with that."));
+
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({
+    ended: "declined",
+    reply: "I can't help with that.",
+  });
+});
+
+test("a reply cut short comes back as try again", async () => {
+  inPlaceOfOpenAi(() =>
+    Response.json({
+      id: "resp_made_up",
+      object: "response",
+      status: "incomplete",
+      incomplete_details: { reason: "max_output_tokens" },
+      output: [
+        {
+          type: "message",
+          id: "msg_made_up",
+          role: "assistant",
+          status: "incomplete",
+          content: [
+            { type: "output_text", text: "Profit is what", annotations: [] },
+          ],
+        },
+      ],
+    }),
+  );
+
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "cut short" });
+});
+
+test("a failed connection comes back as try again, and is not made again by itself", async () => {
+  const sent = inPlaceOfOpenAi(() => {
+    throw new TypeError("fetch failed");
+  });
+
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "failed" });
+  expect(sent).toHaveLength(1);
+});
+
+/** OpenAI's answer when the project's spending limit stops a request. */
+const overTheLimit = () =>
+  Response.json(
+    {
+      error: {
+        message: "You exceeded your current quota.",
+        type: "insufficient_quota",
+        param: null,
+        code: "insufficient_quota",
+      },
+    },
+    { status: 429 },
+  );
+
+test("a request OpenAI stops, as at the spending limit, comes back as stopped, and is not made again by itself", async () => {
+  const sent = inPlaceOfOpenAi(overTheLimit);
+
+  const { result } = await modelPath().teach(opening);
+
+  expect(result).toEqual({ ended: "try again", because: "stopped" });
+  expect(sent).toHaveLength(1);
+});
+
+test("the real path reports how much each call used, and nothing when no reply came back", async () => {
+  inPlaceOfOpenAi(() =>
+    Response.json({
+      id: "resp_made_up",
+      object: "response",
+      status: "completed",
+      output: [
+        {
+          type: "message",
+          id: "msg_made_up",
+          role: "assistant",
+          status: "completed",
+          content: [{ type: "output_text", text: "Welcome.", annotations: [] }],
+        },
+      ],
+      usage: {
+        input_tokens: 5120,
+        input_tokens_details: { cached_tokens: 0, cache_write_tokens: 0 },
+        output_tokens: 2048,
+        output_tokens_details: { reasoning_tokens: 1900 },
+        total_tokens: 7168,
+      },
+    }),
+  );
+  const answeredCall = await modelPath().teach(opening);
+
+  inPlaceOfOpenAi(overTheLimit);
+  const stoppedCall = await modelPath().teach(opening);
+
+  expect(answeredCall.used).toEqual({ inputTokens: 5120, outputTokens: 2048 });
+  expect(stoppedCall.used).toBeUndefined();
+});
+
+test("whatever OpenAI answers, each turn is one request naming the chosen model, with no other model tried after it", async () => {
+  const answers = {
+    answered: () => answered("Welcome to the stand."),
+    refused: () => refused("I can't help with that."),
+    "came back empty": () => answered(""),
+    "failed in OpenAI": () => new Response("overloaded", { status: 503 }),
+    "was stopped": overTheLimit,
+    "lost the connection": () => {
+      throw new TypeError("fetch failed");
+    },
+  };
+
+  for (const [what, answer] of Object.entries(answers)) {
+    const sent = inPlaceOfOpenAi(answer);
+    await modelPath().teach(question);
+
+    expect(
+      sent.map(({ body }) => body.model),
+      `when the call ${what}`,
+    ).toEqual(["gpt-6.2-sol"]);
+  }
 });

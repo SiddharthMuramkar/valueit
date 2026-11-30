@@ -7,7 +7,7 @@ import {
   hasOpenedIdea,
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
-import { onScreen } from "@/widgets/saved-widgets";
+import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { TestIntuition } from "./test-intuition";
 import { WidgetPane, WidgetStage } from "./widget-pane";
@@ -15,7 +15,8 @@ import { WidgetPane, WidgetStage } from "./widget-pane";
 /**
  * The Lesson screen: the Chatbot on the left, the Widget on the right, with
  * the idea's Test intuition beneath the Widget. The screen itself never
- * scrolls. Only the conversation does. Once the Student reaches "What to
+ * scrolls. The conversation does, and the Widget pane only when the Widget
+ * and its Test intuition cannot both fit. Once the Student reaches "What to
  * keep", the Lesson is finished and the screen shows the Plan's summary.
  */
 export function LessonScreen({
@@ -90,7 +91,7 @@ export function LessonScreen({
         className="grid min-h-0 grid-cols-[48%_52%]"
       >
         <WidgetStage
-          saved={onScreen(attempt.widgets)[0]}
+          saved={widgetsOnScreen(attempt.widgets)[0]}
           amountsAddress={`${lessonAddress}/amounts`}
           attemptNumber={attempt.number}
         >

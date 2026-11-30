@@ -75,9 +75,11 @@ const testIntuitionOn = (page: Page) =>
 const answerOn = (page: Page, text: string) =>
   testIntuitionOn(page).getByRole("button", { name: text });
 
-const goOnOn = (page: Page) => page.getByRole("button", { name: "Go on" });
+const goOnOn = (page: Page) =>
+  page.getByRole("button", { name: "Go on", exact: true });
 
-const stuckOn = (page: Page) => page.getByRole("button", { name: "I’m stuck" });
+const stuckOn = (page: Page) =>
+  page.getByRole("button", { name: "I’m stuck", exact: true });
 
 /**
  * Starts the Student's attempt at Lesson 1 on the made-up Lesson, before they
@@ -248,12 +250,12 @@ test("a wrong pick is recorded, marked with a cross and a word, and explained on
   const { email, page } = newStudent;
   await openTheMadeUpLesson(newStudent);
   await goOnTo(page, 2);
-  // Idea 2's Widget brief, W1, has no Widget scripted yet.
+  // W1 is on screen until the explanation builds W2.
   await expect(
     widgetPaneOn(page).getByRole("heading", {
-      name: "The cart's balance sheet",
+      name: "Who paid for the cart",
     }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 
   await answerOn(page, firstB).click();
 

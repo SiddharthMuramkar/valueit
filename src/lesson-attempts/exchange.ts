@@ -41,6 +41,8 @@ export type Exchange = {
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;
+  /** Answered, or declined: the model refused, and the reply is its refusal. */
+  ended: "answered" | "declined";
   reply: string;
   /** The amounts the reply set on a Widget on screen. */
   amountsSet: AmountSet[];
@@ -52,8 +54,24 @@ export type Exchange = {
   widget?: SavedWidget;
 };
 
+/**
+ * Why a turn ended in Try again, with nothing saved: the call failed, was cut
+ * short, came back empty, or OpenAI stopped it.
+ */
+export type TryAgain = "failed" | "cut short" | "empty" | "stopped";
+
 /** The longest message a Student can send, in characters. */
 export const longestMessage = 2000;
+
+/** Whether the Chatbot has opened an idea: it opens each one once. */
+export function hasOpened(
+  idea: number,
+  conversation: Pick<Exchange, "idea" | "did">[],
+) {
+  return conversation.some(
+    (exchange) => exchange.idea === idea && exchange.did.kind === "opened",
+  );
+}
 
 /** The picks made on one Test intuition, oldest first. */
 export function picksOn(
@@ -77,7 +95,5 @@ export function mayGoOn(
   if (idea.testIntuition !== undefined) {
     return picksOn(idea.testIntuition, conversation).some(({ right }) => right);
   }
-  return conversation.some(
-    ({ idea: on, did }) => on === idea.number && did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }

@@ -28,6 +28,7 @@ import {
 } from "@/widgets/saved-widgets";
 import {
   type Exchange,
+  hasOpened,
   mayGoOn,
   type Picked,
   picksOn,
@@ -44,6 +45,8 @@ export type Attempt = {
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
+  /** The version of the course material that Plan rests on. */
+  materialVersionId: string | null;
   /** The idea the Student is on. */
   idea: Idea;
   /**
@@ -135,10 +138,7 @@ export async function takeAgain(
 
 /** Whether the Chatbot has opened the idea the Student is on. */
 export function hasOpenedIdea({ idea, conversation }: Attempt) {
-  return conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }
 
 /**
@@ -241,9 +241,15 @@ export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
  */
 export async function saveExchange(
   attempt: Attempt,
-  { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
+  { did, ended, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply, amountsSet };
+  const exchange = {
+    idea: attempt.idea.number,
+    did,
+    ended,
+    reply,
+    amountsSet,
+  };
   try {
     await database().batch([
       database()
@@ -320,6 +326,7 @@ export async function findAttempt(
       currentIdea: lessonAttempts.currentIdea,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
     })
     .from(lessonAttempts)
     .innerJoin(
@@ -347,6 +354,7 @@ export async function findAttempt(
     .select({
       idea: exchanges.idea,
       did: exchanges.did,
+      ended: exchanges.ended,
       reply: exchanges.reply,
       amountsSet: exchanges.amountsSet,
     })
@@ -358,6 +366,7 @@ export async function findAttempt(
     number: found.number,
     plan,
     planAsWritten: found.planAsWritten,
+    materialVersionId: found.materialVersionId,
     idea,
     finished: found.finishedAt !== null,
     conversation,

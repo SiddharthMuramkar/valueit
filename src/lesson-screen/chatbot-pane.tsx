@@ -16,12 +16,16 @@ import { Button } from "@/components/ui/button";
 import {
   attemptHeader,
   type Exchange,
+  hasOpened,
   longestMessage,
   mayGoOn,
   type StudentDid,
+  type TryAgain,
   type TurnAsked,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
+import type { AmountsOnScreen } from "@/widgets/amounts";
+import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -58,7 +62,11 @@ export function ChatbotPane({
   const [conversation, setConversation] = useState(saved);
   /** What the Student did that the Chatbot is answering now. */
   const [answering, setAnswering] = useState<TurnAsked>();
-  const [failedAt, setFailedAt] = useState<TurnAsked["kind"]>();
+  /** What the Student did that came to nothing, and can be tried again. */
+  const [failed, setFailed] = useState<{
+    did: TurnAsked;
+    because: TryAgain;
+  }>();
   const [draft, setDraft] = useState("");
   const askedToOpen = useRef(false);
   const messageBox = useId();
@@ -66,39 +74,21 @@ export function ChatbotPane({
 
   const take = useCallback(
     async (did: TurnAsked) => {
-      setFailedAt(undefined);
+      setFailed(undefined);
       setAnswering(did);
-      turns.started(did);
-      let ended: Exchange | undefined;
-      try {
-        const response = await fetch(turnAddress, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            [attemptHeader]: String(attemptNumber),
-          },
-          // The Chatbot sees what the Student has set on the Widget.
-          body: JSON.stringify({ did, amounts: turns.amounts() }),
-          redirect: "manual",
-        });
-        // The Student was sent elsewhere, or the conversation has moved on in
-        // another tab: the page itself shows where things stand.
-        if (response.type === "opaqueredirect" || response.status === 409) {
-          window.location.reload();
-          return;
-        }
-        if (!response.ok)
-          throw new Error(`The turn ended in ${response.status}`);
-        const exchange: Exchange = await response.json();
-        setConversation((before) => [...before, exchange]);
-        ended = exchange;
-      } catch {
-        // Nothing was saved, so the Student's words go back in the box.
-        if (did.kind === "said") setDraft(did.words);
-        setFailedAt(did.kind);
+      const amounts = turns.amounts();
+      await turns.started(did);
+      const outcome = await sendTurn(turnAddress, did, amounts, attemptNumber);
+      // The Student was sent elsewhere, or the conversation has moved on in
+      // another tab: the page itself shows where things stand.
+      if (outcome === "moved on") {
+        window.location.reload();
+        return;
       }
+      if ("tryAgain" in outcome) setFailed({ did, because: outcome.tryAgain });
+      else setConversation((before) => [...before, outcome]);
       setAnswering(undefined);
-      turns.ended(ended);
+      turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
     [turnAddress, turns, attemptNumber],
   );
@@ -115,10 +105,7 @@ export function ChatbotPane({
     void take({ kind: "opened" });
   }, [toOpen, take]);
 
-  const opened = conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  const opened = hasOpened(idea.number, conversation);
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -150,16 +137,26 @@ export function ChatbotPane({
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, reply, amountsSet }, place) => (
+            {conversation.map(({ did, ended, reply, amountsSet }, place) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
                 {did.kind !== "opened" && (
-                  <StudentWords words={whatTheStudentDid(did)} />
+                  <StudentWords words={inTheirWords(did)} />
                 )}
-                <li className="whitespace-pre-wrap">
-                  <span className="sr-only">Chatbot: </span>
-                  {reply}
-                </li>
+                {ended === "declined" ? (
+                  <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
+                    <span className="sr-only">Chatbot: </span>
+                    <strong className="font-semibold text-foreground">
+                      Declined.
+                    </strong>{" "}
+                    {reply}
+                  </li>
+                ) : (
+                  <li className="whitespace-pre-wrap">
+                    <span className="sr-only">Chatbot: </span>
+                    <LinkedWords words={reply} />
+                  </li>
+                )}
                 {amountsSet.map(({ widget, amount, label, to }) => (
                   <li
                     key={`${widget}/${amount}`}
@@ -172,6 +169,9 @@ export function ChatbotPane({
             ))}
             {answering?.kind === "said" && (
               <StudentWords words={answering.words} />
+            )}
+            {failed?.did.kind === "said" && (
+              <StudentWords words={failed.did.words} />
             )}
           </ol>
           {whatToKeep && (
@@ -189,25 +189,14 @@ export function ChatbotPane({
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
             <GoOn address={goOnAddress} attemptNumber={attemptNumber} />
           )}
-          {answering && (
-            <p className="text-muted-foreground">The Chatbot is thinking…</p>
-          )}
-          {failedAt === "opened" && (
-            <p role="alert">
-              The Chatbot could not open the Lesson. Reload the page to try
-              again.
-            </p>
-          )}
-          {failedAt === "said" && (
-            <p role="alert">
-              The Chatbot could not answer. Your message is back in the box, to
-              send again.
-            </p>
-          )}
-          {(failedAt === "picked" || failedAt === "stuck") && (
-            <p role="alert">
-              The Chatbot could not answer, and nothing was saved. Try again.
-            </p>
+          {answering && <Thinking />}
+          {failed && (
+            <div role="alert" className="flex flex-col items-start gap-3">
+              <p>{tryAgainWording[failed.because]}</p>
+              <Button variant="outline" onClick={() => void take(failed.did)}>
+                Try again
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -247,7 +236,7 @@ export function ChatbotPane({
 }
 
 /** What the Student did, in their own words or as ValueIt puts it for them. */
-function whatTheStudentDid(did: Exclude<StudentDid, { kind: "opened" }>) {
+function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
   switch (did.kind) {
     case "said":
       return did.words;
@@ -305,6 +294,75 @@ function GoOn({
       )}
     </div>
   );
+}
+
+/** The Chatbot's thinking mark, with how long it has been thinking. */
+function Thinking() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const since = Date.now();
+    const tick = setInterval(
+      () => setSeconds(Math.floor((Date.now() - since) / 1000)),
+      250,
+    );
+    return () => clearInterval(tick);
+  }, []);
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+  return (
+    <p className="text-muted-foreground">
+      The Chatbot is thinking…{" "}
+      <time dateTime={`PT${seconds}S`} className="tabular-nums">
+        {clock}
+      </time>
+    </p>
+  );
+}
+
+/** Nothing was saved, so trying again carries on from the last saved turn. */
+const didNotComeThrough =
+  "The Chatbot’s reply did not come through, so nothing was saved.";
+
+/** What the Student is told when a turn comes to nothing. */
+const tryAgainWording: Record<TryAgain, string> = {
+  failed: didNotComeThrough,
+  "cut short": didNotComeThrough,
+  empty: didNotComeThrough,
+  stopped:
+    "The Chatbot cannot answer right now. This is not your fault, and your Lesson is saved as you left it. Try again later. If it keeps happening, tell the owner.",
+};
+
+/**
+ * Sends one Lesson turn and says how it came out: the exchange that was
+ * saved, Try again, or "moved on" when the page is no longer where things
+ * stand.
+ */
+async function sendTurn(
+  turnAddress: string,
+  did: TurnAsked,
+  amounts: AmountsOnScreen,
+  attemptNumber: number,
+): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
+  try {
+    const response = await fetch(turnAddress, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [attemptHeader]: String(attemptNumber),
+      },
+      // The Chatbot sees what the Student has set on the Widget.
+      body: JSON.stringify({ did, amounts }),
+      redirect: "manual",
+    });
+    if (response.type === "opaqueredirect" || response.status === 409) {
+      return "moved on";
+    }
+    // A turn that came to nothing says why, with 503.
+    if (response.ok || response.status === 503) return await response.json();
+  } catch {
+    // The connection failed, or the answer was not the turn's own.
+  }
+  return { tryAgain: "failed" };
 }
 
 function StudentWords({ words }: { words: string }) {

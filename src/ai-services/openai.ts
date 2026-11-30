@@ -1,13 +1,9 @@
 import OpenAI from "openai";
-import type { Picked, StudentDid } from "@/lesson-attempts/exchange";
+import type { Figure, Passage } from "@/course-material/passage";
+import type { Picked, StudentDid, TryAgain } from "@/lesson-attempts/exchange";
 import type { SavedWidget } from "@/widgets/amounts";
-import type { AiServices, TeachingTurn } from "./ai-services";
-
-/** The one model every model job uses. No other is ever substituted. */
-const model = "gpt-6.2-sol";
-
-/** How hard the model thinks, set by name for each model job. */
-const effort = { teach: "xhigh" } as const;
+import type { ModelPath, Taught, TeachingTurn, Used } from "./ai-services";
+import { effort, model } from "./model-jobs";
 
 function client() {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -17,38 +13,92 @@ function client() {
 }
 
 /** The real path: OpenAI's own SDK and the Responses API. */
-export const openAi: AiServices = {
+export const openAi: ModelPath = {
   async teach(turn) {
-    const response = await client().responses.create({
-      model,
-      reasoning: { effort: effort.teach },
-      // Standard processing: no paid speed lane.
-      service_tier: "default",
-      // ValueIt's database is the record of the conversation. OpenAI keeps
-      // none of it, and hands back its reasoning for use inside the turn.
-      store: false,
-      instructions: briefing(turn),
-      input: [
-        ...turn.conversation.flatMap(({ idea, did, reply }) => [
-          whatTheStudentDid(did, idea),
-          { role: "assistant", phase: "final_answer", content: reply } as const,
-        ]),
-        whatTheStudentDid(turn.did, turn.idea.number, turn.testIntuition),
-      ],
-    });
-    const reply = response.output_text.trim();
-    if (response.status !== "completed" || !reply) {
-      throw new Error(`The model gave no finished reply (${response.status})`);
+    let response: OpenAI.Responses.Response;
+    try {
+      response = await client().responses.create({
+        model,
+        reasoning: { effort: effort.teach },
+        // Standard processing: no paid speed lane.
+        service_tier: "default",
+        // ValueIt's database is the record of the conversation. OpenAI keeps
+        // none of it, and hands back its reasoning for use inside the turn.
+        store: false,
+        instructions: briefing(turn),
+        input: [
+          ...turn.conversation.flatMap(({ idea, did, reply }) => [
+            whatTheStudentDid(did, idea),
+            {
+              role: "assistant",
+              phase: "final_answer",
+              content: reply,
+            } as const,
+          ]),
+          whatTheStudentDid(turn.did, turn.idea.number, turn.testIntuition),
+          ...(turn.repair ? repairOf(turn.repair) : []),
+        ],
+      });
+    } catch (error) {
+      return { result: { ended: "try again", because: failure(error) } };
     }
-    return reply;
+    return { result: taughtBy(response), used: usedBy(response) };
   },
 };
+
+/** How much the call used, as OpenAI reported it with the response. */
+function usedBy({ usage }: OpenAI.Responses.Response): Used | undefined {
+  return (
+    usage && {
+      inputTokens: usage.input_tokens,
+      outputTokens: usage.output_tokens,
+    }
+  );
+}
+
+/**
+ * OpenAI's answers that stop ValueIt's requests until someone acts: the
+ * spending limit or too many requests, and a key it will not take.
+ */
+const stops = new Set([401, 403, 429]);
+
+/**
+ * Why the call to OpenAI came to nothing. An error that is not about the call
+ * is ValueIt's own, and is thrown.
+ */
+function failure(error: unknown): TryAgain {
+  if (!(error instanceof OpenAI.APIError)) throw error;
+  console.error("The call to OpenAI failed:", error.message);
+  return error.status && stops.has(error.status) ? "stopped" : "failed";
+}
+
+/** How the model's response ended the turn. */
+function taughtBy(response: OpenAI.Responses.Response): Taught {
+  if (response.status === "incomplete") {
+    return { ended: "try again", because: "cut short" };
+  }
+  if (response.status !== "completed") {
+    return { ended: "try again", because: "failed" };
+  }
+  const refusal = response.output
+    .flatMap((item) => (item.type === "message" ? item.content : []))
+    .flatMap((part) => (part.type === "refusal" ? [part.refusal] : []))
+    .join("\n")
+    .trim();
+  if (refusal) return { ended: "declined", reply: refusal };
+
+  const reply = response.output_text.trim();
+  if (!reply) return { ended: "try again", because: "empty" };
+  return { ended: "answered", reply };
+}
 
 function briefing({
   standingRules,
   plan,
   idea,
   testIntuition,
+  finished,
+  passages,
   buildingBlocks,
   onScreen,
   did,
@@ -65,8 +115,9 @@ ${plan.trim()}
 
 The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}. Its Widget brief is ${idea.widgetBrief}.
 
-${whereTheTestIntuitionStands(testIntuition, did)}
+${finished ? lessonFinished : whereTheTestIntuitionStands(testIntuition, did)}
 
+${namedPassages(passages)}
 # How your words reach the Student
 
 ValueIt shows the Student your words exactly as you write them, as plain text. A Widget you build goes beside them, in the Widget pane, once all of it has arrived.
@@ -79,11 +130,11 @@ ${buildingBlocks.trim()}
 
 # The Widget on screen
 
-${widgetsOnScreen(onScreen)}`;
+${describeWidgetsOnScreen(onScreen)}`;
 }
 
 /** Each Widget on screen as it was built, and the amounts on it now. */
-function widgetsOnScreen(onScreen: SavedWidget[]) {
+function describeWidgetsOnScreen(onScreen: SavedWidget[]) {
   if (onScreen.length === 0) return "No Widget is on screen yet.";
   return onScreen
     .map(
@@ -99,6 +150,62 @@ The amounts on it now, as the Student has left them: ${JSON.stringify(amounts)}`
     )
     .join("\n\n");
 }
+
+/** The idea's named passages, in the Plan's order, or nothing when it names none. */
+function namedPassages(passages: Passage[]) {
+  if (passages.length === 0) return "";
+  const written = passages.map((passage) =>
+    [
+      `<passage reference="${passage.reference}">`,
+      `From ${whereFrom(passage)}.`,
+      passage.text.trim(),
+      ...(passage.figures ?? []).map(figure),
+      "</passage>",
+    ].join("\n"),
+  );
+  return `
+# Damodaran's passages for this idea
+
+The Lesson Plan names these passages of Damodaran's material for this idea, in its order. Teach from them in your own words, where they help. Never show a passage to the Student as a source: do not cite it, link to it or name the file it comes from.
+
+${written.join("\n\n")}
+`;
+}
+
+function whereFrom({ class: className, session, place }: Passage) {
+  const at =
+    "from" in place
+      ? `${place.from}–${place.to}`
+      : "page" in place
+        ? `page ${place.page}`
+        : `sheet ${place.sheet}`;
+  return `${className}, ${session}, ${at}`;
+}
+
+function figure({ label, value, unit, cell }: Figure) {
+  return `- ${label}: ${value}${unit ? ` ${unit}` : ""}${cell ? ` (cell ${cell})` : ""}`;
+}
+
+/** The reply whose Widget failed the Widget check, and the ask to send it again. */
+function repairOf({
+  reply,
+  reason,
+}: NonNullable<TeachingTurn["repair"]>): OpenAI.Responses.ResponseInput {
+  return [
+    { role: "assistant", phase: "final_answer", content: reply },
+    {
+      role: "developer",
+      content: `ValueIt did not show the Widget in your reply. It failed the Widget check:
+
+${reason}
+
+Send the Widget again, fixed, as one new surface in one <a2ui-json> block. Your words stand as you wrote them, so send no words.`,
+    },
+  ];
+}
+
+const lessonFinished =
+  'The Student has finished the Lesson: they got every Test intuition right and went on to "What to keep", which ValueIt shows them as the Plan gives it. Answer whatever they ask.';
 
 /**
  * The idea's Test intuition, as code holds it: ValueIt shows it and marks each

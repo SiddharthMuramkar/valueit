@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test } from "./made-up-people";
+import { enterAs, test } from "./made-up-people";
 
 test.skip(
   !process.env.DATABASE_URL &&
@@ -11,7 +11,7 @@ test.skip(
 const lessonOne = "/accounting-101/1";
 const turnAddress = `${lessonOne}/turn`;
 const amountsAddress = `${lessonOne}/amounts`;
-const currentSet = "https://value-it.xyz/building-blocks/2";
+const currentSet = "https://value-it.xyz/building-blocks/3";
 const olderSet = "https://value-it.xyz/building-blocks/1";
 
 const sql = () => neon(process.env.DATABASE_URL ?? "");
@@ -218,9 +218,27 @@ test("the check carried from the prototype: loan at 600, the Chatbot reads it an
   const owes = stackOn(page, "Liabilities + equity");
   await expect(assets).toContainText("Total 1,400");
 
+  // Hold the earlier save. The turn must read 600 and persist its own 800
+  // after that write, even on a slow connection.
+  const saveStarted = Promise.withResolvers<void>();
+  const allowSave = Promise.withResolvers<void>();
+  await page.route(
+    `**${amountsAddress}`,
+    async (route) => {
+      saveStarted.resolve();
+      await allowSave.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await sliderOn(page, "Bank loan").fill("600");
   await expect(assets).toContainText("Total 1,600");
+  await saveStarted.promise;
+  const requests = countTurns(page);
   await ask(page, "What is the bank loan now? Set loan to 800");
+  await expect(page.getByText("The Chatbot is thinking")).toBeVisible();
+  expect(requests).toHaveLength(0);
+  allowSave.resolve();
 
   await expect(saidOn(page)).toHaveText([
     "Chatbot: Scripted reply 1: opening idea 1, “A company, and who pays for it”.",
@@ -304,7 +322,9 @@ test("a scripted reply sets an amount: the blocks move, the linked figures follo
   await expect(owns).toContainText("Total 14,000");
   await expect(owes).toContainText("Total 14,000");
   // What the Chatbot set is saved with the Widget.
-  expect((await widgetsOf(email))[0].amounts).toEqual({
+  expect(
+    (await widgetsOf(email)).find((row) => row.surface_id === "W2")?.amounts,
+  ).toEqual({
     loan: 8000,
     mayasMoney: 6000,
     valueLost: 0,
@@ -341,7 +361,9 @@ for (const [attempt, asked] of [
     await expect(blockIn(owes, "Left for Maya")).toHaveText(
       "Left for Maya equity 6,000",
     );
-    expect((await widgetsOf(email))[0].amounts).toEqual({
+    expect(
+      (await widgetsOf(email)).find((row) => row.surface_id === "W2")?.amounts,
+    ).toEqual({
       loan: 5000,
       mayasMoney: 6000,
       valueLost: 0,
@@ -381,8 +403,8 @@ test("a saved Widget carries the name of its Building block set, and one saved u
 }) => {
   const { email, page } = newStudent;
   await reachTheBalanceSheet(newStudent);
-  const [w2] = await widgetsOf(email);
-  expect(w2.messages[0].createSurface.catalogId).toBe(currentSet);
+  const w2 = (await widgetsOf(email)).find((row) => row.surface_id === "W2");
+  expect(w2?.messages[0].createSurface.catalogId).toBe(currentSet);
 
   // The made-up Widget, saved under the set's older name, built after W2.
   await saveWidgetFor(email, madeUpBalanceSheet(olderSet), { loan: 300 });
@@ -424,8 +446,10 @@ for (const [failing, broken] of [
     await page.reload();
 
     await expect(saidOn(page)).toHaveCount(1);
-    await expect(widgetPaneOn(page).getByRole("heading")).toHaveCount(0);
-    await expect(widgetPaneOn(page).getByRole("slider")).toHaveCount(0);
+    await expect(widgetPaneOn(page).getByRole("heading")).toHaveText(
+      "Who paid for the cart",
+    );
+    await expect(widgetPaneOn(page).getByRole("slider")).toHaveCount(2);
     expect(turns).toEqual([]);
   });
 }
@@ -441,8 +465,29 @@ test("a saved Widget whose amount is one its slider cannot hold fails the check 
   await page.reload();
 
   await expect(saidOn(page)).toHaveCount(1);
-  await expect(widgetPaneOn(page).getByRole("heading")).toHaveCount(0);
+  await expect(widgetPaneOn(page).getByRole("heading")).toHaveText(
+    "Who paid for the cart",
+  );
 });
+
+for (const [who, email] of [
+  ["awaiting approval", "awaiting@example.test"],
+  ["removed", "removed@example.test"],
+]) {
+  test(`a person ${who} is refused when saving the amounts on a Widget`, async ({
+    page,
+  }) => {
+    await enterAs(page, email);
+
+    const left = await page.request.post(amountsAddress, {
+      data: { amounts: { W2: { loan: 1000 } } },
+      maxRedirects: 0,
+    });
+
+    expect(left.status()).toBe(307);
+    expect(left.headers().location).toBe("/waiting");
+  });
+}
 
 test("a second Student cannot open the first Student's saved Widget, nor change its amounts", async ({
   anotherStudent,
@@ -455,7 +500,9 @@ test("a second Student cannot open the first Student's saved Widget, nor change 
   const { page } = anotherStudent;
   await page.goto(lessonOne);
   await expect(saidOn(page)).toHaveCount(1);
-  await expect(widgetPaneOn(page).getByRole("heading")).toHaveCount(0);
+  await expect(widgetPaneOn(page).getByRole("heading")).toHaveText(
+    "Who paid for the cart",
+  );
   // Asking the server outright, with the first Student's Widget named, reaches nothing of it.
   const left = await page.request.post(amountsAddress, {
     data: { amounts: { W2: { loan: 1000 } } },
@@ -463,12 +510,14 @@ test("a second Student cannot open the first Student's saved Widget, nor change 
   expect(left.status()).toBe(204);
   const turn = await page.request.post(turnAddress, {
     data: {
-      did: { kind: "said", words: "Set loan to 0" },
+      did: { kind: "said", words: "Set mayasMoney to 0" },
       amounts: { W2: { loan: 2000 } },
     },
   });
   expect(await turn.json()).toMatchObject({ amountsSet: [] });
-  expect((await exchangesOf(anotherStudent.email))[1].amounts).toEqual({});
+  expect((await exchangesOf(anotherStudent.email))[1].amounts).toEqual({
+    W1: { loan: 5000, price: 11000 },
+  });
 
   // The second Student's own balance sheet starts where the Plan says.
   await moveTo(anotherStudent.email, 2);
@@ -477,7 +526,10 @@ test("a second Student cannot open the first Student's saved Widget, nor change 
   await expect(sliderOn(page, "Bank loan")).toHaveValue("5000");
 
   // The first Student's is as they left it.
-  expect((await widgetsOf(newStudent.email))[0].amounts).toMatchObject({
+  expect(
+    (await widgetsOf(newStudent.email)).find((row) => row.surface_id === "W2")
+      ?.amounts,
+  ).toMatchObject({
     loan: 8000,
   });
   await newStudent.page.reload();
@@ -498,7 +550,7 @@ test("each saved exchange holds what the Student did, the Widget's amounts and t
   const [, opening, asked] = await exchangesOf(email);
   // The opening built W2: its reply as written holds the whole Widget.
   expect(opening.did).toEqual({ kind: "opened" });
-  expect(opening.amounts).toEqual({});
+  expect(opening.amounts).toEqual({ W1: { loan: 5000, price: 11000 } });
   expect(opening.reply_as_written).toContain('"surfaceId":"W2"');
   expect(asked).toEqual({
     did: { kind: "said", words: "Set loan to 8000" },

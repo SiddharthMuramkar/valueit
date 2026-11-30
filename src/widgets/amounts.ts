@@ -73,9 +73,7 @@ function asControl(component: Record<string, unknown>): Control | undefined {
     typeof value === "object" && value !== null && "@path" in value
       ? value["@path"]
       : undefined;
-  // Only a top-level amount: "/loan".
-  const amount =
-    typeof bound === "string" ? /^\/([^/]+)$/.exec(bound)?.[1] : undefined;
+  const amount = amountAt(bound);
   if (
     block !== "AmountSlider" ||
     amount === undefined ||
@@ -87,6 +85,14 @@ function asControl(component: Record<string, unknown>): Control | undefined {
     return undefined;
   }
   return { amount, label, min, max, step };
+}
+
+/**
+ * The name of the amount a data model path points at. Only a top-level path
+ * names one: "/loan" is the amount loan.
+ */
+export function amountAt(path: unknown) {
+  return typeof path === "string" ? /^\/([^/]+)$/.exec(path)?.[1] : undefined;
 }
 
 /** Whether a slider can hold a value: a figure inside its range and on its step. */
@@ -131,7 +137,8 @@ export function startingAmounts(widget: WidgetMessages): Amounts {
     if (path === "/") {
       model = typeof value === "object" && value !== null ? { ...value } : {};
     } else {
-      model[path.replace(/^\//, "")] = value;
+      const amount = amountAt(path);
+      if (amount) model[amount] = value;
     }
   }
   return keptTo(widget, model);

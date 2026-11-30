@@ -115,9 +115,15 @@ export async function takeTurn(
     given: amountsOf(widgets),
     built,
   });
-  return (
-    saved && { saved: { ...saved, ...(built[0] && { widget: built[0] }) } }
-  );
+  if (!saved) return undefined;
+  const [widget, ...otherWidgetsChanged] = built;
+  return {
+    saved: {
+      ...saved,
+      ...(widget && { widget }),
+      ...(otherWidgetsChanged.length && { otherWidgetsChanged }),
+    },
+  };
 }
 
 /**

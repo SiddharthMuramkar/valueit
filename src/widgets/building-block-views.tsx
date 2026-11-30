@@ -14,6 +14,7 @@ import {
   useId,
   useState,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { writeFigure } from "@/lesson-plans/figures";
 import {
   AmountSliderApi,
@@ -289,14 +290,15 @@ const AskChatbot = createComponentImplementation(
     const ask = useContext(AskFromWidget);
     const surface = useA2uiSurface();
     return (
-      <button
+      <Button
+        variant="outline"
         type="button"
         disabled={!ask || !surface}
-        className="self-start rounded-md border border-border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+        className="self-start border-primary text-primary"
         onClick={() => surface && ask?.(surface.id, label)}
       >
         {label}
-      </button>
+      </Button>
     );
   },
 );

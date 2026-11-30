@@ -114,11 +114,7 @@ export async function saveExchange(
           amounts: given,
         }),
       ...built.map((widget) =>
-        saveBuilt(
-          attempt.id,
-          widget,
-          attempt.widgets.some((w) => w.surfaceId === widget.surfaceId),
-        ),
+        saveBuilt(attempt.id, widget, Object.hasOwn(given, widget.surfaceId)),
       ),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
     ]);

@@ -364,3 +364,45 @@ test("an edit cannot reset the Student's other amounts by resending the model", 
   const result = checkReply(reply, [{ ...saved, amounts: { cups: 80 } }]);
   expect(result.built?.[0]?.amounts).toEqual({ cups: 80 });
 });
+
+test("replacing a slider and the display bound to it removes the old input", () => {
+  const sold = { "@path": "/sold" };
+  const reply = `<a2ui-json>${JSON.stringify([
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: "W1",
+        components: [
+          sales({ "@call": "add", args: { amounts: [sold, 20] } }, sold),
+          slider({ value: sold, label: "Sold today" }),
+        ],
+      },
+    },
+    {
+      version: "1.0",
+      updateDataModel: { surfaceId: "W1", path: "/sold", value: 70 },
+    },
+  ])}</a2ui-json>`;
+  expect(checkReply(reply, onScreen()).built?.[0]?.amounts).toEqual({
+    sold: 70,
+  });
+});
+
+test("a reply may update an existing piece alongside a new Widget", () => {
+  const [prior] = onScreen();
+  const change = {
+    version: "1.0",
+    updateComponents: {
+      surfaceId: "W1",
+      components: [slider({ label: "Cups today" })],
+    },
+  };
+  const checked = checkReply(
+    `${replyWith().replaceAll('"W1"', '"W2"')}\n<a2ui-json>${JSON.stringify([change])}</a2ui-json>`,
+    [prior],
+  );
+  expect(checked.built?.map((widget) => widget.surfaceId)).toEqual([
+    "W2",
+    "W1",
+  ]);
+});

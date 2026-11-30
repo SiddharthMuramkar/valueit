@@ -140,9 +140,6 @@ export function checkReply(
     ),
   );
   const failures = againstTheScreen(messages, created, onScreen);
-  if (created.length + changed.length > 1 && changed.length) {
-    failures.push("Build or change the pieces of one Widget per turn.");
-  }
   const built: SavedWidget[] = [];
   for (const surfaceId of [...created, ...changed.map((w) => w.surfaceId)]) {
     const surface = state.getSurface(surfaceId);
@@ -150,9 +147,9 @@ export function checkReply(
       failures.push(`The changed Widget "${surfaceId}" must stay on screen.`);
       continue;
     }
-    failures.push(...brokenRules(surface));
     const prior = changed.find((w) => w.surfaceId === surfaceId);
     if (!prior) {
+      failures.push(...brokenRules(surface));
       const widget = messages.filter(
         (message) => surfaceOf(message) === surfaceId,
       );
@@ -166,7 +163,20 @@ export function checkReply(
     // Materialise the complete checked surface. An update replaces a component
     // by id. Reopening must see only its current controls and figures.
     const create = prior.messages.find((m) => "createSurface" in m);
-    if (!create) continue;
+    if (!create) {
+      failures.push(
+        `The Widget "${surfaceId}" is missing its createSurface message.`,
+      );
+      continue;
+    }
+    const revisedControls = controlsOf([
+      ...prior.messages,
+      ...messages.filter((message) => surfaceOf(message) === surfaceId),
+    ]);
+    for (const old of controlsOf(prior.messages).keys()) {
+      if (!revisedControls.has(old)) surface.dataModel.delete(`/${old}`);
+    }
+    failures.push(...brokenRules(surface));
     const components = [...surface.componentsModel.values].map(
       (c) => c.componentTree,
     );
@@ -181,6 +191,7 @@ export function checkReply(
         ...create,
         createSurface: {
           ...create.createSurface,
+          catalogId: buildingBlocksId,
           components,
           dataModel: amounts,
         },
@@ -237,19 +248,23 @@ function changesExistingFigures(
     if (piece.component !== "BlockStacks") continue;
     const old = original.get(String(piece.id));
     if (old?.component !== "BlockStacks") continue;
-    const before = (old.stacks as BlockStacks["stacks"]).flatMap(
-      (stack) => stack.blocks,
-    );
-    for (const block of (piece.stacks as BlockStacks["stacks"]).flatMap(
-      (s) => s.blocks,
-    )) {
-      const earlier = before.find((b) => b.label === block.label);
-      if (
-        earlier &&
-        typeof block.amount === "number" &&
-        earlier.amount !== block.amount
-      )
-        return true;
+    const before = old.stacks as BlockStacks["stacks"];
+    for (const stack of piece.stacks as BlockStacks["stacks"]) {
+      const priorStack = before.find((s) => s.label === stack.label);
+      if (!priorStack) continue;
+      for (const [index, block] of stack.blocks.entries()) {
+        const earlier =
+          priorStack.blocks.find((b) => b.label === block.label) ??
+          (priorStack.blocks.length === stack.blocks.length
+            ? priorStack.blocks[index]
+            : undefined);
+        if (
+          earlier &&
+          typeof block.amount === "number" &&
+          earlier.amount !== block.amount
+        )
+          return true;
+      }
     }
   }
   return false;

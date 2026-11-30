@@ -25,6 +25,8 @@ export type Exchange = {
    * Widgets.
    */
   widget?: SavedWidget;
+  /** Other existing Widgets whose pieces the same reply updated. */
+  otherWidgetsChanged?: SavedWidget[];
 };
 
 /**

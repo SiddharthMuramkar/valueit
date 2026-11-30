@@ -94,6 +94,7 @@ export function saveBuilt(
           ? currentAmountsForEdit(widget)
           : sql`excluded.amounts`,
         builtForYou: sql`excluded.built_for_you`,
+        ...(!editing && { builtAt: sql`excluded.built_at` }),
       },
     });
 }

@@ -32,7 +32,9 @@ type Turns = {
   activeWidget(): string | undefined;
   listen(handler: (did: StudentDid) => void): () => void;
   /** The turn ended, with the exchange it saved, or came to nothing. */
-  ended(exchange?: Pick<Exchange, "widget" | "amountsSet">): void;
+  ended(
+    exchange?: Pick<Exchange, "widget" | "otherWidgetsChanged" | "amountsSet">,
+  ): void;
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
@@ -74,7 +76,6 @@ export function WidgetStage({
   amountsAddress: string;
   children: ReactNode;
 }) {
-  const [building, setBuilding] = useState(false);
   const [tabs, setTabs] = useState<Shown[]>([]);
   const [selected, setSelected] = useState<string>();
   const [arriving, setArriving] = useState<string>();
@@ -99,9 +100,9 @@ export function WidgetStage({
         };
       },
       activeWidget: () => active.current,
-      async started(did) {
+      async started() {
         setAnswering(true);
-        setBuilding(did.kind === "opened");
+
         // An older slider save must finish before the turn sets a new amount.
         flush.current?.();
         turnInProgress.current = true;
@@ -116,36 +117,45 @@ export function WidgetStage({
         ),
       ended(exchange) {
         setAnswering(false);
-        setBuilding(false);
+
         turnInProgress.current = false;
-        const widget = exchange?.widget;
-        const next = widget && drawn(widget);
-        if (next) {
-          const before = current.current;
-          const prior = before.find(
-            (tab) => tab.surface.id === next.surface.id,
-          );
-          // Keep amounts the Student moved while the Chatbot worked on a piece.
-          if (prior) {
-            const allowed = keptTo(widget.messages, amountsOn(prior.surface));
-            for (const [amount, value] of Object.entries(allowed))
-              next.surface.dataModel.set(`/${amount}`, value);
-          }
-          const after = prior
-            ? before.map((tab) => (tab === prior ? next : tab))
-            : [
-                ...before.filter((tab) => next.builtForYou || tab.builtForYou),
-                next,
-              ];
-          current.current = after;
-          setTabs(after);
-          select(next.surface.id);
-          if (!prior) setArriving(next.surface.id);
-        }
+        // Apply sets to the live controls first. The old surface may still
+        // flush a pending save as React replaces it with the edited pieces.
         for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
           current.current
-            .find(({ surface }) => surface.id === widget)
+            .find((tab) => tab.surface.id === widget)
             ?.surface.dataModel.set(`/${amount}`, to);
+        }
+        if (exchange?.widget) {
+          let tabs = current.current;
+          for (const widget of [
+            exchange.widget,
+            ...(exchange.otherWidgetsChanged ?? []),
+          ]) {
+            const next = drawn(widget);
+            if (!next) continue;
+            const prior = tabs.find(
+              (tab) => tab.surface.id === widget.surfaceId,
+            );
+            if (prior) {
+              // Moves made during the turn carry over to compatible new controls.
+              for (const [amount, value] of Object.entries(
+                keptTo(widget.messages, amountsOn(prior.surface)),
+              )) {
+                next.surface.dataModel.set(`/${amount}`, value);
+              }
+              tabs = tabs.map((tab) => (tab === prior ? next : tab));
+            } else {
+              tabs = [
+                ...tabs.filter((tab) => next.builtForYou || tab.builtForYou),
+                next,
+              ];
+              select(widget.surfaceId);
+              setArriving(widget.surfaceId);
+            }
+          }
+          current.current = tabs;
+          setTabs(tabs);
         }
         flush.current?.();
       },
@@ -182,6 +192,7 @@ export function WidgetStage({
             headers: { "Content-Type": "application/json" },
             body,
             keepalive: true,
+            signal: AbortSignal.timeout(10000),
           });
         } catch {
           // The amounts go with the next turn and save again on the next move.
@@ -206,7 +217,9 @@ export function WidgetStage({
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, tabs, selected, select, arriving }}>
+      <PaneContext
+        value={{ building: answering, tabs, selected, select, arriving }}
+      >
         <AskFromWidget
           value={
             answering
@@ -332,8 +345,24 @@ export function WidgetPane() {
           aria-labelledby={
             tabbed ? `widget-tab-${tabs.indexOf(shown)}` : undefined
           }
-          className={`flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
+          className={`relative flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
         >
+          {building && (
+            <div
+              role="status"
+              aria-label="Waiting for Widget changes"
+              className="pointer-events-none absolute inset-1 z-10 rounded-lg border border-dashed border-muted-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className="thinking-mark absolute right-2 top-2"
+              >
+                <span />
+                <span />
+                <span />
+              </span>
+            </div>
+          )}
           <A2uiSurface surface={shown.surface} />
         </div>
       </>

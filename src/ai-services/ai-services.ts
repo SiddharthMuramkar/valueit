@@ -7,7 +7,10 @@ import { standIn } from "./stand-in";
  * else asks through `aiServices()`, one function for each model job.
  */
 export type AiServices = {
-  /** Teaches one turn: the Chatbot's reply to what the Student did. */
+  /**
+   * Teaches one turn: the Chatbot's reply to what the Student did, as the
+   * model wrote it, with any Widget it built.
+   */
   teach(turn: TeachingTurn): Promise<string>;
 };
 
@@ -16,8 +19,10 @@ export type TeachingTurn = {
   standingRules: string;
   /** The attempt's Lesson Plan, as written. */
   plan: string;
-  /** The idea the Student is on. */
-  idea: { number: number; of: number; title: string };
+  /** The idea the Student is on, and the Widget brief it opens beside. */
+  idea: { number: number; of: number; title: string; widgetBrief: string };
+  /** The description of the Building blocks a Widget is built from. */
+  buildingBlocks: string;
   /** The exchanges saved so far, oldest first. */
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */

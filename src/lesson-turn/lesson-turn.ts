@@ -10,11 +10,12 @@ import {
   hasOpenedIdea,
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
+import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
 /**
  * Takes one turn of the Student's attempt at a Lesson, and returns the saved
- * exchange. Returns nothing when what the Student did cannot start a turn now:
+ * exchange with the Widget the reply built. Returns nothing when what the Student did cannot start a turn now:
  * the Chatbot opens an idea once and speaks first, and two turns at once
  * cannot both end.
  */
@@ -33,9 +34,15 @@ export async function takeTurn(
       number: attempt.idea.number,
       of: attempt.plan.ideas.length,
       title: attempt.idea.title,
+      widgetBrief: attempt.idea.widgetBrief,
     },
+    buildingBlocks: describeBuildingBlocks(),
     conversation: attempt.conversation,
     did,
   });
-  return saveExchange(attempt, did, reply);
+  // Read whole before anything is saved: a turn whose Widget cannot be shown
+  // has not ended.
+  const { words, widget } = readReply(reply);
+  const exchange = await saveExchange(attempt, did, words);
+  return exchange && { ...exchange, ...(widget && { widget }) };
 }

@@ -1,3 +1,5 @@
+import type { WidgetMessages } from "@/widgets/building-blocks";
+
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
   /** Opened the Lesson, on its first idea. */
@@ -11,6 +13,11 @@ export type Exchange = {
   idea: number;
   did: StudentDid;
   reply: string;
+  /**
+   * The Widget the reply built, if any. It goes to the page that took the
+   * turn, and is not saved with the exchange.
+   */
+  widget?: WidgetMessages;
 };
 
 /** The longest message a Student can send, in characters. */

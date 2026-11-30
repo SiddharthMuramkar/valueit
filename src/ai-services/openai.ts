@@ -43,7 +43,7 @@ export const openAi: AiServices = {
   },
 };
 
-function briefing({ standingRules, plan, idea }: TeachingTurn) {
+function briefing({ standingRules, plan, idea, buildingBlocks }: TeachingTurn) {
   return `${standingRules.trim()}
 
 # The Lesson Plan you are teaching
@@ -54,11 +54,17 @@ ${plan.trim()}
 
 # Where the Student is
 
-The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}.
+The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}. Its Widget brief is ${idea.widgetBrief}.
 
 # How your words reach the Student
 
-ValueIt shows the Student your reply exactly as you write it, as plain text.`;
+ValueIt shows the Student your words exactly as you write them, as plain text. A Widget you build goes beside them, in the Widget pane, once all of it has arrived.
+
+# Building a Widget
+
+Build a Widget from the Building blocks below, following its Widget brief. The Student moves its amounts in the browser, without you.
+
+${buildingBlocks.trim()}`;
 }
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */

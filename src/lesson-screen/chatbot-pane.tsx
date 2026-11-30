@@ -16,6 +16,7 @@ import {
   longestMessage,
   type StudentDid,
 } from "@/lesson-attempts/exchange";
+import { useTurns } from "./widget-pane";
 
 type Props = {
   /** Where a Lesson turn is sent. */
@@ -35,11 +36,14 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
   const [draft, setDraft] = useState("");
   const askedToOpen = useRef(false);
   const messageBox = useId();
+  const turns = useTurns();
 
   const take = useCallback(
     async (did: StudentDid) => {
       setFailedAt(undefined);
       setAnswering(did);
+      turns.started(did);
+      let widget: Exchange["widget"];
       try {
         const response = await fetch(turnAddress, {
           method: "POST",
@@ -57,14 +61,16 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
           throw new Error(`The turn ended in ${response.status}`);
         const exchange: Exchange = await response.json();
         setConversation((before) => [...before, exchange]);
+        widget = exchange.widget;
       } catch {
         // Nothing was saved, so the Student's words go back in the box.
         if (did.kind === "said") setDraft(did.words);
         setFailedAt(did.kind);
       }
       setAnswering(undefined);
+      turns.ended(widget);
     },
-    [turnAddress],
+    [turnAddress, turns],
   );
 
   // The Chatbot speaks first: opening the Lesson is a turn nobody types.

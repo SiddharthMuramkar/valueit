@@ -1,0 +1,266 @@
+/* One column below a 64rem page: name and sentence, the stage, the result.
+   Two columns: name, sentence and result on the left, the stage from the
+   split line beside all three. No cards: only the stage is raised. */
+.row {
+  /* The stage's inner width, for a placeholder height that follows the
+     Widget's fixed proportions until the row is first drawn. */
+  --stage-inner: calc(var(--page-width) - 2 * var(--gutter) - 4.5rem);
+  --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 24rem));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "stage" "result";
+  row-gap: var(--s5);
+  padding-block: calc(var(--section-space) / 2);
+  scroll-margin-block-start: calc(var(--s5) - var(--section-space) / 2);
+}
+
+/* Placeholder heights where a Widget's narrow layout grows with what it
+   holds rather than with its proportions, measured at 390px. */
+@container page (width < 40rem) {
+  .row {
+    --estimate: var(--narrow, 64rem);
+  }
+}
+
+.row[data-sample="sale-split"] {
+  --narrow: 56rem;
+}
+
+.row[data-sample="two-machines"] {
+  --narrow: 92rem;
+}
+
+.row[data-sample="year-step-down"] {
+  --narrow: 68rem;
+}
+
+.row[data-sample="cash-bridge"] {
+  --narrow: 102rem;
+}
+
+.row[data-sample="linked-highlighting"] {
+  --narrow: 84rem;
+}
+
+/* The recorded words stack above its stage in one column. */
+@container page (40rem <= width < 64rem) {
+  .row[data-sample="linked-highlighting"] {
+    --extra: 52rem;
+  }
+}
+
+/* Below the first screen a row is laid out only when it comes near. */
+.row + .row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--estimate);
+}
+
+.head {
+  grid-area: head;
+  display: grid;
+  row-gap: var(--s4);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.sentence {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}
+
+.aside {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}
+
+/* Recorded words: a sunken well, the only place coloured words appear. */
+.recording {
+  display: grid;
+  row-gap: var(--s4);
+  max-inline-size: var(--measure);
+  padding: var(--s5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-3);
+  background-color: var(--color-sunken);
+}
+
+.recorded {
+  display: grid;
+  row-gap: var(--s2);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink);
+
+  & p {
+    margin: 0;
+  }
+}
+
+.stage {
+  grid-area: stage;
+  min-inline-size: 0;
+}
+
+.result {
+  grid-area: result;
+  min-inline-size: 0;
+}
+
+@container page (width >= 64rem) {
+  .row {
+    --stage-inner: calc(
+      var(--page-width) *
+      (1 - var(--split)) -
+      var(--gutter) -
+      6.5rem
+    );
+    --estimate: calc(var(--stage-inner) / var(--aspect) + var(--extra, 22rem));
+
+    grid-template-columns: var(--split-columns);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: none;
+  }
+
+  /* The name's cap level with the stage title's, inside the stage padding. */
+  .head {
+    grid-row: 1;
+    grid-column: text;
+    padding-block-start: var(--s5);
+  }
+
+  .result {
+    grid-row: 2;
+    grid-column: text;
+  }
+
+  .stage {
+    grid-row: 1 / -1;
+    grid-column: second;
+  }
+}
+
+/* The stage's header: the sample label on the title's baseline, Reset at
+   the right. */
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+}
+
+.sample {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  max-inline-size: 34em;
+  margin: 0;
+
+  & strong {
+    font-weight: var(--font-weight-strong);
+    color: var(--color-ink);
+  }
+}
+
+/* Dashed means not real yet. */
+.dashed {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 1px dashed currentColor;
+  border-radius: 2px;
+}
+
+/* An outline button: 36px to see, 44px to press. */
+.reset {
+  position: relative;
+  flex: none;
+  block-size: 2.25rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem 0;
+  }
+
+  &:active {
+    translate: 0 1px;
+    background-color: var(--color-wash-strong);
+  }
+}
+
+@media (hover: hover) {
+  .reset:hover {
+    background-color: var(--color-wash);
+  }
+
+  .reset:active {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* At the movable amount: ink at 520 after a short leader. */
+.instruction {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: var(--s4) 0 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  transition: opacity var(--t-fast) var(--ease-out);
+
+  &[data-gone] {
+    opacity: 0;
+  }
+}
+
+.recording .instruction {
+  margin: 0;
+}
+
+.leader {
+  flex: none;
+  inline-size: 1.5rem;
+  border-block-start: 1px solid var(--color-edge);
+}
+
+@media (forced-colors: active) {
+  .reset {
+    border-color: ButtonText;
+  }
+
+  .leader {
+    border-color: CanvasText;
+  }
+}

@@ -1,0 +1,47 @@
+/* Raised, radius 16 (12 on a page under 40rem). The transparent border
+   becomes the edge in forced colours, where the raised tone is lost. */
+.stage {
+  container: stage / inline-size;
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--s5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-4);
+  background-color: var(--color-raised);
+}
+
+@container page (width < 40rem) {
+  .stage {
+    padding: var(--s4);
+    border-radius: var(--radius-3);
+  }
+}
+
+/* The title on the left, the slot on the right, on one baseline. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  margin-block-end: var(--s5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.slot {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}

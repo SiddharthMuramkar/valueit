@@ -1,22 +1,33 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
+import { publicPaths } from "@/site/content/routes";
 import { signInService } from "./auth";
 import type { SignInProxy } from "./sign-in-contract";
 
-/** Pages anyone may open. */
+/** The page itself, or one below it. `/` is the home page alone. */
+function isAtOrBelow(pathname: string, path: string) {
+  if (path === "/") return pathname === "/";
+  const page = path.replace(/\/+$/, "");
+  return pathname === page || pathname.startsWith(`${page}/`);
+}
+
+/** The public site's pages and files, and the sign-in page: anyone may open them. */
 function isOpen(pathname: string) {
-  return pathname === "/" || pathname === "/sign-in";
+  return [...publicPaths, "/sign-in"].some((path) =>
+    isAtOrBelow(pathname, path),
+  );
 }
 
 /**
- * Sends anyone without a sign-in cookie to the sign-in page, and keeps signed-in
- * people signed in. The cookie is only a hint: who the person is, and whether
- * they are approved, is checked later, in `access.ts`.
+ * Sends anyone without a sign-in cookie to the sign-in page, except on the
+ * public site's own pages, and keeps signed-in people signed in. The cookie
+ * is only a hint: who the person is, and whether they are approved, is
+ * checked later, in `access.ts`.
  */
 export const signInProxy: SignInProxy = (request) => {
   const { pathname } = request.nextUrl;
   // The sign-in service's own routes look after themselves.
-  if (pathname.startsWith("/api/auth/")) return NextResponse.next();
+  if (isAtOrBelow(pathname, "/api/auth")) return NextResponse.next();
   if (getSessionCookie(request)) return keptSignedIn(request);
   if (isOpen(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL("/sign-in", request.url));

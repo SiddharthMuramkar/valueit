@@ -1,0 +1,7 @@
+/* Stands its stacks whenever there is room, like a Widget's box. */
+.sheet {
+  container: widget / inline-size;
+  aspect-ratio: 1.6;
+  min-inline-size: 0;
+  --stacks-cover: var(--color-canvas);
+}

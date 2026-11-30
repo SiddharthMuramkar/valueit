@@ -1,0 +1,50 @@
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleAbove {
+  border-block-start: 1px solid var(--color-line);
+}
+
+/* The numeral's baseline sits on the first line of the step. */
+.step {
+  display: grid;
+  grid-template-columns: var(--s7) minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: var(--s4);
+
+  & + & {
+    border-block-start: 1px solid var(--color-line);
+  }
+}
+
+.numeral {
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-ink-quiet);
+}
+
+.words {
+  display: grid;
+  row-gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.text,
+.detail {
+  margin: 0;
+  max-inline-size: var(--measure);
+}
+
+.text {
+  color: var(--color-ink);
+}
+
+.detail {
+  color: var(--color-ink-quiet);
+}

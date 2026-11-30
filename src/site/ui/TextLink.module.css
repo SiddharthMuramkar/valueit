@@ -1,0 +1,30 @@
+/* Light blue and always underlined; the same once visited; ink while pressed. */
+.link {
+  color: var(--color-accent-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  border-radius: var(--radius-1);
+
+  &:visited {
+    color: var(--color-accent-text);
+  }
+
+  &:active {
+    color: var(--color-ink);
+  }
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.outside {
+  display: inline-block;
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  margin-inline-start: 0.15em;
+  vertical-align: -0.1em;
+}

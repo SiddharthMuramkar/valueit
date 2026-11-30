@@ -1,0 +1,243 @@
+/* One column below a 64rem page: h1, lead, stage, sentence, facts. */
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "lead" "stage" "result" "facts";
+  row-gap: var(--s5);
+}
+
+.h1 {
+  grid-area: title;
+}
+
+.lead {
+  grid-area: lead;
+  margin: 0;
+  max-inline-size: 30em;
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  color: var(--color-ink-quiet);
+  text-wrap: balance;
+}
+
+.stageArea {
+  grid-area: stage;
+  min-inline-size: 0;
+}
+
+/* Narrow enough that every sentence it says takes two lines: the rest
+   sentence never shrinks to one, a change never grows to three. */
+.grid > .result {
+  grid-area: result;
+  max-inline-size: 24em;
+  min-block-size: 2lh;
+  anchor-name: --home-hero-result;
+}
+
+@container page (width < 22rem) {
+  .grid > .result {
+    min-block-size: 3lh;
+  }
+}
+
+/* Four facts, two to a row, in quiet ink; one to a row where two do not fit. */
+.facts {
+  --facts-rows: 2;
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--s2) var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+@container page (width < 30rem) or ((width >= 64rem) and (width < 72rem)) {
+  .facts {
+    --facts-rows: 4;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The stage's title wraps short so the sample label fits on its baseline. */
+.title {
+  display: block;
+  max-inline-size: 11em;
+}
+
+.play {
+  position: relative;
+  display: grid;
+  row-gap: var(--s4);
+}
+
+/* The Stage gives the room; the Widget adds none of its own. */
+.play > .widget {
+  padding: 0;
+}
+
+/* The instruction at the grip. It goes after the first move; its room
+   stays. */
+.callout {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+/* The leader: 24px of edge between the words and the grip. */
+.callout::before {
+  content: "";
+  inline-size: 1.5rem;
+  border-block-start: 1px solid var(--color-edge);
+}
+
+.callout[data-moved] {
+  opacity: 0;
+}
+
+.words {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Where anchors work and the stacks stand, the instruction stands over the
+   loan's stack, clear of its total, its leader pointing down to it. */
+@supports (anchor-name: --a) {
+  .play [data-spring="owes"] {
+    anchor-name: --home-hero-grip;
+  }
+
+  @container stage (width >= 35rem) {
+    .callout {
+      position: absolute;
+      position-anchor: --home-hero-grip;
+      position-area: top center;
+      flex-direction: column;
+      gap: var(--s1);
+      margin-block-end: calc(var(--text-total) + 2.75rem);
+      white-space: nowrap;
+    }
+
+    .callout::before {
+      order: 1;
+      inline-size: 0;
+      block-size: 1.5rem;
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--color-edge);
+    }
+  }
+}
+
+/* Two columns: the stage starts on the split line and runs to the right
+   edge, square on that side; the h1's cap top is level with the stage
+   title's; the facts sit on the stacks' floor. */
+@container page (width >= 64rem) {
+  .grid {
+    grid-template-columns: var(--split-columns);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "title . stage"
+      "lead . stage"
+      "result . stage"
+      "facts . stage";
+    row-gap: 0;
+  }
+
+  /* Inter's cap top sits 0.2412em under the content box's top; the stage
+     title's sits 1px of border and the stage's padding further down. */
+  .h1 {
+    margin-block-start: calc(
+      1px +
+      var(--s5) +
+      (0.5 * (var(--text-title--line-height) - 1.21) + 0.2412) *
+      var(--text-title) -
+      (0.5 * (var(--text-hero--line-height) - 1.21) + 0.2412) *
+      var(--text-hero)
+    );
+  }
+
+  .lead,
+  .grid > .result {
+    margin-block-start: var(--s5);
+  }
+
+  .facts {
+    align-self: end;
+    margin-block-start: var(--s5);
+  }
+
+  .stageArea {
+    margin-inline-end: calc(-1 * var(--inset));
+  }
+
+  .stage[data-stage] {
+    min-block-size: min(100svh - 7rem, 46rem);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* Where anchors work, the facts' last baseline rests on the stacks' floor,
+   unless the words above need the room. */
+@supports (anchor-name: --a) {
+  .stageArea [data-spring="cash"] {
+    anchor-name: --home-hero-floor;
+  }
+
+  @container page (width >= 64rem) {
+    .facts {
+      position: absolute;
+      inset-inline-start: 0;
+      inline-size: calc(var(--split-x) - var(--inset) - var(--split-gap));
+      margin: 0;
+      /* Its lines and the gaps between, less the last line's descent. */
+      --facts-rise: calc(
+        var(--facts-rows) *
+        var(--text-ui--line-height) *
+        1em +
+        (var(--facts-rows) - 1) *
+        var(--s2) -
+        0.31em
+      );
+      top: max(
+        anchor(--home-hero-floor bottom) -
+        var(--facts-rise),
+        anchor(--home-hero-result bottom) +
+        var(--s5)
+      );
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout {
+    transition: none;
+  }
+}

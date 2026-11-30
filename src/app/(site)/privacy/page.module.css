@@ -1,0 +1,42 @@
+.lead {
+  margin-block-start: var(--s4);
+}
+
+/* The one line about the AI is said in ink, under the quiet lead. */
+.aiLine {
+  margin-block-start: var(--s4);
+}
+
+.openai {
+  margin-block: var(--s2) 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+}
+
+/* The ledger is the thing to read: it stands clear of the opening. */
+.openai + * {
+  margin-block-start: var(--s7);
+}
+
+.undecided {
+  margin-block-start: var(--s4);
+  color: var(--color-ink-quiet);
+}
+
+.updated {
+  margin-block: var(--s5) 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  color: var(--color-ink-quiet);
+}
+
+/* The last section comes no nearer the footer's hairline than the others. */
+.last {
+  padding-block-start: 0;
+}

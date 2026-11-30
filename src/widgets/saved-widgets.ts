@@ -14,6 +14,7 @@ import {
   controlsOf,
   keptTo,
   type SavedWidget,
+  switchesOf,
 } from "./amounts";
 import { opened } from "./widget-reply";
 
@@ -63,14 +64,18 @@ export function widgetsOnScreen(
  * within the same transaction that writes the checked pieces. */
 function currentAmountsForEdit(widget: SavedWidget) {
   const controls = [...controlsOf(widget.messages).values()];
+  const choices = Object.fromEntries(switchesOf(widget.messages));
   return sql`excluded.amounts || coalesce((
-    select jsonb_object_agg(control.amount, live.value::numeric)
-    from jsonb_each_text(${widgets.amounts}) as live(amount,value)
-    join jsonb_to_recordset(${JSON.stringify(controls)}::jsonb)
+    select jsonb_object_agg(live.amount, live.value)
+    from jsonb_each(${widgets.amounts}) as live(amount,value)
+    left join jsonb_to_recordset(${JSON.stringify(controls)}::jsonb)
       as control(amount text, min numeric, max numeric, step numeric)
       on control.amount = live.amount
-    where live.value::numeric between control.min and control.max
-      and mod(live.value::numeric - control.min, control.step) = 0
+    where case jsonb_typeof(live.value)
+      when 'number' then live.value::numeric between control.min and control.max
+        and mod(live.value::numeric - control.min, control.step) = 0
+      when 'string' then (${JSON.stringify(choices)}::jsonb -> live.amount) @> jsonb_build_array(live.value)
+      else false end
   ), '{}'::jsonb)`;
 }
 

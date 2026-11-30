@@ -6,6 +6,7 @@ import {
 } from "@/lesson-plans/read-lesson-plan";
 import { type RegisteredBlock, registeredBlocks } from "@/widgets/blocks";
 import { buildingBlocksId } from "@/widgets/building-blocks";
+import { financeRuleNames } from "@/widgets/finance-rules";
 import { checkReply, describeBuildingBlocks } from "@/widgets/widget-reply";
 
 // What the model is told of the Building blocks on each turn. Every finance
@@ -102,6 +103,14 @@ test("a turn is told the base finance rules whatever its Plan names, and not a r
 
   for (const rule of baseRules) expect(description).toContain(told(rule));
   expect(description).not.toContain("madeUpSpread");
+});
+
+test("a Lesson 1 turn is told none of the finance rules added for other Topics, so adding them does not grow it", () => {
+  const description = describeBuildingBlocks(lessonOne());
+  const added = financeRuleNames.filter((rule) => !baseRules.includes(rule));
+
+  expect(added).toContain("standardDeviation");
+  for (const rule of added) expect(description).not.toContain(told(rule));
 });
 
 test("a turn whose Plan's tables name a rule is told it too", () => {

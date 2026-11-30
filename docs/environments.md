@@ -43,13 +43,18 @@ The owner is named in `VALUEIT_OWNER_EMAIL`. The person for whom the sign-in ser
 
 Google being the only way in on Production rests on the setting above: Production's sign-in service has email and password switched off.
 
+Production's sign-in service also keeps its own list of trusted domains, and the list must hold every address the site answers on: `https://www.value-it.xyz`, `https://value-it.xyz` and `https://valueit.vercel.app`. Add an address there whenever the site gains one. Localhost is switched off on Production. Two failures point back at these settings:
+
+- The Google button shows an error page and never reaches Google: the site's address is missing from the trusted domains, and the sign-in service answers `INVALID_ORIGIN`.
+- Google sends the person back to `/sign-in?error=invalid_code`: the client secret saved on `production` matches none on the Google client. Save a fresh one in the Neon Console, on `production`.
+
 Local work and GitHub checks do not use the managed service. Development has no sign-in service, GitHub checks hold only a database login, and the five made-up identities have no passwords. They use a stand-in for sign-in instead:
 
 - `VALUEIT_SIGN_IN=stand-in` swaps in the `*.standin.ts(x)` files when the app is built or run. `pnpm dev:test` and the browser tests set it.
 - Its sign-in page lists the made-up identities and can invent a new `@example.test` person. It trusts whoever asks, so it must never be reachable from another machine: `pnpm dev:test` and the browser tests serve it on this computer only.
 - A build on Vercel that asks for it fails, and no other build contains it. `pnpm check` proves both: it tries the Production build with the stand-in, then runs a Production build and shows that the stand-in's cookie lets nobody in.
 
-Checked by hand on 30 November 2026, against a disposable branch of the test copy: the Google button reaches Google, and a person signed in by the managed service lands on the awaiting page and can sign out. Signing in with Google on a real preview stays with the preview check.
+Checked by hand on 30 November 2026, against a disposable branch of the test copy: the Google button reaches Google, and a person signed in by the managed service lands on the awaiting page and can sign out. Checked on Production the same day: the owner signs in with Google, lands on Accounting 101 and sees the Admin link. Signing in with Google on a real preview stays with the preview check.
 
 Object Storage credentials for the later import must be scoped to the correct branch. Do not pull or reuse a credential anchored on Production while working with the test branch.
 

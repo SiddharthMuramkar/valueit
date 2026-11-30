@@ -157,3 +157,14 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The Lesson has no transition-end actions. Reduced motion shows every state immediately. */
+@media (prefers-reduced-motion: reduce) {
+  .lesson-screen,
+  .lesson-screen *,
+  .lesson-screen ::before,
+  .lesson-screen ::after {
+    animation-name: none;
+    transition-property: none;
+  }
+}

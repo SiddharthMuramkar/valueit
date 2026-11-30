@@ -1,0 +1,204 @@
+/* ---- The header's button ------------------------------------------------- */
+
+/* 36px to see and 44px to press, an icon with no edge, as Menu beside it.
+   Pressing moves it 1px down. */
+.button {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+  }
+
+  &:active {
+    translate: 0 1px;
+    background-color: var(--color-wash-strong);
+  }
+
+  & .icon {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background-color: var(--color-wash);
+  }
+
+  .button:active {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* It offers the other theme: the moon on Paper, the sun on Slate. Both are in
+   the page, and these rules show one by the same three states that choose
+   the theme (src/styles/theme.css): a theme named on <html>, or else the
+   device's scheme. A hidden name is not heard either. */
+.toDark,
+.toLight {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+
+.toLight {
+  display: none;
+}
+
+:root[data-theme="dark"] .toDark {
+  display: none;
+}
+
+:root[data-theme="dark"] .toLight {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .toDark {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .toLight {
+    display: inline-flex;
+  }
+}
+
+/* ---- The group of three --------------------------------------------------- */
+
+.group {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Its name, in quiet ink, as tall as a link row so that it lines up with
+   the first link beside it. */
+.legend {
+  padding: 0;
+  font-size: var(--text-ui);
+  line-height: var(--target);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* Drawn as the two-way switch: one box with an edge, each choice 44px tall,
+   its words starting on the left. */
+.options {
+  display: flex;
+  max-inline-size: 100%;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  overflow: clip;
+}
+
+/* Keyboard focus rings the whole box: focus moves with the choice, and the
+   filled one shows which it is. */
+.options:has(:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+  min-block-size: var(--target);
+  padding-inline: var(--s3) var(--s4);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+
+  & + & {
+    border-inline-start: 1px solid var(--color-edge);
+  }
+
+  /* The radio itself covers the whole choice, unseen, so a press anywhere
+     on it is a press on the radio. */
+  & input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  & .icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  &:active {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* The choice in force is filled ink, its words in paper. */
+.option:has(input:checked) {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+@media (hover: hover) {
+  .option:hover:not(:has(input:checked)) {
+    background-color: var(--color-wash);
+  }
+}
+
+/* On a narrow page, or with large text, the three stack, still one box. */
+@container page (width < 24rem) {
+  .options {
+    flex-direction: column;
+    justify-self: stretch;
+  }
+
+  .option + .option {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--color-edge);
+  }
+}
+
+/* With the system's colours the fill goes, so an outline marks the choice. */
+@media (forced-colors: active) {
+  .option:has(input:checked) {
+    outline: 2px solid CanvasText;
+    outline-offset: -4px;
+  }
+}
+
+/* Without scripts neither control could change anything, so neither shows;
+   the page still follows the device. */
+@media (scripting: none) {
+  .button,
+  .group {
+    display: none;
+  }
+}

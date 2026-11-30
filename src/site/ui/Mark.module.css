@@ -1,0 +1,29 @@
+/* 20px with no background, beside the wordmark. The bars take the cash and
+   equity faces, the one place outside a Widget that draws in a series'
+   colour; the equals sign is ink. */
+.mark {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.cash {
+  fill: var(--color-cash);
+}
+
+.equity {
+  fill: var(--color-equity);
+}
+
+.ink {
+  fill: var(--color-ink);
+}
+
+/* The system's colours keep the drawing whole. */
+@media (forced-colors: active) {
+  .cash,
+  .equity,
+  .ink {
+    fill: CanvasText;
+  }
+}

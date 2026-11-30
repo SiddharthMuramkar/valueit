@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { chrome } from "@/site/content/chrome";
 import type { SiteLink } from "@/site/content/status";
 import { CrossIcon, MenuIcon } from "./icons";
 import { NavLink } from "./NavLink";
 import styles from "./SiteMenu.module.css";
+import { ThemeGroup } from "./ThemeSwitch";
 
 const menuId = "site-menu";
 
@@ -16,6 +17,8 @@ type Props = {
   signIn: SiteLink | null;
   /** The bar's main button, shown here only when the bar has no room for it. */
   button?: SiteLink;
+  /** A signed-in page's Sign out, shown here when the bar has no room for it. */
+  signOut?: ReactNode;
 };
 
 function shut(menu: HTMLElement | null) {
@@ -25,12 +28,13 @@ function shut(menu: HTMLElement | null) {
 }
 
 /**
- * The pages and Sign in behind one 44px control, below a 64rem header. The
- * control opens a native popover, so it works with scripting off; Escape and
- * a press outside close it and focus goes back to the control. Script only
- * closes it when focus leaves it or a page is chosen.
+ * The pages, Sign in and the theme group behind one 44px control, below a
+ * 64rem header. The control opens a native popover, so it opens with
+ * scripting off; Escape and a press outside close it and focus goes back to
+ * the control. Script only closes it when focus leaves it or a page is
+ * chosen. Choosing a theme leaves it open, with the page changing behind.
  */
-export function SiteMenu({ links, signIn, button }: Props) {
+export function SiteMenu({ links, signIn, button, signOut }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -42,7 +46,7 @@ export function SiteMenu({ links, signIn, button }: Props) {
     }
   }, [pathname]);
 
-  // Focus that moves on past the last link closes it, so nothing it covers
+  // Focus that moves on past the theme group closes it, so nothing it covers
   // can hold focus out of sight.
   useEffect(() => {
     const node = menu.current;
@@ -66,7 +70,7 @@ export function SiteMenu({ links, signIn, button }: Props) {
   const close = () => shut(menu.current);
 
   return (
-    <nav aria-label={chrome.mainNavLabel} className={styles.nav}>
+    <div className={styles.nav}>
       <button
         ref={control}
         type="button"
@@ -78,30 +82,41 @@ export function SiteMenu({ links, signIn, button }: Props) {
         <CrossIcon className={styles.shut} />
       </button>
       <div ref={menu} id={menuId} popover="auto" className={styles.menu}>
-        <ul className={styles.list}>
-          {links.map((link) => (
-            <li key={link.href}>
-              <NavLink href={link.href} className={styles.link} onClick={close}>
-                {link.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-        {signIn && (
-          <p className={styles.signIn}>
-            <Link href={signIn.href} className={styles.link} onClick={close}>
-              {signIn.label}
-            </Link>
-          </p>
-        )}
-        {button && (
-          <p className={styles.button}>
-            <Link href={button.href} className={styles.link} onClick={close}>
-              {button.label}
-            </Link>
-          </p>
-        )}
+        {/* As in the bar, the pages' navigation holds the pages alone. */}
+        <nav aria-label={chrome.mainNavLabel}>
+          <ul className={styles.list}>
+            {links.map((link) => (
+              <li key={link.href}>
+                <NavLink
+                  href={link.href}
+                  className={styles.link}
+                  onClick={close}
+                >
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={styles.after}>
+          {signIn && (
+            <p className={styles.row}>
+              <Link href={signIn.href} className={styles.link} onClick={close}>
+                {signIn.label}
+              </Link>
+            </p>
+          )}
+          {button && (
+            <p className={styles.crowded}>
+              <Link href={button.href} className={styles.link} onClick={close}>
+                {button.label}
+              </Link>
+            </p>
+          )}
+          {signOut && <div className={styles.crowded}>{signOut}</div>}
+          <ThemeGroup name="menu-theme" className={styles.theme} />
+        </div>
       </div>
-    </nav>
+    </div>
   );
 }

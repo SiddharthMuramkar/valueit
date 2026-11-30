@@ -23,18 +23,22 @@ The private `course-material` bucket exists on both branches. The test parent co
 | ------------------------- | ----------------------------------------------------------------- |
 | `DATABASE_URL`            | Neon integration; pooled, branch-specific connection              |
 | `DATABASE_URL_UNPOOLED`   | Neon integration; direct, branch-specific connection              |
-| `NEON_AUTH_BASE_URL`      | Neon integration; branch-specific Managed Better Auth endpoint    |
+| `NEON_AUTH_BASE_URL`      | Neon integration; Production and each preview, once selected      |
 | `NEON_AUTH_COOKIE_SECRET` | Independent Vercel values for Production, Preview and Development |
 | `OPENAI_API_KEY`          | ValueIt's OpenAI project; separate Production and Preview Secrets |
 | `VOYAGE_API_KEY`          | Atlas model API keys; separate Production and Preview Secrets     |
 
-Production credentials must be write-only Secrets scoped to Production. Use the [Atlas Embedding and Reranking API](https://www.mongodb.com/docs/voyageai/api-reference/overview/) with an Atlas model key, not the legacy Voyage endpoint. Never copy any Production credential into local files, a preview or GitHub Actions. Google OAuth client credentials belong to the managed auth service on `production`, not to ValueIt's app; previews use the managed shared development Google credentials. Production disables email/password sign-in.
+Production credentials must be write-only Secrets scoped to Production. The integration's own names are the exception: it stores them as readable Config values, and [Vercel does not let an integration's variables be changed to Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Use the [Atlas Embedding and Reranking API](https://www.mongodb.com/docs/voyageai/api-reference/overview/) with an Atlas model key, not the legacy Voyage endpoint. Never copy any Production credential into local files, a preview or GitHub Actions.
+
+Google OAuth client credentials belong to the managed auth service on `production`, not to ValueIt's app. [Each Neon branch keeps its own sign-in providers and copies them to its children](https://neon.com/docs/auth/branching-authentication), and the Neon Console opens on the default branch: select `production` before saving the client. Its only redirect URI is `production`'s sign-in callback. Keep `main` on Neon's shared Google credentials, so that previews inherit those and never the client secret. Production disables email/password sign-in.
+
+The integration gives each preview its own sign-in service and `NEON_AUTH_BASE_URL`. It does not do this for `vercel-dev`, so Development has no `NEON_AUTH_BASE_URL`. The sign-in and approval ticket decides how local work signs in.
 
 Object Storage credentials for the later import must be scoped to the correct branch. Do not pull or reuse a credential anchored on Production while working with the test branch.
 
 ## Local work and GitHub checks
 
-After the project is linked and the integration is connected, use Development variables in memory, for example:
+Link the checkout with `vercel link`. It appends lines to `.gitignore` and writes `.env.local` with a short-lived Vercel token: discard both. Then use Development variables in memory, for example:
 
 ```sh
 vercel env run --environment development -- pnpm dev
@@ -47,7 +51,9 @@ GitHub Actions has one separately issued test-only database login (`valueit_ci`)
 
 ## Verify the hosting connection
 
-In Neon Integration settings, choose the existing project's `production` branch for Vercel Production, and leave `main` as the project's default. Enable the Development branch and automatic obsolete-branch deletion. Confirm that the credentials are scoped to the intended environments by name and type, without revealing their values.
+In the Neon Console, open **Integrations**, **Manage** next to Vercel, then **Branches**. Set **Production branch** to `production`: the default selection is the project's default branch, which here is the test copy. Leave `main` as the project's default. Enable the Development branch and automatic obsolete-branch deletion. On **Settings**, select `NEON_AUTH_BASE_URL`, which is off by default.
+
+Neon refuses to delete the branch that feeds Vercel Production and gives that as the reason, so listing the branches confirms the choice without reading a key. Confirm that the credentials are scoped to the intended environments by name and type, without revealing their values.
 
 Push a disposable Git branch, wait for its Vercel preview to build, and verify its Neon branch is a child of the default test branch, not of Production. Delete the disposable Git branch. The Neon-managed integration runs [obsolete branch cleanup](https://neon.com/docs/guides/neon-managed-vercel-integration#branch-cleanup) on the next preview deployment. Verify that the deleted branch's database copy is gone.
 

@@ -28,9 +28,17 @@ test("the guard finds the site's source", () => {
 describe.each(files)("%s", (file) => {
   const text = readSource(file);
 
-  test.skipIf(colourFiles.has(file))("writes no raw colour", () => {
+  test("uses raw colours only in the designated token files", () => {
+    const colours = listed(rawColours(file, text));
+    if (colourFiles.has(file)) {
+      expect(
+        colours.length,
+        "Remove the exemption if this file no longer defines colours",
+      ).toBeGreaterThan(0);
+      return;
+    }
     expect(
-      listed(rawColours(file, text)),
+      colours,
       "Raw colour: use a token from src/styles/royal.css (var(--color-…) or its Tailwind utility); outside CSS, import palette from src/site/seo/palette.ts",
     ).toEqual([]);
   });

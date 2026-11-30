@@ -42,8 +42,8 @@ export const madeUpAccounts = [
   },
 ] as const;
 
-/** Puts the made-up accounts back as listed above. Refuses anything but a test copy. */
-export async function resetMadeUpAccounts(databaseUrl: string) {
+/** Connects only to a copy containing the test-only role. */
+export async function testCopy(databaseUrl: string) {
   const sql = neon(databaseUrl);
 
   const [database] = await sql`
@@ -52,8 +52,15 @@ export async function resetMadeUpAccounts(databaseUrl: string) {
     ) AS is_test_copy
   `;
   if (database?.is_test_copy !== true) {
-    throw new Error("Refusing to write made-up accounts outside a test copy");
+    throw new Error("Refusing to write made-up data outside a test copy");
   }
+
+  return sql;
+}
+
+/** Puts the made-up accounts back as listed above. */
+export async function resetMadeUpAccounts(databaseUrl: string) {
+  const sql = await testCopy(databaseUrl);
 
   // The same addresses under any other id: records from before sign-in
   // moved to Clerk, which the migration that moved it may not have reached.

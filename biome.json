@@ -5,7 +5,7 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  "files": { "includes": ["**", "!!drizzle"] },
+  "files": { "includes": ["**", "!!drizzle", "!**/SKILL.md"] },
   "formatter": {
     "enabled": true,
     "indentStyle": "space"

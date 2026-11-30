@@ -1,0 +1,1 @@
+ALTER TABLE "lesson_attempts" ADD COLUMN "finished_at" timestamp with time zone;

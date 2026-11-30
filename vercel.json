@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/require-sign-in-settings.mjs && pnpm db:migrate && pnpm build",
+  "buildCommand": "node scripts/require-sign-in-settings.mjs && pnpm db:migrate && pnpm build && pnpm plans:publish",
   "regions": ["sin1"]
 }

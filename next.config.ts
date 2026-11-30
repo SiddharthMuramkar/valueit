@@ -9,6 +9,11 @@ if (standIn && (process.env.VERCEL || process.env.VERCEL_ENV)) {
 }
 
 export default {
+  experimental: {
+    // Source files reach the admin page's Add file action whole. Vercel takes
+    // a request of up to 4.5 MB.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   // Browser tests and local work enter as made-up accounts through
   // `*.standin.ts(x)` files. No other build includes them.
   turbopack: standIn

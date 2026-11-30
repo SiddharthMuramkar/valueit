@@ -9,13 +9,16 @@ export const ownerBySetting = `owner-by-setting-${process.env.VALUEIT_E2E_RUN}@e
 
 /**
  * What both browser-test runs share: one browser, and a fresh build of the
- * app served on this computer only, at `hostname`.
+ * app served on this computer only, at `hostname`. Each worktree can take its
+ * own port, so parallel checks on one machine do not collide.
  */
 export function againstABuild(
   env: Record<string, string>,
   hostname = "127.0.0.1",
 ): PlaywrightTestConfig {
-  const serverURL = new URL(`http://${hostname}:3100`);
+  const serverURL = new URL(
+    `http://${hostname}:${process.env.VALUEIT_E2E_PORT ?? 3100}`,
+  );
   return {
     forbidOnly: !!process.env.CI,
     use: { baseURL: serverURL.origin, browserName: "chromium" },

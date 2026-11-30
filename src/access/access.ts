@@ -1,9 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, getTableColumns } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { database } from "@/db/database";
-import { people } from "@/db/schema";
+import { people, studentNotes } from "@/db/schema";
 import { signIn } from "./sign-in";
 import type { Identity, SignedIn } from "./sign-in-contract";
 
@@ -41,9 +41,13 @@ export async function requireOwner(): Promise<Person> {
 }
 
 /** Everyone who has signed in, in the order they first did. Owner only. */
-export async function everyoneWhoHasSignedIn(): Promise<Person[]> {
+export async function everyoneWhoHasSignedIn() {
   await requireOwner();
-  return database().select().from(people).orderBy(asc(people.firstSignedInAt));
+  return database()
+    .select({ ...getTableColumns(people), studentNote: studentNotes.note })
+    .from(people)
+    .leftJoin(studentNotes, eq(studentNotes.studentId, people.id))
+    .orderBy(asc(people.firstSignedInAt));
 }
 
 /** Lets a person in. Owner only. */

@@ -26,15 +26,120 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1796037871578,
-      "tag": "0003_forget_people_better_auth_knew",
+      "when": 1796033095467,
+      "tag": "0003_lesson_attempts",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
-      "when": 1796037880386,
-      "tag": "0004_drop_better_auth_tables",
+      "when": 1796033095468,
+      "tag": "0004_turn_endings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796033095469,
+      "tag": "0005_usage_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796033095470,
+      "tag": "0006_course_material",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796033095471,
+      "tag": "0007_widgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796033667756,
+      "tag": "0008_finished_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796034335750,
+      "tag": "0009_lesson_retakes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796034373009,
+      "tag": "0010_personal_widgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796034869517,
+      "tag": "0011_web_citations",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796034870086,
+      "tag": "0012_web_searches",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796034870625,
+      "tag": "0013_pgvector",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796034871244,
+      "tag": "0014_course_material_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796034997575,
+      "tag": "0015_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796036134400,
+      "tag": "0016_student_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796036488456,
+      "tag": "0017_lesson_plan_publications",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796040717903,
+      "tag": "0018_forget_people_better_auth_knew",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796040734514,
+      "tag": "0019_drop_better_auth_tables",
       "breakpoints": true
     }
   ]

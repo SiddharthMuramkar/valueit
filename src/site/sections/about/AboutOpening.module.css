@@ -1,11 +1,13 @@
-/* The thing to look at: the reason, at the headline step, in ink, at 520. */
+/* The reason, said as a statement: the serif, a step under the h1, in ink,
+   22em wide (docs/design-spec.md §9.5). */
 .opening {
   margin: var(--s5) 0 0;
   max-inline-size: 22em;
-  font-size: var(--text-headline);
-  line-height: 1.2;
-  letter-spacing: var(--text-headline--letter-spacing);
-  font-weight: var(--font-weight-ui);
+  font-family: var(--font-serif);
+  font-size: var(--text-statement);
+  line-height: var(--text-statement--line-height);
+  letter-spacing: var(--text-statement--letter-spacing);
+  font-weight: var(--font-weight-statement);
   color: var(--color-ink);
   text-wrap: pretty;
 }

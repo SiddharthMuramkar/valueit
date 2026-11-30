@@ -5,7 +5,9 @@ export type StudentDid =
   /** Opened the Lesson, on its first idea. */
   | { kind: "opened" }
   /** Typed a message. */
-  | { kind: "said"; words: string };
+  | { kind: "said"; words: string }
+  /** Pressed a named Chatbot control on a checked Widget. */
+  | { kind: "widget"; widget: string; label: string };
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {

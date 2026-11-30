@@ -24,12 +24,16 @@ export async function widgetsSavedWith(
     .select({
       surfaceId: widgets.surfaceId,
       messages: widgets.messages,
+      builtForYou: widgets.builtForYou,
       amounts: widgets.amounts,
     })
     .from(widgets)
     .where(eq(widgets.attemptId, attemptId))
     .orderBy(asc(widgets.builtAt), asc(widgets.id));
-  return saved.flatMap((widget) => opened(widget) ?? []);
+  return saved.flatMap((row) => {
+    const widget = opened(row);
+    return widget ? [{ ...widget, builtForYou: row.builtForYou }] : [];
+  });
 }
 
 /**
@@ -41,10 +45,16 @@ export function widgetsOnScreen(
   saved: SavedWidget[],
   sent: AmountsOnScreen = {},
 ): SavedWidget[] {
-  const shown = saved.at(-1);
-  if (!shown) return [];
-  const left = keptTo(shown.messages, sent[shown.surfaceId]);
-  return [{ ...shown, amounts: { ...shown.amounts, ...left } }];
+  const lesson = saved.findLast((widget) => !widget.builtForYou);
+  return saved
+    .filter((widget) => widget === lesson || widget.builtForYou)
+    .map((widget) => ({
+      ...widget,
+      amounts: {
+        ...widget.amounts,
+        ...keptTo(widget.messages, sent[widget.surfaceId]),
+      },
+    }));
 }
 
 /**
@@ -60,7 +70,7 @@ export function saveBuilt(attemptId: string, widget: SavedWidget) {
       set: {
         messages: sql`excluded.messages`,
         amounts: sql`excluded.amounts`,
-        builtAt: sql`excluded.built_at`,
+        builtForYou: sql`excluded.built_for_you`,
       },
     });
 }
@@ -89,10 +99,14 @@ export async function saveAmountsLeft(
   saved: SavedWidget[],
   sent: AmountsOnScreen,
 ) {
-  for (const { surfaceId, amounts } of widgetsOnScreen(saved, sent)) {
+  for (const { surfaceId, messages } of widgetsOnScreen(saved)) {
+    const amounts = keptTo(messages, sent[surfaceId]);
+    if (!Object.keys(amounts).length) continue;
     await database()
       .update(widgets)
-      .set({ amounts })
+      .set({
+        amounts: sql`${widgets.amounts} || ${JSON.stringify(amounts)}::jsonb`,
+      })
       .where(
         and(eq(widgets.attemptId, attemptId), eq(widgets.surfaceId, surfaceId)),
       );

@@ -10,11 +10,17 @@ const turnRequest = z.object({
   did: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("opened") }),
     z.object({
+      kind: z.literal("widget"),
+      widget: z.string().min(1),
+      label: z.string().trim().min(1).max(200),
+    }),
+    z.object({
       kind: z.literal("said"),
       words: z.string().trim().min(1).max(longestMessage),
     }),
   ]),
   amounts: amountsOnScreen.default({}),
+  activeWidget: z.string().optional(),
 });
 
 /**
@@ -37,7 +43,13 @@ export async function POST(
   if (!asked.success) return new Response(null, { status: 400 });
 
   const { did, amounts } = asked.data;
-  const outcome = await takeTurn(student, lesson, did, amounts);
+  const outcome = await takeTurn(
+    student,
+    lesson,
+    did,
+    amounts,
+    asked.data.activeWidget,
+  );
   if (!outcome) return new Response(null, { status: 409 });
   if ("tryAgain" in outcome) {
     return Response.json({ tryAgain: outcome.tryAgain }, { status: 503 });

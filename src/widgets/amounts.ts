@@ -25,6 +25,8 @@ export const amountsOnScreen: z.ZodType<AmountsOnScreen> = z.record(
 /** A Widget, as saved: the messages that built it and the amounts on it now. */
 export type SavedWidget = {
   surfaceId: string;
+  /** A tab built in response to the Student, beside the Lesson's own Widget. */
+  builtForYou?: boolean;
   messages: WidgetMessages;
   amounts: Amounts;
 };
@@ -142,4 +144,19 @@ export function startingAmounts(widget: WidgetMessages): Amounts {
     }
   }
   return keptTo(widget, model);
+}
+
+/** A Widget event must come from a button that actually belongs to this saved Widget. */
+export function hasChatbotControl(messages: WidgetMessages, label: string) {
+  return messages.some((message) => {
+    const pieces =
+      "createSurface" in message
+        ? message.createSurface.components
+        : "updateComponents" in message
+          ? message.updateComponents.components
+          : [];
+    return pieces?.some(
+      (piece) => piece.component === "AskChatbot" && piece.label === label,
+    );
+  });
 }

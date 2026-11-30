@@ -24,6 +24,7 @@ export type WidgetMessages = AgentToRendererMessage[];
 export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/1",
   "https://value-it.xyz/building-blocks/2",
+  "https://value-it.xyz/building-blocks/personal-widgets",
 ] as const;
 
 /** The name of this version of the Building block set. */
@@ -38,7 +39,7 @@ export type Tone = (typeof tones)[number];
 export const WidgetFrameApi = {
   name: "Widget",
   allowedParents: ["Surface"],
-  allowedChildren: ["BlockStacks", "AmountSlider"],
+  allowedChildren: ["BlockStacks", "AmountSlider", "AskChatbot"],
   schema: z
     .object({
       title: z
@@ -150,7 +151,29 @@ export const AmountSliderApi = {
     ),
 };
 
+export const AskChatbotApi = {
+  name: "AskChatbot",
+  rows: 1,
+  allowedParents: ["Widget"],
+  schema: z
+    .object({
+      label: z
+        .string()
+        .trim()
+        .min(1)
+        .max(200)
+        .describe(
+          "The question or instruction the Student can send by pressing the button.",
+        ),
+    })
+    .strict()
+    .describe(
+      "A button that starts a Lesson turn when the Student presses it.",
+    ),
+};
+
 export const buildingBlockApis = [
+  AskChatbotApi,
   WidgetFrameApi,
   BlockStacksApi,
   AmountSliderApi,
@@ -201,4 +224,4 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
 - Fit the Widget pane: it holds ${widgetPaneRows} rows. A BlockStacks takes ${BlockStacksApi.rows} and an AmountSlider ${AmountSliderApi.rows}.
 
-To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Setting an amount is the only change you can make to a Widget on screen: a fixed figure or a worked-out one is never set, and an amount outside its range is not taken.`;
+To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Never set a fixed or worked-out figure. Change a Widget the cheapest way that works. If setting an amount cannot do it, send updateComponents for its existing surfaceId: replace a piece by id, or add a new piece and include its id in its parent's children. Preserve the other pieces and amounts. Include an AskChatbot button only when the Student should be able to ask about this view. When the Student asks for a separate example, or the existing Widget cannot show it, create a whole new surface with its own unique id. ValueIt puts it in a tab tagged "Built for you".`;

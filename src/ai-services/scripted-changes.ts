@@ -30,6 +30,26 @@ export function changesAskedFor(words: string, onScreen: SavedWidget[]) {
   const [widget] = onScreen;
   if (!widget) return "";
   const surfaceId = widget.surfaceId;
+  if (words.startsWith("Add a button to explain this balance sheet")) {
+    const pieces = widget.messages.flatMap((message) =>
+      "updateComponents" in message
+        ? message.updateComponents.components
+        : "createSurface" in message
+          ? (message.createSurface.components ?? [])
+          : [],
+    );
+    const root = pieces.find((component) => component.id === "root");
+    if (!root || !Array.isArray(root.children)) return "";
+    const components = [
+      { ...root, children: [...new Set([...root.children, "explain"])] },
+      {
+        id: "explain",
+        component: "AskChatbot",
+        label: "Explain this balance sheet",
+      },
+    ];
+    return `\n<a2ui-json>${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId, components } }])}</a2ui-json>`;
+  }
   const sets = [...words.matchAll(/\bSet (\S+) to (-?\d+(?:\.\d+)?)/g)].map(
     ([, amount, to]) => ({
       version: "1.0" as const,

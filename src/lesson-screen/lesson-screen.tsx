@@ -35,7 +35,7 @@ export function LessonScreen({
       </header>
       <main className="grid min-h-0 grid-cols-[48%_52%]">
         <WidgetStage
-          saved={widgetsOnScreen(attempt.widgets)[0]}
+          saved={widgetsOnScreen(attempt.widgets)}
           amountsAddress={`${lessonAddress}/amounts`}
         >
           <section aria-label="Chatbot" className="flex min-h-0 flex-col">

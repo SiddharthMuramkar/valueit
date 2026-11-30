@@ -5,6 +5,7 @@ import { MessageProcessor, type SurfaceModel } from "@a2ui/web_core";
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,29 +13,44 @@ import {
   useState,
 } from "react";
 import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
-import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
-import { buildingBlockViews } from "@/widgets/building-block-views";
+import {
+  type Amounts,
+  type AmountsOnScreen,
+  keptTo,
+  type SavedWidget,
+} from "@/widgets/amounts";
+import {
+  AskFromWidget,
+  buildingBlockViews,
+} from "@/widgets/building-block-views";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
-  started(did: StudentDid): void;
+  started(did: StudentDid): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
+  activeWidget(): string | undefined;
+  listen(handler: (did: StudentDid) => void): () => void;
   /** The turn ended, with the exchange it saved, or came to nothing. */
   ended(exchange?: Pick<Exchange, "widget" | "amountsSet">): void;
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
-type Shown = { surface: Surface; arrival: number };
+type Shown = { surface: Surface; builtForYou: boolean; title: string };
 
 const TurnsContext = createContext<Turns>({
-  started() {},
+  async started() {},
   amounts: () => ({}),
+  activeWidget: () => undefined,
+  listen: () => () => {},
   ended() {},
 });
-const PaneContext = createContext<{ building: boolean; shown?: Shown }>({
-  building: false,
-});
+const PaneContext = createContext<{
+  building: boolean;
+  tabs: Shown[];
+  selected?: string;
+  select: (id: string) => void;
+}>({ building: false, tabs: [], select: () => {} });
 
 /** Lets the conversation tell the Widget pane when turns start and end. */
 export const useTurns = () => useContext(TurnsContext);
@@ -52,90 +68,152 @@ export function WidgetStage({
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
-  saved?: SavedWidget;
+  saved: SavedWidget[];
   /** Where the amounts the Student leaves are saved. */
   amountsAddress: string;
   children: ReactNode;
 }) {
   const [building, setBuilding] = useState(false);
-  const [shown, setShown] = useState<Shown>();
-  // The Widget on screen, for the turns to read and change between renders.
-  const onScreen = useRef<Surface>(undefined);
-
-  const turns = useMemo<Turns>(() => {
-    const show = (surface: Surface) => {
-      onScreen.current = surface;
-      setShown((before) => ({
-        surface,
-        arrival: (before?.arrival ?? 0) + 1,
-      }));
-    };
-    return {
-      // Opening an idea is the turn that builds the idea's Widget.
-      started: (did) => setBuilding(did.kind === "opened"),
-      amounts: () => {
-        const surface = onScreen.current;
-        return surface ? { [surface.id]: amountsOn(surface) } : {};
-      },
-      ended: (exchange) => {
-        setBuilding(false);
-        const surface = exchange?.widget && drawn(exchange.widget);
-        if (surface) show(surface);
-        // The blocks move by themselves to the amounts the Chatbot set.
-        for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
-          if (onScreen.current?.id === widget) {
-            onScreen.current.dataModel.set(`/${amount}`, to);
-          }
-        }
-      },
-    };
+  const [tabs, setTabs] = useState<Shown[]>([]);
+  const [selected, setSelected] = useState<string>();
+  const [answering, setAnswering] = useState(false);
+  const turnInProgress = useRef(false);
+  const saving = useRef(Promise.resolve());
+  const flush = useRef<(() => void) | undefined>(undefined);
+  const listener = useRef<((did: StudentDid) => void) | undefined>(undefined);
+  const current = useRef<Shown[]>([]);
+  const active = useRef<string>(undefined);
+  const select = useCallback((id: string) => {
+    active.current = id;
+    setSelected(id);
   }, []);
+  const turns = useMemo<Turns>(
+    () => ({
+      listen(handler) {
+        listener.current = handler;
+        return () => {
+          listener.current = undefined;
+        };
+      },
+      activeWidget: () => active.current,
+      async started(did) {
+        setAnswering(true);
+        setBuilding(did.kind === "opened");
+        // An older slider save must finish before the turn sets a new amount.
+        flush.current?.();
+        turnInProgress.current = true;
+        await saving.current;
+      },
+      amounts: () =>
+        Object.fromEntries(
+          current.current.map(({ surface }) => [
+            surface.id,
+            amountsOn(surface),
+          ]),
+        ),
+      ended(exchange) {
+        setAnswering(false);
+        setBuilding(false);
+        turnInProgress.current = false;
+        const widget = exchange?.widget;
+        const next = widget && drawn(widget);
+        if (next) {
+          const before = current.current;
+          const prior = before.find(
+            (tab) => tab.surface.id === next.surface.id,
+          );
+          // Keep amounts the Student moved while the Chatbot worked on a piece.
+          if (prior) {
+            const allowed = keptTo(widget.messages, amountsOn(prior.surface));
+            for (const [amount, value] of Object.entries(allowed))
+              next.surface.dataModel.set(`/${amount}`, value);
+          }
+          const after = prior
+            ? before.map((tab) => (tab === prior ? next : tab))
+            : [
+                ...before.filter((tab) => next.builtForYou || tab.builtForYou),
+                next,
+              ];
+          current.current = after;
+          setTabs(after);
+          select(next.surface.id);
+        }
+        for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
+          current.current
+            .find(({ surface }) => surface.id === widget)
+            ?.surface.dataModel.set(`/${amount}`, to);
+        }
+        flush.current?.();
+      },
+    }),
+    [select],
+  );
 
-  // Replayed in the browser, with no call to the Chatbot.
   useEffect(() => {
-    const surface = saved && drawn(saved);
-    if (!surface) return;
-    onScreen.current = surface;
-    setShown({ surface, arrival: 0 });
-  }, [saved]);
+    const opened = saved.flatMap((widget) => drawn(widget) ?? []);
+    current.current = opened;
+    setTabs(opened);
+    const last = opened.at(-1);
+    if (last) select(last.surface.id);
+  }, [saved, select]);
+  const surface = tabs.find((tab) => tab.surface.id === selected)?.surface;
 
   useEffect(() => {
-    const surface = shown?.surface;
     if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
-    const save = () => {
-      waiting = undefined;
-      void fetch(amountsAddress, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
-        keepalive: true,
-      }).catch(() => {
-        // Not saved: the amounts go with the next turn, and save again on the next move.
+    let dirty = false;
+    const saveNow = () => {
+      clearTimeout(waiting);
+      if (!dirty) return;
+      dirty = false;
+      const body = JSON.stringify({
+        amounts: { [surface.id]: amountsOn(surface) },
+      });
+      // Write in order, including the last move before a turn. A slow save
+      // must never overwrite a newer amount set by the Chatbot.
+      saving.current = saving.current.then(async () => {
+        try {
+          await fetch(amountsAddress, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            keepalive: true,
+          });
+        } catch {
+          // The amounts go with the next turn and save again on the next move.
+        }
       });
     };
     const saveSoon = () => {
+      dirty = true;
       clearTimeout(waiting);
-      waiting = setTimeout(save, 300);
+      if (!turnInProgress.current) waiting = setTimeout(saveNow, 300);
     };
-    const saveNow = () => {
-      if (waiting) {
-        clearTimeout(waiting);
-        save();
-      }
-    };
+    flush.current = saveNow;
     const moved = surface.dataModel.subscribe("/", saveSoon);
     window.addEventListener("pagehide", saveNow);
     return () => {
+      flush.current = undefined;
       moved.unsubscribe();
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [shown, amountsAddress]);
+  }, [surface, amountsAddress]);
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, shown }}>{children}</PaneContext>
+      <PaneContext value={{ building, tabs, selected, select }}>
+        <AskFromWidget
+          value={
+            answering
+              ? undefined
+              : (widget, label) =>
+                  listener.current?.({ kind: "widget", widget, label })
+          }
+        >
+          {children}
+        </AskFromWidget>
+      </PaneContext>
     </TurnsContext>
   );
 }
@@ -156,7 +234,7 @@ function amountsOn(surface: Surface): Amounts {
  * then puts its amounts on it. One the renderer refuses is not shown, and the
  * earlier Widget stays.
  */
-function drawn({ messages, amounts }: SavedWidget) {
+function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
   const renderer = new MessageProcessor<ReactCatalogComponent>([
     buildingBlockViews,
   ]);
@@ -171,7 +249,16 @@ function drawn({ messages, amounts }: SavedWidget) {
   for (const [amount, value] of Object.entries(amounts)) {
     surface?.dataModel.set(`/${amount}`, value);
   }
-  return surface;
+  return (
+    surface && {
+      surface,
+      builtForYou,
+      title: String(
+        surface.componentsModel.get(surface.rootId)?.properties.title ??
+          surface.id,
+      ),
+    }
+  );
 }
 
 /**
@@ -180,15 +267,71 @@ function drawn({ messages, amounts }: SavedWidget) {
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
 export function WidgetPane() {
-  const { building, shown } = useContext(PaneContext);
+  const { building, tabs, selected, select } = useContext(PaneContext);
+  const shown = tabs.find((tab) => tab.surface.id === selected);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected)
+      list.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected]);
   if (shown) {
+    const tabbed = tabs.length > 1 || shown.builtForYou;
     return (
-      <div
-        key={shown.arrival}
-        className="widget-arrives flex min-h-0 flex-1 flex-col"
-      >
-        <A2uiSurface surface={shown.surface} />
-      </div>
+      <>
+        {tabbed && (
+          <div
+            ref={list}
+            role="tablist"
+            aria-label="Widgets"
+            className="flex shrink-0 overflow-x-auto border-b border-border"
+          >
+            {tabs.map((tab, i) => (
+              <button
+                type="button"
+                role="tab"
+                key={tab.surface.id}
+                id={`widget-tab-${i}`}
+                aria-selected={tab === shown}
+                tabIndex={tab === shown ? 0 : -1}
+                onClick={() => select(tab.surface.id)}
+                onKeyDown={(event) => {
+                  const next = {
+                    ArrowRight: (i + 1) % tabs.length,
+                    ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                  }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  select(tabs[next].surface.id);
+                  list.current?.querySelectorAll("button")[next]?.focus();
+                }}
+                className="relative shrink-0 px-3 py-2 text-sm aria-selected:after:absolute aria-selected:after:inset-x-1 aria-selected:after:bottom-0 aria-selected:after:border-b-2"
+              >
+                {tab.title}
+                {tab.builtForYou && (
+                  <span className="ml-2 rounded border px-1 text-xs">
+                    Built for you
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: only the tabpanel has an accessible name */}
+        <div
+          key={shown.surface.id}
+          role={tabbed ? "tabpanel" : "presentation"}
+          aria-labelledby={
+            tabbed ? `widget-tab-${tabs.indexOf(shown)}` : undefined
+          }
+          className="widget-arrives flex min-h-0 flex-1 flex-col"
+        >
+          <A2uiSurface surface={shown.surface} />
+        </div>
+      </>
     );
   }
   if (!building) return null;

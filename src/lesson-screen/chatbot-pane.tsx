@@ -49,8 +49,10 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
     async (did: StudentDid) => {
       setFailed(undefined);
       setAnswering(did);
-      turns.started(did);
-      const outcome = await sendTurn(turnAddress, did, turns.amounts());
+      const amounts = turns.amounts();
+      const active = turns.activeWidget();
+      await turns.started(did);
+      const outcome = await sendTurn(turnAddress, did, amounts, active);
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
@@ -63,6 +65,14 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
       turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
     [turnAddress, turns],
+  );
+
+  useEffect(
+    () =>
+      turns.listen((did) => {
+        if (!answering) void take(did);
+      }),
+    [answering, take, turns],
   );
 
   // The Chatbot speaks first: opening the Lesson is a turn nobody types.
@@ -106,6 +116,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
                 {did.kind === "said" && <StudentWords words={did.words} />}
+                {did.kind === "widget" && <StudentWords words={did.label} />}
                 {ended === "declined" ? (
                   <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
                     <span className="sr-only">Chatbot: </span>
@@ -217,13 +228,14 @@ async function sendTurn(
   turnAddress: string,
   did: StudentDid,
   amounts: AmountsOnScreen,
+  activeWidget?: string,
 ): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
   try {
     const response = await fetch(turnAddress, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // The Chatbot sees what the Student has set on the Widget.
-      body: JSON.stringify({ did, amounts }),
+      body: JSON.stringify({ did, amounts, activeWidget }),
       redirect: "manual",
     });
     if (response.type === "opaqueredirect" || response.status === 409) {

@@ -331,3 +331,17 @@ test("the description of the Building blocks names every block and finance rule"
     expect(description).toContain(`"${name}"`);
   }
 });
+
+test("a replacement piece is checked with the other pieces and keeps the Student's amounts", () => {
+  const [saved] = onScreen();
+  const patch = (component: object) => `Here is another view.
+<a2ui-json>${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId: "W1", components: [component] } }])}</a2ui-json>`;
+  const changed = checkReply(patch(slider({ label: "Cups today" })), [
+    { ...saved, amounts: { cups: 80 } },
+  ]);
+  expect(changed.built?.[0]).toMatchObject({
+    surfaceId: "W1",
+    amounts: { cups: 80 },
+  });
+  expect(checkReply(patch(sales(99)), [saved]).failed).toContain("fixed");
+});

@@ -62,6 +62,6 @@ sales · profit · tax
 
 ## Damodaran's material behind this Lesson
 
-| Idea | Source | What it holds |
-| --- | --- | --- |
-| 1 | Session 1, slide 6 | the income statement, item by item |
+| Idea | Source | What it holds | Passages |
+| --- | --- | --- | --- |
+| 1 | Session 1, slide 6 | the income statement, item by item | `made-up/s1/slide-6` |

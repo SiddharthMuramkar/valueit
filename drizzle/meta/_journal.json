@@ -15,6 +15,34 @@
       "when": 1796027209317,
       "tag": "0001_lesson_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796028980210,
+      "tag": "0002_turn_endings",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796029194106,
+      "tag": "0003_usage_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796030607042,
+      "tag": "0004_course_material",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796031460765,
+      "tag": "0005_widgets",
+      "breakpoints": true
     }
   ]
 }

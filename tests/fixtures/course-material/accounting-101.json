@@ -1,0 +1,275 @@
+{
+  "topic": "accounting-101",
+  "passages": [
+    {
+      "reference": "accounting/preview/just-enough",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Preview",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "0:26",
+        "to": "1:40"
+      },
+      "text": "Made up for tests: this class teaches just enough to read a shop's accounts, not to keep them.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-2",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 2
+      },
+      "text": "Made up for tests: an accountant checks, records and reports.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/accountant-historian",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "0:00",
+        "to": "1:00"
+      },
+      "text": "Made up for tests: the accountant writes down what has already happened.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-3",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 3
+      },
+      "text": "Made up for tests: what does the shop own, what does it owe, and what did it make?",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/three-questions",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "1:00",
+        "to": "1:45"
+      },
+      "text": "Made up for tests: three questions that the statements answer.",
+      "lessons": [1]
+    },
+    {
+      "reference": "foundations/s2/two-ways-to-fund",
+      "kind": "video",
+      "class": "Made-up Foundations Class",
+      "session": "Session 2",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "1:30",
+        "to": "2:00"
+      },
+      "text": "Made up for tests: a shop is paid for by its owners or by lenders.",
+      "lessons": [1]
+    },
+    {
+      "reference": "foundations/s2/debt-and-equity-claims",
+      "kind": "video",
+      "class": "Made-up Foundations Class",
+      "session": "Session 2",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "6:05",
+        "to": "8:00"
+      },
+      "text": "Made up for tests: lenders are promised a fixed amount; owners get what is left.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-4",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 4
+      },
+      "text": "Made up for tests: three statements, three questions.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/three-statements",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "1:45",
+        "to": "3:10"
+      },
+      "text": "Made up for tests: each statement measures something different.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-5",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 5
+      },
+      "text": "Made up for tests: what the shop owns, in four groups, and what it owes.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/balance-sheet",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "3:14",
+        "to": "4:48"
+      },
+      "text": "Made up for tests: what is left for the owners balances the two sides.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-6",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 6
+      },
+      "text": "Made up for tests: sales, less costs, layer by layer, down to net income.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/income-statement",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "4:49",
+        "to": "6:20"
+      },
+      "text": "Made up for tests: each layer of profit answers its own question.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-7",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 7
+      },
+      "text": "Made up for tests: cash in and cash out, in three groups.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/cash-flow-statement",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "6:20",
+        "to": "8:50"
+      },
+      "text": "Made up for tests: cash is harder to dress up than profit.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-8",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 8
+      },
+      "text": "Made up for tests: the three statements are linked.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/statements-connect",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "8:50",
+        "to": "9:35"
+      },
+      "text": "Made up for tests: profit kept adds to what is left for the owners.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-9",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 9
+      },
+      "text": "Made up for tests: written rules make shops comparable.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-10",
+      "kind": "chart",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 10
+      },
+      "text": "Made up for tests: where the made-up rules are required",
+      "figures": [
+        {
+          "label": "Places requiring the made-up rules",
+          "value": 12,
+          "unit": "places"
+        }
+      ],
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/slide-11",
+      "kind": "slide",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "page": 11
+      },
+      "text": "Made up for tests: ask what a figure means in accounting.",
+      "lessons": [1]
+    },
+    {
+      "reference": "accounting/s1/rules-and-fair-value",
+      "kind": "video",
+      "class": "Made-up Accounting Class",
+      "session": "Session 1",
+      "source": "819e6e578a5d75ba0af8a88912e91e66ee138345ee60cbc123ae969a7a981781",
+      "place": {
+        "from": "9:37",
+        "to": "12:30"
+      },
+      "text": "Made up for tests: showing what things are worth today asks for a guess.",
+      "lessons": [1]
+    }
+  ]
+}

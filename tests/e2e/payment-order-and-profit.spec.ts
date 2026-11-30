@@ -377,12 +377,14 @@ test("touching the Chatbot's words about an amount lights that amount in the Wid
   await aboutSales.blur();
   await expect(widgetPaneOn(page).locator("[data-lit]")).toHaveCount(0);
 
-  // With no Widget on screen to point at, the same words are plain words.
+  // The saved Widget opens again with the same words pointing at its amounts.
   await page.reload();
   await expect(conversation.getByRole("listitem").last()).toHaveText(
     "Chatbot: Scripted reply 2: opening idea 3, “What it earned over the year: the income statement”. Gross profit is what is left of sales after the cost of the coffee sold.",
   );
-  await expect(conversation.getByRole("button")).toHaveCount(0);
+  await expect(aboutGrossProfit).toBeVisible();
+  await aboutGrossProfit.focus();
+  await expect(lineOn(page, "Gross profit")).toHaveAttribute("data-lit");
 });
 
 test("the payment-order split and the step-down move with no call to the Chatbot, counted at the route", async ({

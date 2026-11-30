@@ -9,6 +9,8 @@ export default defineConfig({
     // The scripted stand-in for the AI services, and no key: no test can pay for a call.
     VALUEIT_AI_SERVICES: "stand-in",
     OPENAI_API_KEY: "",
+    // A folder on this computer in place of the private bucket.
+    VALUEIT_FILE_STORAGE: "stand-in",
   }),
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",

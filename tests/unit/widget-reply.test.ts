@@ -1,11 +1,54 @@
 import { expect, test } from "vitest";
 import { scriptedWidgets } from "@/ai-services/scripted-widgets";
 import { buildingBlocksId, readWords } from "@/widgets/building-blocks";
-import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
+import { checkReply, describeBuildingBlocks } from "@/widgets/widget-reply";
+
+// A lemonade stand's day, built the way the Chatbot is told to: cups sold is
+// the amount the Student changes, tips a fixed figure, and sales worked out by
+// a finance rule.
+const cups = { "@path": "/cups" };
+const frame = (...children: string[]) => ({
+  id: "root",
+  component: "Widget",
+  title: "The stand's day",
+  children,
+});
+const sales = (
+  total: unknown = { "@call": "add", args: { amounts: [cups, 20] } },
+  cupsAmount: unknown = cups,
+) => ({
+  id: "sales",
+  component: "BlockStacks",
+  lowest: 0,
+  highest: 200,
+  stacks: [
+    {
+      label: "Sales",
+      total,
+      blocks: [
+        { label: "Cups", amount: cupsAmount, tone: "green" },
+        { label: "Tips", amount: 20, tone: "grey" },
+      ],
+    },
+  ],
+});
+const slider = (change: Record<string, unknown> = {}) => ({
+  id: "cups",
+  component: "AmountSlider",
+  label: "Cups sold",
+  value: cups,
+  min: 0,
+  max: 100,
+  step: 10,
+  ...change,
+});
 
 /** A reply as the model is told to write one: words, then a Widget. */
-const replyWith = (components: Record<string, unknown>[]) =>
-  `Here is the stand's day.
+function replyWith({
+  components = [frame("sales", "cups"), sales(), slider()] as object[],
+  dataModel = { cups: 40 } as Record<string, unknown>,
+} = {}) {
+  return `Here is the stand's day.
 <a2ui-json>
 ${JSON.stringify([
   {
@@ -15,40 +58,239 @@ ${JSON.stringify([
   { version: "1.0", updateComponents: { surfaceId: "W1", components } },
   {
     version: "1.0",
-    updateDataModel: { surfaceId: "W1", path: "/", value: { cups: 40 } },
+    updateDataModel: { surfaceId: "W1", path: "/", value: dataModel },
   },
 ])}
 </a2ui-json>`;
+}
 
-test("a reply comes apart into the words the Student reads and the Widget it built", () => {
-  const { words, widget } = readReply(
-    replyWith([
-      {
-        id: "root",
-        component: "Widget",
-        title: "The stand's day",
-        children: ["cups"],
-      },
-      {
-        id: "cups",
-        component: "AmountSlider",
-        label: "Cups sold",
-        value: { "@path": "/cups" },
-        min: 0,
-        max: 100,
-        step: 10,
-      },
-    ]),
-  );
+test("a reply comes apart into the words the Student reads and the Widget it built, which passes the check", () => {
+  const checked = checkReply(replyWith());
 
-  expect(words).toBe("Here is the stand's day.");
-  expect(widget).toHaveLength(3);
+  expect(checked).toEqual({
+    words: "Here is the stand's day.",
+    built: [expect.any(Object)],
+    amountsSet: [],
+  });
+  expect(checked.built).toMatchObject([
+    { surfaceId: "W1", messages: { length: 3 }, amounts: { cups: 40 } },
+  ]);
 });
 
 test("a reply with no Widget is words alone", () => {
-  expect(readReply("Profit is what is left of sales.")).toEqual({
+  expect(checkReply("Profit is what is left of sales.")).toEqual({
     words: "Profit is what is left of sales.",
+    built: [],
+    amountsSet: [],
   });
+});
+
+test("a worked-out figure stored as an input fails, and the reason names it", () => {
+  const checked = checkReply(
+    replyWith({
+      components: [
+        frame("sales", "cups"),
+        sales({ "@path": "/sales" }),
+        slider(),
+      ],
+      dataModel: { cups: 40, sales: 60 },
+    }),
+  );
+
+  expect(checked).toEqual({
+    words: "Here is the stand's day.",
+    failed: expect.stringContaining("/sales"),
+  });
+  expect(checked.failed).toContain("no AmountSlider changes it");
+});
+
+test("a worked-out total fixed in place beside amounts that move fails, and the reason names it", () => {
+  const checked = checkReply(
+    replyWith({ components: [frame("sales", "cups"), sales(60), slider()] }),
+  );
+
+  expect(checked.failed).toBe(
+    'The stack "Sales" in the BlockStacks "sales" has its total fixed at 60, though its blocks move: work the total out by calling the add finance rule.',
+  );
+});
+
+test("a stack of fixed figures may have a fixed total", () => {
+  const checked = checkReply(
+    replyWith({
+      components: [frame("sales", "cups"), sales(40, 20), slider()],
+    }),
+  );
+
+  // The stack does not move, so its total cannot go wrong. The slider still
+  // has its amount to change, though nothing reads it.
+  expect(checked.failed).toBeUndefined();
+});
+
+for (const [tiedTo, value, dataModel] of [
+  ["a fixed figure", 40, {}],
+  ["a worked-out figure", { "@call": "add", args: { amounts: [20, 20] } }, {}],
+  ["an amount the Widget does not hold", { "@path": "/cupsSold" }, {}],
+] as const) {
+  test(`a control tied to ${tiedTo}, not to a changeable amount, fails, and the reason names it`, () => {
+    const checked = checkReply(
+      replyWith({
+        components: [
+          frame("sales", "cups"),
+          sales({ "@call": "add", args: { amounts: [20, 20] } }, 20),
+          slider({ value }),
+        ],
+        dataModel,
+      }),
+    );
+
+    expect(checked.failed).toBe(
+      'The AmountSlider "cups" (Cups sold) is not tied to a changeable amount: its value must be a path to an amount in the data model, such as {"@path": "/cups"}.',
+    );
+  });
+}
+
+for (const startsAt of [120, -10]) {
+  test(`a control that starts outside its range, at ${startsAt}, fails, and the reason names it`, () => {
+    const checked = checkReply(replyWith({ dataModel: { cups: startsAt } }));
+
+    expect(checked.failed).toBe(
+      `The AmountSlider "cups" (Cups sold) starts at ${startsAt}, outside its range of 0 to 100.`,
+    );
+  });
+}
+
+test("a control may start at either end of its range", () => {
+  for (const startsAt of [0, 100]) {
+    expect(checkReply(replyWith({ dataModel: { cups: startsAt } }))).toEqual({
+      words: "Here is the stand's day.",
+      built: [expect.objectContaining({ amounts: { cups: startsAt } })],
+      amountsSet: [],
+    });
+  }
+});
+
+test("a Widget whose block never closes fails, and the words before it are kept", () => {
+  const reply = replyWith().replace("\n</a2ui-json>", "");
+
+  expect(checkReply(reply)).toEqual({
+    words: "Here is the stand's day.",
+    failed: expect.stringContaining("</a2ui-json>"),
+  });
+});
+
+test("a message to a Widget that is not on screen fails, and the reason names it", () => {
+  const checked = checkReply(`Cups are now 60.
+<a2ui-json>
+${JSON.stringify([
+  {
+    version: "1.0",
+    updateDataModel: { surfaceId: "W5", path: "/cups", value: 60 },
+  },
+])}
+</a2ui-json>`);
+
+  expect(checked).toEqual({
+    words: "Cups are now 60.",
+    failed: expect.stringContaining("W5"),
+  });
+});
+
+/** The stand's day, as it stands on screen. */
+const onScreen = () => checkReply(replyWith()).built ?? [];
+
+test("a new Widget under the name of the Widget on screen fails, and the reason names it", () => {
+  expect(checkReply(replyWith(), onScreen()).failed).toBe(
+    "Surface W1 already exists.",
+  );
+});
+
+test("removing the Widget on screen changes nothing, and setting one of its amounts is taken", () => {
+  const checked = checkReply(
+    `Cups are now 60.
+<a2ui-json>
+${JSON.stringify([
+  {
+    version: "1.0",
+    updateDataModel: { surfaceId: "W1", path: "/cups", value: 60 },
+  },
+  { version: "1.0", deleteSurface: { surfaceId: "W1" } },
+])}
+</a2ui-json>`,
+    onScreen(),
+  );
+
+  expect(checked).toEqual({
+    words: "Cups are now 60.",
+    built: [],
+    amountsSet: [{ widget: "W1", amount: "cups", label: "Cups sold", to: 60 }],
+  });
+});
+
+test("removing a Widget that is not on screen fails, and the reason names it", () => {
+  const reply = replyWith().replace(
+    "\n</a2ui-json>",
+    `\n</a2ui-json>\n<a2ui-json>\n${JSON.stringify([
+      { version: "1.0", deleteSurface: { surfaceId: "W9" } },
+    ])}\n</a2ui-json>`,
+  );
+
+  expect(checkReply(reply).failed).toBe(
+    'The reply removes the Widget "W9", which is not on screen to remove. Build one new Widget whole, and nothing else.',
+  );
+});
+
+test("a reply that builds two Widgets fails: the Widget pane shows one", () => {
+  const second = replyWith()
+    .replace("Here is the stand's day.", "")
+    .replaceAll('"W1"', '"W2"');
+
+  expect(checkReply(`${replyWith()}\n${second}`).failed).toBe(
+    "The reply builds 2 Widgets, W1 and W2. The Widget pane shows one: build one.",
+  );
+});
+
+test("an amount read that is not on screen fails, and the reason names it", () => {
+  const price = { "@path": "/price" };
+  const checked = checkReply(
+    replyWith({
+      components: [
+        frame("sales", "cups"),
+        sales({ "@call": "add", args: { amounts: [cups, price] } }, price),
+        slider(),
+      ],
+    }),
+  );
+
+  expect(checked.failed).toBe(
+    'The BlockStacks "sales" reads /price, which is not on screen: no amount in the data model has that path.',
+  );
+});
+
+/** The stand's day with `count` sliders: cups sold, and more amounts. */
+function withSliders(count: number) {
+  const more = Array.from({ length: count - 1 }, (_, n) => `amount${n + 1}`);
+  return replyWith({
+    components: [
+      frame("sales", "cups", ...more),
+      sales(),
+      slider(),
+      ...more.map((name) =>
+        slider({ id: name, label: name, value: { "@path": `/${name}` } }),
+      ),
+    ],
+    dataModel: Object.fromEntries(["cups", ...more].map((name) => [name, 40])),
+  });
+}
+
+test("a Widget too big for the Widget pane fails, and the reason names its size", () => {
+  // The stacks take four rows of the pane and each slider one.
+  expect(checkReply(withSliders(7)).failed).toBe(
+    "The Widget is too big for the Widget pane: its Building blocks take 11 rows, and the pane holds 10. Show fewer amounts or blocks.",
+  );
+});
+
+test("a Widget that fills the Widget pane passes", () => {
+  expect(checkReply(withSliders(6)).failed).toBeUndefined();
 });
 
 for (const standardPiece of [
@@ -57,15 +299,18 @@ for (const standardPiece of [
     id: "root",
     component: "Slider",
     label: "Cups sold",
-    value: { "@path": "/cups" },
+    value: cups,
     min: 0,
     max: 100,
   },
 ]) {
-  test(`a Widget built from A2UI's standard ${standardPiece.component} is refused`, () => {
-    expect(() => readReply(replyWith([standardPiece]))).toThrow(
-      `Unknown component type '${standardPiece.component}'`,
-    );
+  test(`a Widget built from A2UI's standard ${standardPiece.component} fails: it is not a Building block`, () => {
+    expect(checkReply(replyWith({ components: [standardPiece] }))).toEqual({
+      words: "Here is the stand's day.",
+      failed: expect.stringContaining(
+        `Unknown component type '${standardPiece.component}'`,
+      ),
+    });
   });
 }
 
@@ -94,12 +339,12 @@ const replyBuilding = (words: string, widget: unknown[]) =>
 
 for (const brief of ["W1", "W3"]) {
   test(`${brief}, built from the payment-order split or the step-down to profit, passes the Widget check`, () => {
-    const { words, widget } = readReply(
+    const { words, built } = checkReply(
       replyBuilding("Here it is.", scriptedWidgets[brief]),
     );
 
     expect(words).toBe("Here it is.");
-    expect(widget).toEqual(scriptedWidgets[brief]);
+    expect(built?.[0]?.messages).toEqual(scriptedWidgets[brief]);
   });
 }
 
@@ -127,7 +372,7 @@ test("a payment-order split with only one to pay fails the Widget check", () => 
     split.claims = (split.claims as unknown[]).slice(0, 1);
   });
 
-  expect(() => readReply(replyBuilding("", onlyTheBank))).toThrow(
+  expect(checkReply(replyBuilding("", onlyTheBank)).failed).toContain(
     "claims: Array must contain at least 2 element(s)",
   );
 });
@@ -137,7 +382,7 @@ test("a step-down line that is neither a start, a cost nor a profit fails the Wi
     (year.lines as Component[])[1].kind = "bonus";
   });
 
-  expect(() => readReply(replyBuilding("", withABonus))).toThrow(
+  expect(checkReply(replyBuilding("", withABonus)).failed).toContain(
     "lines.1.kind: Invalid enum value",
   );
 });
@@ -146,12 +391,12 @@ test("the Chatbot's words about an amount pass through with the Widget, pointing
   const pointing =
     "[Gross profit](amount:Gross profit) is what is left of [sales](amount:Sales).";
 
-  const { words, widget } = readReply(
+  const { words, built } = checkReply(
     replyBuilding(pointing, scriptedWidgets.W3),
   );
 
   expect(words).toBe(pointing);
-  expect(widget).toBeDefined();
+  expect(built?.[0]).toBeDefined();
 });
 
 test("the Chatbot's words come apart into plain words and words about an amount", () => {

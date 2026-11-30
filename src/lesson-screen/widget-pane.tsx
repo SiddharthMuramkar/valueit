@@ -6,23 +6,33 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import type { StudentDid } from "@/lesson-attempts/exchange";
+import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
-import type { WidgetMessages } from "@/widgets/building-blocks";
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
-/** What the conversation tells the Widget pane about each turn. */
+/** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
   started(did: StudentDid): void;
-  ended(widget?: WidgetMessages): void;
+  /** The amounts the Student has left on the Widget on screen, to go with a turn. */
+  amounts(): AmountsOnScreen;
+  /** The turn ended, with the exchange it saved, or came to nothing. */
+  ended(exchange?: Pick<Exchange, "widget" | "amountsSet">): void;
 };
 
-type Shown = { surface: SurfaceModel<ReactCatalogComponent>; arrival: number };
+type Surface = SurfaceModel<ReactCatalogComponent>;
+type Shown = { surface: Surface; arrival: number };
 
-const TurnsContext = createContext<Turns>({ started() {}, ended() {} });
+const TurnsContext = createContext<Turns>({
+  started() {},
+  amounts: () => ({}),
+  ended() {},
+});
 const PaneContext = createContext<{ building: boolean; shown?: Shown }>({
   building: false,
 });
@@ -32,29 +42,98 @@ export const useTurns = () => useContext(TurnsContext);
 
 /**
  * Holds what the Widget pane shows while the Lesson screen is open: the
- * Widget, or the outline of one being built. The conversation and the Widget
- * share what is lit, for linked highlighting.
+ * Widget, or the outline of one being built. It opens on the Widget saved on
+ * screen, with the amounts the Student left on it, and saves the amounts again
+ * whenever they move. Saving is not a turn: moving an amount never calls the
+ * Chatbot.
  */
-export function WidgetStage({ children }: { children: ReactNode }) {
+export function WidgetStage({
+  saved,
+  amountsAddress,
+  children,
+}: {
+  /** The Widget saved on screen, as the Lesson reopens. */
+  saved?: SavedWidget;
+  /** Where the amounts the Student leaves are saved. */
+  amountsAddress: string;
+  children: ReactNode;
+}) {
   const [building, setBuilding] = useState(false);
   const [shown, setShown] = useState<Shown>();
-  const turns = useMemo<Turns>(
-    () => ({
+  // The Widget on screen, for the turns to read and change between renders.
+  const onScreen = useRef<Surface>(undefined);
+
+  const turns = useMemo<Turns>(() => {
+    const show = (surface: Surface) => {
+      onScreen.current = surface;
+      setShown((before) => ({
+        surface,
+        arrival: (before?.arrival ?? 0) + 1,
+      }));
+    };
+    return {
       // Opening an idea is the turn that builds the idea's Widget.
       started: (did) => setBuilding(did.kind === "opened"),
-      ended: (widget) => {
+      amounts: () => {
+        const surface = onScreen.current;
+        return surface ? { [surface.id]: amountsOn(surface) } : {};
+      },
+      ended: (exchange) => {
         setBuilding(false);
-        const surface = widget && drawn(widget);
-        if (surface) {
-          setShown((before) => ({
-            surface,
-            arrival: (before?.arrival ?? 0) + 1,
-          }));
+        const surface = exchange?.widget && drawn(exchange.widget);
+        if (surface) show(surface);
+        // The blocks move by themselves to the amounts the Chatbot set.
+        for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
+          if (onScreen.current?.id === widget) {
+            onScreen.current.dataModel.set(`/${amount}`, to);
+          }
         }
       },
-    }),
-    [],
-  );
+    };
+  }, []);
+
+  // Replayed in the browser, with no call to the Chatbot.
+  useEffect(() => {
+    const surface = saved && drawn(saved);
+    if (!surface) return;
+    onScreen.current = surface;
+    setShown({ surface, arrival: 0 });
+  }, [saved]);
+
+  useEffect(() => {
+    const surface = shown?.surface;
+    if (!surface) return;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    const save = () => {
+      waiting = undefined;
+      void fetch(amountsAddress, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
+        keepalive: true,
+      }).catch(() => {
+        // Not saved: the amounts go with the next turn, and save again on the next move.
+      });
+    };
+    const saveSoon = () => {
+      clearTimeout(waiting);
+      waiting = setTimeout(save, 300);
+    };
+    const saveNow = () => {
+      if (waiting) {
+        clearTimeout(waiting);
+        save();
+      }
+    };
+    const moved = surface.dataModel.subscribe("/", saveSoon);
+    window.addEventListener("pagehide", saveNow);
+    return () => {
+      moved.unsubscribe();
+      window.removeEventListener("pagehide", saveNow);
+      saveNow();
+    };
+  }, [shown, amountsAddress]);
+
   return (
     <TurnsContext value={turns}>
       <PaneContext value={{ building, shown }}>
@@ -64,20 +143,38 @@ export function WidgetStage({ children }: { children: ReactNode }) {
   );
 }
 
+/** The amounts standing on a Widget now. */
+function amountsOn(surface: Surface): Amounts {
+  const model: unknown = surface.dataModel.get("/");
+  if (typeof model !== "object" || model === null) return {};
+  return Object.fromEntries(
+    Object.entries(model).filter(
+      ([, value]) => typeof value === "number" && Number.isFinite(value),
+    ),
+  );
+}
+
 /**
- * Runs a whole Widget through the A2UI renderer before any of it is shown.
- * One the renderer refuses is not shown, and the earlier Widget stays.
+ * Runs a whole Widget through the A2UI renderer before any of it is shown,
+ * then puts its amounts on it. One the renderer refuses is not shown, and the
+ * earlier Widget stays.
  */
-function drawn(widget: WidgetMessages) {
+function drawn({ messages, amounts }: SavedWidget) {
   const renderer = new MessageProcessor<ReactCatalogComponent>([
     buildingBlockViews,
   ]);
   try {
-    renderer.processMessages(widget);
+    renderer.processMessages(messages);
   } catch {
     return undefined;
   }
-  return renderer.model.surfacesMap.values().next().value;
+  const surface: Surface | undefined = renderer.model.surfacesMap
+    .values()
+    .next().value;
+  for (const [amount, value] of Object.entries(amounts)) {
+    surface?.dataModel.set(`/${amount}`, value);
+  }
+  return surface;
 }
 
 /**

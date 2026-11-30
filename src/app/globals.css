@@ -1,18 +1,19 @@
 @import "tailwindcss" source("../");
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "../styles/royal.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: dark;
-  --background: #090e1b;
-  --foreground: #f1f4fa;
-  --card: #101727;
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-raised);
   --card-foreground: var(--foreground);
-  --primary: #4169e1;
-  --muted-foreground: #b3bfd3;
-  --border: #273248;
+  --primary: var(--color-accent);
+  --muted-foreground: var(--color-ink-quiet);
+  --border: var(--color-line);
 }
 
 @theme inline {

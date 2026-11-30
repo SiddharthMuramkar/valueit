@@ -1,0 +1,101 @@
+export const siteUrl = "https://value-it.xyz";
+
+export type RouteKey =
+  | "home"
+  | "sampleLesson"
+  | "widgets"
+  | "course"
+  | "about"
+  | "access"
+  | "privacy";
+
+export type SiteRoute = {
+  key: RouteKey;
+  path: string;
+  /** The label in the header, for the pages linked there. */
+  nav?: string;
+  title: string;
+  description: string;
+};
+
+export const routes: readonly SiteRoute[] = [
+  {
+    key: "home",
+    path: "/",
+    title: "A guided course in finance",
+    description:
+      "ValueIt teaches finance one idea at a time, following Aswath Damodaran's classes. It is built for learning, not for advice.",
+  },
+  {
+    key: "sampleLesson",
+    path: "/sample-lesson",
+    nav: "A Lesson",
+    title: "A sample Lesson",
+    description:
+      "Step through a recording of one Lesson: Maya's coffee cart, a made-up company, and the Widget that goes with it.",
+  },
+  {
+    key: "widgets",
+    path: "/widgets",
+    nav: "Widgets",
+    title: "Widgets",
+    description:
+      "Playable samples of the Building blocks a Lesson is made from. Move one amount and every linked amount moves.",
+  },
+  {
+    key: "course",
+    path: "/course",
+    nav: "The Course",
+    title: "The Course",
+    description:
+      "Five Topics in a fixed order, from Accounting 101 to Portfolio Management, and what is open today.",
+  },
+  {
+    key: "about",
+    path: "/about",
+    nav: "About",
+    title: "About",
+    description: "Why ValueIt exists, what it follows and what it does not do.",
+  },
+  {
+    key: "access",
+    path: "/access",
+    title: "How access works",
+    description:
+      "ValueIt is opening by invitation. How to get in, and what happens after you sign in.",
+  },
+  {
+    key: "privacy",
+    path: "/privacy",
+    title: "Privacy",
+    description:
+      "What ValueIt stores, who sees it and what is not yet decided.",
+  },
+];
+
+export function route(key: RouteKey): SiteRoute {
+  const found = routes.find((candidate) => candidate.key === key);
+  if (!found) {
+    throw new Error(`No route is named ${key}`);
+  }
+  return found;
+}
+
+export const navRoutes: readonly SiteRoute[] = routes.filter(
+  (candidate) => candidate.nav !== undefined,
+);
+
+/**
+ * Every address a signed-out visitor may open: the pages above, and the files
+ * browsers and search engines ask for. The sign-in proxy reads this list, so
+ * a page that is not in it sends a signed-out visitor to sign in.
+ */
+export const publicPaths: readonly string[] = [
+  ...routes.map((candidate) => candidate.path),
+  "/sitemap.xml",
+  "/robots.txt",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/apple-icon",
+  "/opengraph-image",
+];

@@ -20,7 +20,7 @@ export type Token =
   | { kind: "alias"; of: string }
   | { kind: "single"; value: string };
 
-export type Declaration = { name: string; value: string };
+type Declaration = { name: string; value: string };
 
 /** Every custom property a stylesheet declares, comments left out. */
 export function declarations(css: string): Declaration[] {
@@ -28,13 +28,13 @@ export function declarations(css: string): Declaration[] {
   for (const match of withoutComments(css).matchAll(
     /(--[a-z0-9-]+)\s*:\s*([^;{}]+);/g,
   )) {
-    found.push({ name: match[1], value: tidy(match[2]) });
+    found.push({ name: match[1], value: oneLine(match[2]) });
   }
   return found;
 }
 
 /** One space between words, none just inside brackets: as one line, whatever the formatter wrapped. */
-function tidy(value: string): string {
+function oneLine(value: string): string {
   return value
     .replace(/\s+/g, " ")
     .replace(/\(\s/g, "(")

@@ -1,5 +1,4 @@
 import { expect } from "@playwright/test";
-import { palette } from "../../src/site/seo/palette";
 import { test } from "./made-up-people";
 
 test.skip(
@@ -20,13 +19,8 @@ const before = {
   onAccent: "rgb(246, 248, 253)",
 };
 
-const paperCanvas = (() => {
-  const hex = palette.light.canvas;
-  const [r, g, b] = [1, 3, 5].map((at) =>
-    Number.parseInt(hex.slice(at, at + 2), 16),
-  );
-  return `rgb(${r}, ${g}, ${b})`;
-})();
+/** Paper's canvas, which every page but the live Lesson takes on a light device. */
+const paperCanvas = "rgb(245, 247, 249)";
 
 test("on a light device the live Lesson and a Note keep their Slate look, and the Topic page does not", async ({
   newStudent,

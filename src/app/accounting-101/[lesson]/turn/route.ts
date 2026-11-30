@@ -4,6 +4,7 @@ import { lessonNumber } from "@/course/accounting-101";
 import { longestMessage } from "@/lesson-attempts/exchange";
 import { isOpen } from "@/lesson-attempts/lesson-attempts";
 import { takeTurn } from "@/lesson-turn/lesson-turn";
+import { amountsOnScreen } from "@/widgets/amounts";
 
 const turnRequest = z.object({
   did: z.discriminatedUnion("kind", [
@@ -13,6 +14,7 @@ const turnRequest = z.object({
       words: z.string().trim().min(1).max(longestMessage),
     }),
   ]),
+  amounts: amountsOnScreen.default({}),
 });
 
 /** The Lesson turn: the one route for everything that calls the Chatbot. */
@@ -27,7 +29,8 @@ export async function POST(
   const asked = turnRequest.safeParse(await request.json().catch(() => null));
   if (!asked.success) return new Response(null, { status: 400 });
 
-  const exchange = await takeTurn(student, lesson, asked.data.did);
+  const { did, amounts } = asked.data;
+  const exchange = await takeTurn(student, lesson, did, amounts);
   return exchange
     ? Response.json(exchange)
     : new Response(null, { status: 409 });

@@ -11,7 +11,14 @@ import { database } from "@/db/database";
 import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
 import { latestPlanVersion, readPlan } from "@/lesson-plans/published-plans";
 import type { Idea, LessonPlan } from "@/lesson-plans/read-lesson-plan";
-import type { Exchange, StudentDid } from "./exchange";
+import type { AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
+import {
+  saveAmountSet,
+  saveAmountsLeft,
+  saveBuilt,
+  widgetsSavedWith,
+} from "@/widgets/saved-widgets";
+import type { Exchange } from "./exchange";
 
 const topic = accounting101.slug;
 
@@ -25,6 +32,8 @@ export type Attempt = {
   idea: Idea;
   /** Every turn that has ended, oldest first. */
   conversation: Exchange[];
+  /** The Widgets saved with it that pass the check as they open, oldest first. */
+  widgets: SavedWidget[];
 };
 
 /**
@@ -65,26 +74,71 @@ export function hasOpenedIdea({ idea, conversation }: Attempt) {
   );
 }
 
+/** A turn that has ended, as it is saved. */
+export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
+  /** The reply exactly as the model wrote it. */
+  replyAsWritten: string;
+  /** The amounts on each Widget on screen, as the Chatbot was given them. */
+  given: AmountsOnScreen;
+  /** Each Widget the reply built. */
+  built: SavedWidget[];
+};
+
 /**
- * Saves a turn that has ended, as the next exchange of the conversation.
- * Returns nothing when another turn ended first and took that place.
+ * Saves a turn that has ended, as the next exchange of the conversation,
+ * together with the Widgets it built and the amounts it set: all of it, or
+ * none. Returns nothing when another turn ended first and took that place.
  */
 export async function saveExchange(
   attempt: Attempt,
-  did: StudentDid,
-  reply: string,
+  { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply };
-  const saved = await database()
-    .insert(exchanges)
-    .values({
-      attemptId: attempt.id,
-      place: attempt.conversation.length + 1,
-      ...exchange,
-    })
-    .onConflictDoNothing()
-    .returning({ id: exchanges.id });
-  return saved.length > 0 ? exchange : undefined;
+  const exchange = { idea: attempt.idea.number, did, reply, amountsSet };
+  try {
+    await database().batch([
+      database()
+        .insert(exchanges)
+        .values({
+          attemptId: attempt.id,
+          place: attempt.conversation.length + 1,
+          ...exchange,
+          replyAsWritten,
+          amounts: given,
+        }),
+      ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
+      ...built.map((widget) => saveBuilt(attempt.id, widget)),
+    ]);
+  } catch (error) {
+    if (tookThePlace(error)) return undefined;
+    throw error;
+  }
+  return exchange;
+}
+
+/** Whether saving failed because another turn had saved that place first. */
+function tookThePlace(error: unknown) {
+  const uniqueViolation = (cause: unknown) =>
+    typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    cause.code === "23505";
+  return (
+    uniqueViolation(error) ||
+    (error instanceof Error && uniqueViolation(error.cause))
+  );
+}
+
+/**
+ * Saves the amounts the Student has left on the Widgets on screen in their
+ * attempt at a Lesson. Amounts no slider can hold are left out.
+ */
+export async function leaveAmounts(
+  student: Person,
+  lesson: number,
+  sent: AmountsOnScreen,
+) {
+  const attempt = await findAttempt(student, lesson);
+  if (attempt) await saveAmountsLeft(attempt.id, attempt.widgets, sent);
 }
 
 async function findAttempt(
@@ -122,6 +176,7 @@ async function findAttempt(
       idea: exchanges.idea,
       did: exchanges.did,
       reply: exchanges.reply,
+      amountsSet: exchanges.amountsSet,
     })
     .from(exchanges)
     .where(eq(exchanges.attemptId, found.id))
@@ -132,5 +187,6 @@ async function findAttempt(
     planAsWritten: found.planAsWritten,
     idea,
     conversation,
+    widgets: await widgetsSavedWith(found.id),
   };
 }

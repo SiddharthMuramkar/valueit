@@ -1,4 +1,4 @@
-import type { WidgetMessages } from "@/widgets/building-blocks";
+import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
@@ -13,11 +13,14 @@ export type Exchange = {
   idea: number;
   did: StudentDid;
   reply: string;
+  /** The amounts the reply set on a Widget on screen. */
+  amountsSet: AmountSet[];
   /**
-   * The Widget the reply built, if any. It goes to the page that took the
-   * turn, and is not saved with the exchange.
+   * The Widget the reply built, if any, at its starting amounts. It goes to
+   * the page that took the turn. Reopening shows it from the attempt's saved
+   * Widgets.
    */
-  widget?: WidgetMessages;
+  widget?: SavedWidget;
 };
 
 /** The longest message a Student can send, in characters. */

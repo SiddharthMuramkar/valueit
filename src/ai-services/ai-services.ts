@@ -1,4 +1,5 @@
 import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type { SavedWidget } from "@/widgets/amounts";
 import { openAi } from "./openai";
 import { standIn } from "./stand-in";
 
@@ -23,6 +24,8 @@ export type TeachingTurn = {
   idea: { number: number; of: number; title: string; widgetBrief: string };
   /** The description of the Building blocks a Widget is built from. */
   buildingBlocks: string;
+  /** The Widgets on screen, each with the amounts the Student has left on it. */
+  onScreen: SavedWidget[];
   /** The exchanges saved so far, oldest first. */
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */

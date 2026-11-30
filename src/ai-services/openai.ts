@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import type { StudentDid } from "@/lesson-attempts/exchange";
+import type { SavedWidget } from "@/widgets/amounts";
 import type { AiServices, TeachingTurn } from "./ai-services";
 
 /** The one model every model job uses. No other is ever substituted. */
@@ -43,7 +44,13 @@ export const openAi: AiServices = {
   },
 };
 
-function briefing({ standingRules, plan, idea, buildingBlocks }: TeachingTurn) {
+function briefing({
+  standingRules,
+  plan,
+  idea,
+  buildingBlocks,
+  onScreen,
+}: TeachingTurn) {
   return `${standingRules.trim()}
 
 # The Lesson Plan you are teaching
@@ -64,7 +71,29 @@ ValueIt shows the Student your words exactly as you write them, as plain text. A
 
 Build a Widget from the Building blocks below, following its Widget brief. The Student moves its amounts in the browser, without you.
 
-${buildingBlocks.trim()}`;
+${buildingBlocks.trim()}
+
+# The Widget on screen
+
+${widgetsOnScreen(onScreen)}`;
+}
+
+/** Each Widget on screen as it was built, and the amounts on it now. */
+function widgetsOnScreen(onScreen: SavedWidget[]) {
+  if (onScreen.length === 0) return "No Widget is on screen yet.";
+  return onScreen
+    .map(
+      ({
+        surfaceId,
+        messages,
+        amounts,
+      }) => `Widget ${surfaceId} was built with these A2UI messages:
+
+${JSON.stringify(messages)}
+
+The amounts on it now, as the Student has left them: ${JSON.stringify(amounts)}`,
+    )
+    .join("\n\n");
 }
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */

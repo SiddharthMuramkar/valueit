@@ -321,7 +321,7 @@ test("while the Chatbot is thinking, the Student can still move amounts on the W
 
   release();
   await expect(conversationOn(page).getByRole("listitem").last()).toHaveText(
-    "Chatbot: Scripted reply 3: you said “What is equity?”.",
+    "Chatbot: Scripted reply 3: you said “What is equity?”. It was given W2’s amounts: loan 5000, mayasMoney 6000, valueLost 0.",
   );
   // The answer leaves the Widget as the Student set it.
   await expect(owns).toContainText("Total 14,000");

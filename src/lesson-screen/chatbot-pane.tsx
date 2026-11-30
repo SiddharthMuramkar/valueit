@@ -16,6 +16,7 @@ import {
   longestMessage,
   type StudentDid,
 } from "@/lesson-attempts/exchange";
+import { writeFigure } from "@/lesson-plans/figures";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -43,12 +44,13 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
       setFailedAt(undefined);
       setAnswering(did);
       turns.started(did);
-      let widget: Exchange["widget"];
+      let ended: Exchange | undefined;
       try {
         const response = await fetch(turnAddress, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ did }),
+          // The Chatbot sees what the Student has set on the Widget.
+          body: JSON.stringify({ did, amounts: turns.amounts() }),
           redirect: "manual",
         });
         // The Student was sent elsewhere, or the conversation has moved on in
@@ -61,14 +63,14 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
           throw new Error(`The turn ended in ${response.status}`);
         const exchange: Exchange = await response.json();
         setConversation((before) => [...before, exchange]);
-        widget = exchange.widget;
+        ended = exchange;
       } catch {
         // Nothing was saved, so the Student's words go back in the box.
         if (did.kind === "said") setDraft(did.words);
         setFailedAt(did.kind);
       }
       setAnswering(undefined);
-      turns.ended(widget);
+      turns.ended(ended);
     },
     [turnAddress, turns],
   );
@@ -110,7 +112,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, reply }, place) => (
+            {conversation.map(({ did, reply, amountsSet }, place) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
                 {did.kind === "said" && <StudentWords words={did.words} />}
@@ -118,6 +120,14 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
                   <span className="sr-only">Chatbot: </span>
                   {reply}
                 </li>
+                {amountsSet.map(({ widget, amount, label, to }) => (
+                  <li
+                    key={`${widget}/${amount}`}
+                    className="text-base text-muted-foreground"
+                  >
+                    The Chatbot set {label} to {writeFigure(to)}.
+                  </li>
+                ))}
               </Fragment>
             ))}
             {answering?.kind === "said" && (

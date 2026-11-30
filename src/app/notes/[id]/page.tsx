@@ -22,9 +22,7 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
         ? (content.built ?? [])
         : [];
   return (
-    // The replayed Widgets keep the live Lesson's Slate until it takes
-    // Ledger's colours: src/styles/theme.css pins the page while this is on it.
-    <main data-theme-pin="dark" className="mx-auto grid max-w-5xl gap-6 p-8">
+    <main className="mx-auto grid max-w-5xl gap-6 p-8">
       <a href="/notes" className="justify-self-end underline">
         {notesLabel}
       </a>

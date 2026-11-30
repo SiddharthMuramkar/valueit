@@ -4,60 +4,59 @@ import { useState } from "react";
 import { home } from "@/site/content/home";
 import { shared } from "@/site/content/shared";
 import { Widget } from "@/site/kit/Widget";
-import { ResultSentence } from "@/site/ui/ResultSentence";
 import { Stage } from "@/site/ui/Stage";
 import styles from "./Hero.module.css";
 import { SampleLabel } from "./SampleLabel";
 import { hero, heroSentence } from "./sentences";
 
 /**
- * The hero's moving parts: the balance sheet with the bank loan as its one
- * movable amount, the instruction at its grip, and the sentence that says
- * what the visitor's change did. Everything renders whole on the server.
+ * The hero's stage: the balance sheet with the bank loan as its one movable
+ * amount, the instruction at its grip, and, as the Widget's own last line,
+ * what the visitor's change did. Its Sample tag is the first on Home, so it
+ * prints the full sentence. Everything renders whole on the server.
  */
 export function HeroLive() {
   const [loan, setLoan] = useState<number>(hero.restLoan);
   const [moved, setMoved] = useState(false);
   const said = heroSentence(loan);
   return (
-    <>
-      <div className={styles.stageArea}>
-        <Stage
-          className={styles.stage}
-          title={<span className={styles.title}>{home.hero.widgetTitle}</span>}
-          titleLevel={2}
-          slot={<SampleLabel text={shared.sampleLabel} />}
-        >
-          <div className={styles.play}>
-            <Widget
-              id="balance-sheet"
-              controls={["loan"]}
-              start={{ loan: hero.restLoan }}
-              showTitle={false}
-              headingLevel={3}
-              className={styles.widget}
-              controlsFirst
-              announce={false}
-              onChange={(values) => {
-                setLoan(values.loan);
-                setMoved(true);
-              }}
-            />
-            <p className={styles.callout} data-moved={moved || undefined}>
-              <span className={styles.words}>
-                <UpDownIcon />
-                {home.hero.instruction}
-              </span>
-            </p>
-          </div>
-        </Stage>
-      </div>
-      <ResultSentence className={styles.result}>
-        {said.before}
-        {said.strong ? <strong>{said.strong}</strong> : null}
-        {said.after}
-      </ResultSentence>
-    </>
+    <div className={styles.stageArea}>
+      <Stage
+        title={<span className={styles.title}>{home.hero.widgetTitle}</span>}
+        titleLevel={2}
+        tag={<SampleLabel text={shared.sampleLabel} first />}
+      >
+        <div className={styles.play}>
+          <p
+            className={styles.instruction}
+            data-moved={moved || undefined}
+            aria-hidden={moved || undefined}
+          >
+            <UpDownIcon />
+            {home.hero.instruction}
+          </p>
+          <Widget
+            id="balance-sheet"
+            controls={["loan"]}
+            start={{ loan: hero.restLoan }}
+            showTitle={false}
+            headingLevel={3}
+            className={styles.widget}
+            answer={
+              <>
+                {said.before}
+                {said.strong ? <strong>{said.strong}</strong> : null}
+                {said.after}
+              </>
+            }
+            onChange={(values) => {
+              setLoan(values.loan);
+              setMoved(true);
+            }}
+          />
+        </div>
+      </Stage>
+    </div>
   );
 }
 

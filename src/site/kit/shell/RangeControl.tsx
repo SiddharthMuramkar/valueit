@@ -11,6 +11,9 @@ import { StepIcon } from "./icons";
 import styles from "./Shell.module.css";
 import { fill, readTyped } from "./text";
 
+/** The most steps a range marks under its groove; past it, ticks blur together. */
+const mostSteps = 20;
+
 export type ControlProps = {
   control: ControlDef;
   value: number;
@@ -27,10 +30,11 @@ export type ControlProps = {
 
 /**
  * One movable amount: its label with the swatch of what it moves, the
- * amount as a field to type in, and a native range between − and +. The
- * range is the keyboard and single-pointer way to the amount; the field
- * snaps and clamps what is typed when it is committed (Enter or leaving it);
- * the steppers move one step and stay focusable at the ends.
+ * amount as a field to type in, and a native range between − and +, filled
+ * in the colour of the series it moves. The range is the keyboard and
+ * single-pointer way to the amount; the field snaps and clamps what is typed
+ * when it is committed (Enter or leaving it); the steppers move one step and
+ * stay focusable at the ends.
  */
 export function RangeControl({
   control,
@@ -49,6 +53,13 @@ export function RangeControl({
   useCount(value, by, (n, done) => setShown(done ? value : n));
 
   const { min, max, step } = control;
+  const steps = Math.round((max - min) / step);
+  // Each place the amount can stop, as a fraction of the groove: marked
+  // when there are few enough to tell apart, so the steps show before a try.
+  const places =
+    steps > 0 && steps <= mostSteps
+      ? Array.from({ length: steps + 1 }, (_, index) => index / steps)
+      : [];
   const text = formatControl(control, value);
   const field = draft ?? formatControl(control, Math.round(shown));
   const stepText = formatControl(control, step);
@@ -67,16 +78,13 @@ export function RangeControl({
     <div
       className={styles.control}
       data-control={control.key}
+      data-series={control.series}
       data-pointed={pointed || undefined}
       data-hand={held || undefined}
       data-lit={lit || undefined}
     >
       <label id={labelId} className={styles.label} htmlFor={rangeId}>
-        <span
-          className={styles.swatch}
-          data-series={control.series}
-          aria-hidden="true"
-        />
+        <span className={styles.swatch} aria-hidden="true" />
         {control.label}
       </label>
       <span className={styles.field}>
@@ -113,19 +121,32 @@ export function RangeControl({
           stuck={value <= min}
           onPress={() => nudge(-step)}
         />
-        <input
-          id={rangeId}
-          className={styles.range}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={shown}
-          aria-valuetext={text}
-          aria-describedby={hintId}
-          onChange={(event) => onInput(Number(event.currentTarget.value))}
-          style={vars({ "--p": (shown - min) / (max - min) })}
-        />
+        <span className={styles.rail}>
+          {places.length > 0 ? (
+            <span className={styles.notches} aria-hidden="true">
+              {places.map((at) => (
+                <span
+                  key={at}
+                  className={styles.notch}
+                  style={vars({ "--at": at })}
+                />
+              ))}
+            </span>
+          ) : null}
+          <input
+            id={rangeId}
+            className={styles.range}
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={shown}
+            aria-valuetext={text}
+            aria-describedby={hintId}
+            onChange={(event) => onInput(Number(event.currentTarget.value))}
+            style={vars({ "--p": (shown - min) / (max - min) })}
+          />
+        </span>
         <Stepper
           up={true}
           control={control}

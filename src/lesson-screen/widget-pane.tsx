@@ -31,6 +31,7 @@ import {
   WidgetFrameAction,
 } from "@/widgets/building-block-views";
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
+import { ThinkingMark } from "./thinking-mark";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
@@ -385,7 +386,7 @@ export function WidgetPane({
           <label className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-1 text-sm">
             Widget to revisit
             <select
-              className="rounded border border-border bg-card px-2 py-1"
+              className="rounded border border-edge bg-card px-2 py-1"
               value={revisiting?.surface.id ?? ""}
               onChange={(event) => {
                 const id = event.target.value || tabs.at(-1)?.surface.id;
@@ -454,16 +455,9 @@ export function WidgetPane({
             <div
               role="status"
               aria-label="Waiting for Widget changes"
-              className="pointer-events-none absolute inset-1 z-10 rounded-lg border border-dashed border-muted-foreground"
+              className="pointer-events-none absolute inset-1 z-10 rounded-lg border border-dashed border-edge"
             >
-              <span
-                aria-hidden="true"
-                className="thinking-mark absolute right-2 top-2"
-              >
-                <span />
-                <span />
-                <span />
-              </span>
+              <ThinkingMark className="absolute right-2 top-2" />
             </div>
           )}
           <WidgetFrameAction.Provider
@@ -491,13 +485,9 @@ export function WidgetPane({
   return (
     <div
       role="status"
-      className="m-8 flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border text-muted-foreground"
+      className="m-8 flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-edge text-muted-foreground"
     >
-      <span aria-hidden="true" className="thinking-mark">
-        <span />
-        <span />
-        <span />
-      </span>
+      <ThinkingMark />
       The Chatbot is building the Widget…
     </div>
   );

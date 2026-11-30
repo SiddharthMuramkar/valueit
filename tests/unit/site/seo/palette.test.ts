@@ -63,19 +63,6 @@ const sameInBothThemes = new Set([
   "on-profit",
 ]);
 
-/**
- * Slate only: the live Lesson's royal blue, read by the pin in
- * src/styles/theme.css that keeps the live Lesson on Slate. Its own ticket
- * (#103) gives it Ledger's colours and removes these with the pin.
- */
-const slateOnly = new Set([
-  "lesson-accent",
-  "lesson-accent-hi",
-  "lesson-accent-lo",
-  "lesson-accent-text",
-  "lesson-on-accent",
-]);
-
 const tokens = colourTokens(royalCss);
 
 function kebab(key: string): string {
@@ -167,9 +154,8 @@ describe.each([...tokens.entries()])("--color-%s", (name, token: Token) => {
       expect(tokens.has(token.of), `--color-${token.of}`).toBe(true);
       return;
     }
-    const listed = sameInBothThemes.has(name) || slateOnly.has(name);
     expect(
-      listed,
+      sameInBothThemes.has(name),
       `--color-${name} is written for one theme only (${token.value}): write light-dark(<Paper>, <Slate>)`,
     ).toBe(true);
     expect(token.value).toMatch(/^#[0-9a-f]{6}$/);
@@ -181,7 +167,6 @@ test("every token listed above is still in royal.css", () => {
     ...Object.keys(washes),
     ...Object.keys(aliases),
     ...sameInBothThemes,
-    ...slateOnly,
   ]) {
     expect(
       tokens.has(name),

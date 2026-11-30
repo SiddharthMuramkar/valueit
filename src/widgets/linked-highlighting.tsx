@@ -124,10 +124,13 @@ function WordsAbout({
   const named = amountNamed(amount);
   // With nothing on screen to point at, they are plain words.
   if (!shown.has(named)) return children;
+  // Written and underlined in the tint of its tone. An amount with no tone of
+  // its own is pointed at in ink, as a link is.
   const tone = shown.get(named);
   const colours = {
-    "--words-tone": tone ? `var(--tone-${tone})` : "var(--primary)",
-    "--words-tint": tone ? `var(--tone-${tone}-words)` : "var(--link)",
+    "--words-tint": tone
+      ? `var(--tone-${tone}-words)`
+      : "var(--color-accent-text)",
   } as CSSProperties;
 
   return (

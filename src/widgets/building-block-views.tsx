@@ -1,8 +1,8 @@
 "use client";
 
-// The Building blocks as the Student sees them, in the Royal blocks look, and
-// the finance rules they run in the browser. A Widget is drawn only from these:
-// none of A2UI's standard pieces is in the set.
+// The Building blocks as the Student sees them, flat blocks in Ledger's
+// colours, and the finance rules they run in the browser. A Widget is drawn
+// only from these: none of A2UI's standard pieces is in the set.
 
 import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
 import { Catalog, createFunctionImplementation } from "@a2ui/web_core";
@@ -22,7 +22,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { writeFigure } from "@/lesson-plans/figures";
-import { asControl, type Control } from "./amounts";
+import { asControl, type Control, toneMovedBy } from "./amounts";
 import {
   AmountSliderApi,
   AskChatbotApi,
@@ -48,8 +48,21 @@ import { useLightLinks, useLinkedAmount } from "./linked-highlighting";
 const asFigure = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
-/** A solid block's lit top edge, in the Royal blocks look. */
-const litTop = "shadow-[inset_0_2px_0_rgb(255_255_255/0.25)]";
+/**
+ * A tone's colours, for an element and everything in it: its face, its 1px
+ * edge, and the words written on its face.
+ */
+const toneColours = (tone: Tone) =>
+  ({
+    "--face": `var(--tone-${tone})`,
+    "--edge": `var(--tone-${tone}-edge)`,
+    "--ink": `var(--tone-${tone}-ink)`,
+  }) as CSSProperties;
+
+/** A solid block is flat: its face in its tone, its edge drawn inside it by `edged`. */
+const faceOf = (tone: Tone) =>
+  ({ ...toneColours(tone), backgroundColor: "var(--face)" }) as CSSProperties;
+const edged = "shadow-[inset_0_0_0_1px_var(--edge)]";
 
 const written = (value: unknown) => {
   const figure = asFigure(value);
@@ -215,7 +228,7 @@ function OriginalStack({
         />
         <p
           {...linkedTotal}
-          className="absolute inset-x-0 pb-1 text-center text-3xl leading-none font-extrabold tracking-tight tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none"
+          className="absolute inset-x-0 pb-1 text-center text-3xl leading-none font-strong tracking-tight tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none"
           style={{ bottom: `${top}%` }}
         >
           <span className="sr-only">Total </span>
@@ -251,7 +264,7 @@ function OriginalStackBlock({
     <span className="flex items-start justify-between gap-2">
       <span className="min-w-0 truncate">
         <span className="font-semibold">{label}</span>{" "}
-        {group && <span className="text-xs opacity-80">{group}</span>}
+        {group && <span className="text-xs">{group}</span>}
       </span>{" "}
       <span className="shrink-0 font-semibold tabular-nums">
         {written(amount)}
@@ -261,14 +274,13 @@ function OriginalStackBlock({
   return (
     <li
       {...linked}
-      className={`absolute inset-x-0 rounded-sm ${litTop} transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${hangs ? "" : sharedScale ? "standing-block overflow-hidden" : "overflow-hidden"}`}
+      className={`absolute inset-x-0 rounded-sm ${edged} transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${hangs ? "" : sharedScale ? "standing-block overflow-hidden" : "overflow-hidden"}`}
       style={
         {
           ...place,
-          "--original-tone": `var(--original-tone-${tone}, var(--tone-${tone}))`,
+          ...faceOf(tone),
           "--segment-start": place.bottom,
           "--segment-width": place.height,
-          backgroundColor: "var(--original-tone)",
         } as CSSProperties
       }
     >
@@ -280,7 +292,7 @@ function OriginalStackBlock({
         </span>
       ) : (
         // A block too short for its words shows only its colour.
-        <span className="block px-3 py-1 text-sm leading-tight text-[#f6f8fd]">
+        <span className="block px-3 py-1 text-sm leading-tight text-(--ink)">
           {words}
         </span>
       )}
@@ -375,7 +387,7 @@ function StackBlock({
       {...linked}
       style={
         {
-          "--segment-tone": `var(--tone-${tone})`,
+          ...toneColours(tone),
           "--legend-order": hangs ? index : -index,
           "--pattern-gap": `${index + 2}px`,
         } as CSSProperties
@@ -428,7 +440,6 @@ function StackBlock({
         onLostPointerCapture={() => {
           drag.current = undefined;
         }}
-        className={litTop}
         style={
           {
             "--segment-start": `${start}%`,
@@ -579,11 +590,10 @@ function ClaimRow({
       <span className="text-sm">{label}</span>{" "}
       <span className="relative h-6">
         <span
-          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed" : litTop}`}
+          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed border-(--edge)" : edged}`}
           style={{
             width: shareOf(amount, highest),
-            [drawn === "put in" ? "borderColor" : "backgroundColor"]:
-              `var(--tone-${tone})`,
+            ...(drawn === "put in" ? toneColours(tone) : faceOf(tone)),
           }}
         />
       </span>
@@ -630,11 +640,11 @@ const PaymentSplit = createComponentImplementation(
             {shares.map((share) => (
               <li
                 key={share.label}
-                className={`@container absolute inset-y-0 overflow-hidden rounded-sm ${litTop} transition-[left,width] duration-200 motion-reduce:transition-none`}
+                className={`@container absolute inset-y-0 overflow-hidden rounded-sm ${edged} transition-[left,width] duration-200 motion-reduce:transition-none`}
                 style={{
                   ...share.place,
-                  backgroundColor: `var(--tone-${share.tone})`,
-                  color: `var(--tone-${share.tone}-ink)`,
+                  ...faceOf(share.tone),
+                  color: "var(--ink)",
                 }}
               >
                 {/* A share too narrow for its name shows only its colour. */}
@@ -644,7 +654,7 @@ const PaymentSplit = createComponentImplementation(
               </li>
             ))}
           </ol>
-          <span className="text-right text-2xl font-extrabold tracking-tight tabular-nums">
+          <span className="text-right text-2xl font-strong tracking-tight tabular-nums">
             {written(amount.amount)}
           </span>
         </div>
@@ -797,11 +807,8 @@ function StepLine({
         />
         <span
           data-bar
-          className={`absolute inset-y-0 rounded-sm transition-[left,width] duration-200 motion-reduce:transition-none group-data-[changed]:ring-2 group-data-[changed]:ring-foreground ${isLoss ? "loss-bar" : litTop}`}
-          style={{
-            ...place,
-            ...(!isLoss && { backgroundColor: `var(--tone-${tone})` }),
-          }}
+          className={`absolute inset-y-0 rounded-sm transition-[left,width] duration-200 motion-reduce:transition-none group-data-[changed]:ring-2 group-data-[changed]:ring-foreground ${isLoss ? "loss-bar" : edged}`}
+          style={{ ...place, ...(!isLoss && faceOf(tone)) }}
         />
       </span>
       <span
@@ -932,8 +939,8 @@ function BridgeLine({
         />
         <span
           data-bar
-          className="absolute inset-y-0 rounded-sm shadow-[inset_0_2px_0_rgb(255_255_255/0.25)] transition-[left,width] duration-200 motion-reduce:transition-none"
-          style={{ ...place, backgroundColor: `var(--tone-${tone})` }}
+          className={`absolute inset-y-0 rounded-sm ${edged} transition-[left,width] duration-200 motion-reduce:transition-none`}
+          style={{ ...place, ...faceOf(tone) }}
         />
       </span>
       <span className="text-right font-semibold tabular-nums">{figure}</span>
@@ -1187,12 +1194,12 @@ function switchView(api: typeof TwoWaySwitchApi) {
           <div
             role="radiogroup"
             aria-labelledby={labelId}
-            className="inline-flex rounded-lg border border-border p-1"
+            className="inline-flex rounded-lg border border-edge p-1"
           >
             {sides.map((side) => (
               <label
                 key={side.option}
-                className="relative rounded-md px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors duration-150 has-checked:bg-primary has-checked:text-[#f6f8fd] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary motion-reduce:transition-none"
+                className="relative rounded-md px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors duration-150 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary motion-reduce:transition-none"
               >
                 <input
                   type="radio"
@@ -1225,11 +1232,15 @@ function keptTo(amount: number, min: number, max: number, step: number) {
 
 const AmountSlider = createComponentImplementation(
   AmountSliderApi,
-  ({ props }) => {
+  ({ props, context }) => {
     const id = useId();
     const { label, min, max, step, setValue } = props;
     const value = asFigure(props.value) ?? min;
     const linked = useLinkedAmount(label);
+    const tone = toneMovedBy(
+      context.componentModel.properties.value,
+      Array.from(context.surfaceComponents.values, (piece) => piece.properties),
+    );
     // What the Student is typing, until they finish with Enter or by leaving
     // the box. A number that already keeps to the range and step counts at once.
     const [typing, setTyping] = useState<string>();
@@ -1271,7 +1282,10 @@ const AmountSlider = createComponentImplementation(
             setTyping(undefined);
             setValue(Number(event.target.value));
           }}
-          className="accent-primary"
+          // A slider that moves one block shows that block's colour; any other is ink.
+          style={{
+            accentColor: tone ? `var(--tone-${tone})` : "var(--primary)",
+          }}
         />
         <input
           type="number"
@@ -1285,7 +1299,7 @@ const AmountSlider = createComponentImplementation(
           onKeyDown={(event) => {
             if (event.key === "Enter") finishTyping();
           }}
-          className="w-24 rounded-md border border-border bg-background px-2 py-1 text-right tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="w-24 rounded-md border border-edge bg-background px-2 py-1 text-right tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
       </div>
     );

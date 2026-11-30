@@ -12,7 +12,6 @@ import { balanceSheetFigures } from "@/site/kit/sums/widgets/balance-sheet";
 import type { Values, WidgetHandle } from "@/site/kit/types";
 import { Widget } from "@/site/kit/Widget";
 import { RecordingLabel } from "@/site/lesson/parts/RecordingLabel";
-import { ResultSentence } from "@/site/ui/ResultSentence";
 import { amount } from "./figures";
 import { fill } from "./fill";
 import { Instruction, SampleRow } from "./SampleRow";
@@ -76,7 +75,7 @@ function Linked() {
       sentence={t.sentence}
       aside={
         <div className={styles.recording}>
-          <RecordingLabel text={t.recordingLabel} />
+          <RecordingLabel text={t.recordingLabel} first />
           <div className={styles.recorded}>
             {t.recorded.map((runs) => (
               <p key={runs[0].text}>
@@ -102,9 +101,6 @@ function Linked() {
         setValues(start);
         setMoved(false);
       }}
-      result={
-        <ResultSentence>{fill(result, Boolean(lit) || moved)}</ResultSentence>
-      }
     >
       <Widget
         id={linkedSample.widget}
@@ -112,7 +108,7 @@ function Linked() {
         controls={linkedSample.controls}
         headingLevel={3}
         showTitle={false}
-        announce={false}
+        answer={fill(result, Boolean(lit) || moved)}
         onChange={(next) => {
           setValues(next);
           setMoved(true);

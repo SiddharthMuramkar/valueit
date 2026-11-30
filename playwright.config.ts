@@ -15,6 +15,18 @@ export default defineConfig({
   }),
   projects: [
     { name: "Chromium" },
+    // The live Lesson follows the device's theme: Paper on the light device the
+    // browser tests use, Slate on a dark one. These specs read its colours or
+    // lay it out, so they run on a dark device as well.
+    {
+      name: "Chromium, Slate",
+      use: { colorScheme: "dark" },
+      testMatch: [
+        "**/block-colours.spec.ts",
+        "**/lesson-screen.spec.ts",
+        "**/payment-order-and-profit.spec.ts",
+      ],
+    },
     {
       name: "WebKit",
       use: { browserName: "webkit" },

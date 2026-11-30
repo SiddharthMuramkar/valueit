@@ -107,6 +107,8 @@ export const words = {
     lostAll: "lost 6,000, and no more",
     /** Before a pick, held as a plan: the shares are not shown. */
     hidden: "gets ?",
+    /** A withheld share's slot, while a question asks for it: "The bank ?". */
+    withheld: "{who} ?",
     /** The drawing in one sentence, for a screen reader. */
     told: "Sold for {price}. First the bank, {bank} of the {loan} it is owed. Then Maya, {maya}.",
     toldOpen:

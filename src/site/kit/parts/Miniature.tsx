@@ -2,9 +2,9 @@ import type { Series } from "../types";
 import styles from "./Miniature.module.css";
 
 /**
- * A block in miniature, 0.62em: face, lit top and shaded side in a series'
- * colours. It leads a coloured word in the site's prose, so the word reads
- * as its block. Decorative: the word carries the meaning.
+ * A block in miniature, 0.62em: a flat face with its series' edge. It leads
+ * a coloured word in the site's prose, so the word reads as its block.
+ * Decorative: the word carries the meaning.
  */
 export function Miniature({
   series,

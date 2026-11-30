@@ -4,7 +4,13 @@ import { modelPath, type TeachingTurn } from "@/ai-services/ai-services";
 const opening: TeachingTurn = {
   standingRules: "Speak first.",
   plan: "# Made-up Topic, Lesson 1: A lemonade stand",
-  idea: { number: 1, of: 1, title: "What the stand earns" },
+  idea: {
+    number: 1,
+    of: 1,
+    title: "What the stand earns",
+    widgetBrief: "W1",
+  },
+  buildingBlocks: "A labelled slider with its number.",
   conversation: [],
   did: { kind: "opened" },
 };
@@ -123,6 +129,7 @@ test("the real path sends the standing rules, the Plan, the current idea and the
   expect(instructions).toContain("Speak first.");
   expect(instructions).toContain("# Made-up Topic, Lesson 1: A lemonade stand");
   expect(instructions).toContain("idea 1 of 1: What the stand earns");
+  expect(instructions).toContain("Its Widget brief is W1.");
   // The Chatbot's saved reply, then the Student's new message, as they happened.
   expect(input.slice(-2)).toMatchObject([
     { role: "assistant", content: "Welcome to the stand." },
@@ -130,6 +137,20 @@ test("the real path sends the standing rules, the Plan, the current idea and the
   ]);
   // Opening the Lesson was not something the Student said.
   expect(input.filter(({ role }) => role === "user")).toHaveLength(1);
+});
+
+test("the real path sends the description of the Building blocks with every turn", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("What is left of sales."));
+
+  await modelPath().teach(opening);
+  await modelPath().teach(question);
+
+  for (const { body } of sent) {
+    expect((body as Sent).instructions).toContain(
+      "A labelled slider with its number.",
+    );
+  }
+  expect(sent).toHaveLength(2);
 });
 
 test("on an opening the real path tells the model what the Student did, with no words in the Student's name", async () => {

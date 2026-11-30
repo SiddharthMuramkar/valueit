@@ -14,11 +14,13 @@ import {
   hasOpenedIdea,
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
+import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
 /**
- * How a turn came out: it ended, answered or declined, and was saved; or it
- * came to nothing, and the Student is offered Try again.
+ * How a turn came out: it ended, answered or declined, and was saved, and the
+ * saved exchange carries the Widget the reply built; or it came to nothing,
+ * and the Student is offered Try again.
  */
 export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
 
@@ -45,12 +47,20 @@ export async function takeTurn(
       number: attempt.idea.number,
       of: attempt.plan.ideas.length,
       title: attempt.idea.title,
+      widgetBrief: attempt.idea.widgetBrief,
     },
+    buildingBlocks: describeBuildingBlocks(),
     conversation: attempt.conversation,
     did,
   });
   if (taught.ended === "try again") return { tryAgain: taught.because };
 
-  const saved = await saveExchange(attempt, did, taught);
-  return saved && { saved };
+  // Read whole before anything is saved: a turn whose Widget cannot be shown
+  // has not ended.
+  const { words, widget } = readReply(taught.reply);
+  const saved = await saveExchange(attempt, did, {
+    ended: taught.ended,
+    reply: words,
+  });
+  return saved && { saved: { ...saved, ...(widget && { widget }) } };
 }

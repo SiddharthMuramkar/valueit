@@ -13,6 +13,13 @@
   --primary: #4169e1;
   --muted-foreground: #b3bfd3;
   --border: #273248;
+
+  /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
+  --tone-royal: #3d63db;
+  --tone-green: #0f7c55;
+  --tone-plum: #a8408f;
+  --tone-rust: #b73c1c;
+  --tone-grey: #5e6a79;
 }
 
 @theme inline {
@@ -24,4 +31,58 @@
   --color-primary: var(--primary);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+}
+
+/* A2UI wraps each Building block in a host element of its own. It takes no room. */
+:is(a2ui-react-widget, a2ui-react-blockstacks, a2ui-react-amountslider) {
+  display: contents;
+}
+
+/* A new Widget arrives whole, rising into place. */
+@keyframes widget-arrives {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+.widget-arrives {
+  animation: widget-arrives 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The Chatbot's thinking mark: three small bars that stack and clear. */
+@keyframes thinking-bar {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.6 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+.thinking-mark {
+  display: inline-grid;
+  gap: 0.25rem;
+}
+.thinking-mark > span {
+  display: block;
+  width: 2rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: thinking-bar 1.2s ease-in-out infinite;
+}
+.thinking-mark > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.thinking-mark > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-arrives,
+  .thinking-mark > span {
+    animation: none;
+  }
 }

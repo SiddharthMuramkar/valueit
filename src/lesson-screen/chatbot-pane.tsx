@@ -17,6 +17,7 @@ import {
   type StudentDid,
   type TryAgain,
 } from "@/lesson-attempts/exchange";
+import { useTurns } from "./widget-pane";
 
 type Props = {
   /** Where a Lesson turn is sent. */
@@ -40,11 +41,13 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
   const [draft, setDraft] = useState("");
   const askedToOpen = useRef(false);
   const messageBox = useId();
+  const turns = useTurns();
 
   const take = useCallback(
     async (did: StudentDid) => {
       setFailed(undefined);
       setAnswering(did);
+      turns.started(did);
       const outcome = await sendTurn(turnAddress, did);
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
@@ -55,8 +58,9 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
       if ("tryAgain" in outcome) setFailed({ did, because: outcome.tryAgain });
       else setConversation((before) => [...before, outcome]);
       setAnswering(undefined);
+      turns.ended("tryAgain" in outcome ? undefined : outcome.widget);
     },
-    [turnAddress],
+    [turnAddress, turns],
   );
 
   // The Chatbot speaks first: opening the Lesson is a turn nobody types.

@@ -118,6 +118,20 @@ test("W4 at the year's figures: cash goes from 2,000 to 5,500 across the bridge,
   const { page } = newStudent;
   await reachFirstDayToLastDay(newStudent);
 
+  for (const [width, height] of [
+    [1366, 650],
+    [1080, 740],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        widgetPaneOn(page).evaluate(
+          (pane) => pane.scrollHeight - pane.clientHeight,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+  }
+
   // Money in is a plus and money out a minus, each with what it is made of.
   await expect(stepsOn(page, "Over the year")).toHaveText([
     "Cash at the start 2,000",
@@ -362,11 +376,12 @@ test("a link lights whenever its number changes: with wear made changeable, the 
 }) => {
   const { page } = newStudent;
   // The Chatbot's opening, answered with the made-up Widget.
-  await page.route(`**${lessonOne}/turn`, (route) =>
-    route.fulfill({
+  await page.route(`**${lessonOne}/turn`, async (route) => {
+    const reply = await route.fetch();
+    await route.fulfill({
+      response: reply,
       json: {
-        idea: 1,
-        did: { kind: "opened" },
+        ...(await reply.json()),
         reply: "Here is wear that moves.",
         widget: {
           surfaceId: "made-up",
@@ -374,8 +389,8 @@ test("a link lights whenever its number changes: with wear made changeable, the 
           amounts: { wearOnEach: 1000 },
         },
       },
-    }),
-  );
+    });
+  });
   await page.goto(lessonOne);
   await expect(
     widgetPaneOn(page).getByRole("heading", { name: "Wear that moves" }),

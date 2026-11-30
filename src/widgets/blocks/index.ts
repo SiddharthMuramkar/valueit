@@ -71,14 +71,14 @@ export type RegisteredBlock = {
 export const registeredBlocks: RegisteredBlock[] = [
   { api: BellCurveApi, view: BellCurveView, sample: bellCurveSample },
   { api: FigureTableApi, view: FigureTableView, sample: figureTableSample },
+  { api: HistogramApi, view: HistogramView, sample: histogramSample },
   { api: LabelledBarsApi, view: LabelledBarsView, sample: labelledBarsSample },
   { api: LineChartApi, view: LineChartView, sample: lineChartSample },
-  { api: HistogramApi, view: HistogramView, sample: histogramSample },
-  { api: ScatterPlotApi, view: ScatterPlotView, sample: scatterPlotSample },
   { api: OutcomeTreeApi, view: OutcomeTreeView, sample: outcomeTreeSample },
   {
     api: PaymentTimelineApi,
     view: PaymentTimelineView,
     sample: paymentTimelineSample,
   },
+  { api: ScatterPlotApi, view: ScatterPlotView, sample: scatterPlotSample },
 ];

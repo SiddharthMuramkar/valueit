@@ -5,6 +5,101 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+.standing-block {
+  container-type: size;
+}
+@container (height < 1.375rem) {
+  .standing-block > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Plot and figures share a scale, but labels need room even at zero. */
+.stack-columns {
+  grid-template-rows: auto 1fr;
+}
+.stack-group {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 0.25rem;
+}
+.stack-heading {
+  font-size: 0.875rem;
+}
+.stack-heading strong {
+  font-size: 1.125rem;
+}
+.stack-plot {
+  position: relative;
+  --bar-width: 24%;
+  min-height: 4rem;
+}
+.stack-plot hr {
+  position: absolute;
+  bottom: var(--floor);
+  left: 0;
+  width: var(--bar-width);
+  margin: 0;
+  border: 0;
+  border-top: 2px dotted var(--muted-foreground);
+}
+.stack-plot ol {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: calc(var(--bar-width) + 0.4rem);
+}
+.stack-plot li {
+  order: var(--legend-order);
+  border-inline-start: 3px solid var(--segment-tone);
+  padding-inline-start: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.stack-plot [data-bar] {
+  position: absolute;
+  bottom: var(--segment-start);
+  height: var(--segment-width);
+  left: 0;
+  width: var(--bar-width);
+  background: var(--segment-tone);
+  transition:
+    bottom 200ms,
+    top 200ms,
+    height 200ms;
+}
+.stack-plot [data-adjustable] {
+  cursor: grab;
+  touch-action: none;
+}
+.stack-plot [data-adjustable]:active {
+  cursor: grabbing;
+}
+.stack-plot [data-bar]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 20%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 var(--pattern-gap),
+    #111 0 calc(var(--pattern-gap) + 1px)
+  );
+}
+.stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
+  outline: 2px solid var(--foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack-plot [data-bar] {
+    transition: none;
+  }
+}
+
 :root {
   color-scheme: dark;
   --background: var(--color-canvas);
@@ -14,6 +109,34 @@
   --primary: var(--color-accent);
   --muted-foreground: var(--color-ink-quiet);
   --border: var(--color-line);
+
+  /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
+  --original-tone-green: #0f7c55;
+  --original-tone-plum: #a8408f;
+  --original-tone-rust: #b73c1c;
+  --original-tone-grey: #5e6a79;
+  --tone-royal: #3d63db;
+  --tone-green: #97edb6;
+  --tone-plum: #b28ce1;
+  --tone-rust: #cd782e;
+  --tone-grey: #515766;
+
+  --tone-royal-ink: #fff;
+  --tone-grey-ink: #fff;
+  --tone-plum-ink: var(--background);
+  --tone-green-ink: var(--background);
+  --tone-rust-ink: var(--background);
+
+  /* Each tone's lighter tint, for the Chatbot's words about an amount. */
+  --tone-royal-words: #9bb6ff;
+  --tone-green-words: #97edb6;
+  --tone-plum-words: #d9baff;
+  --tone-rust-words: #f8b882;
+  --tone-grey-words: #b9c5d5;
+  --link: #9bb6ff;
+
+  /* A loss is never drawn in the colour of a profit, or of any amount. */
+  --loss: #ff7b8a;
 }
 
 @theme inline {
@@ -25,6 +148,165 @@
   --color-primary: var(--primary);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-loss: var(--loss);
+}
+
+/* A2UI wraps each Building block in a host element of its own. It takes no room. */
+:is(
+  a2ui-react-widget,
+  :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks),
+  a2ui-react-paymentsplit,
+  a2ui-react-stepdown,
+  :is(a2ui-react-bridge, a2ui-react-itemisedbridge),
+  a2ui-react-sidebyside,
+  a2ui-react-links,
+  a2ui-react-twowayswitch,
+  a2ui-react-markedswitch,
+  a2ui-react-askchatbot,
+  a2ui-react-amountslider
+) {
+  display: contents;
+}
+
+/* Two short blocks can share the width of the pane. */
+.widget-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.widget-pair a2ui-react-amountslider > div {
+  grid-template-columns: minmax(5rem, auto) minmax(2rem, 1fr) auto;
+  gap: 0.375rem;
+}
+.widget-pair input {
+  min-width: 0;
+}
+.widget-pair input[type="number"] {
+  width: 4.75rem;
+}
+.widget-pair :is(a2ui-react-bridge, a2ui-react-itemisedbridge) li {
+  grid-template-columns: minmax(0, 1fr) minmax(1.5rem, 0.6fr) auto;
+}
+article:has(> .widget-pair) {
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+}
+article:has(> .widget-pair) > a2ui-react-sidebyside > figure {
+  min-height: 11.25rem;
+}
+article:has(> .widget-pair)
+  a2ui-react-sidebyside
+  :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks)
+  > figure {
+  min-height: 8rem;
+}
+.widget-pair a2ui-react-links ul {
+  gap: 0.25rem;
+}
+
+.widget-pair a2ui-react-links li {
+  padding-block: 0.125rem;
+}
+
+/* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */
+.loss-bar {
+  border: 1px solid var(--loss);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--loss) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+/*
+ * Linked highlighting. The Chatbot's words about an amount carry its colour:
+ * underlined in it and written in its tint. Touching them puts the lamp on the
+ * amount, and the rest of the Widget falls into shade.
+ */
+.words-about-an-amount {
+  color: var(--words-tint);
+  font-weight: 600;
+  text-decoration: underline 2px var(--words-tone);
+  text-underline-offset: 0.2em;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  transition: background-color 140ms;
+}
+.words-about-an-amount:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.words-about-an-amount[data-lit] {
+  background-color: color-mix(in srgb, var(--words-tone) 30%, transparent);
+}
+[data-amount] {
+  transition: opacity 140ms;
+}
+[data-amount][data-lit] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+.lamp-room:has([data-lit]) [data-amount]:not([data-lit]) {
+  opacity: 0.4;
+}
+
+/* A link whose number changed lights up, with every amount it lands on. */
+[data-amount][data-link-lit] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* A new Widget arrives whole, rising into place. */
+@keyframes widget-arrives {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+.widget-arrives {
+  animation: widget-arrives 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The Chatbot's thinking mark: three small bars that stack and clear. */
+@keyframes thinking-bar {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.6 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+.thinking-mark {
+  display: inline-grid;
+  gap: 0.25rem;
+}
+.thinking-mark > span {
+  display: block;
+  width: 2rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: thinking-bar 1.2s ease-in-out infinite;
+}
+.thinking-mark > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.thinking-mark > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .words-about-an-amount,
+  [data-amount] {
+    transition: none;
+  }
+  .widget-arrives,
+  .thinking-mark > span {
+    animation: none;
+  }
 }
 
 /* Amounts: digits the same width and on the line, so they hold still. */

@@ -475,20 +475,20 @@ Damodaran names these in Session 1 but they are taught later. The Chatbot gives 
 
 ## Damodaran's material behind this Lesson
 
-All of it comes from his Accounting Class (2020) except where marked. Timestamps are estimates from the automatic captions, assuming an even pace through the video; the import check confirms them ([Check the first Accounting 101 import](https://github.com/SiddharthMuramkar/valueit/issues/29)). Only a few identifying words are quoted here, because this repository is public; the passages themselves live in ValueIt's private store.
+All of it comes from his Accounting Class (2020) except where marked. Timestamps are estimates from the automatic captions, assuming an even pace through the video; the import check confirms them ([Check the first Accounting 101 import](https://github.com/SiddharthMuramkar/valueit/issues/29)). Only a few identifying words are quoted here, because this repository is public; the passages themselves live in ValueIt's private store. The last column names each row's passages by the reference the import gives them. When the Chatbot teaches an idea, it is given that idea's passages in this order, and the Plan cannot be published while the course material lacks one.
 
-| Idea | Source | What it holds |
-|---|---|---|
-| 1 | Preview video, ≈0:26–1:40 | "just enough accounting"; no debits and credits; reading statements, not writing them |
-| 1 | Session 1, slide 2; video ≈0:00–1:00 | the accountant's role: check, record, report; "an accountant is a historian" |
-| 1 | Session 1, slide 3; video ≈1:00–1:45 | the three questions: what do you own, what do you owe, how much did you make |
-| 1 | Foundations of Finance Class, Session 2; video ≈1:30 and ≈6:05–8:00 | debt and equity as the two ways to fund a business; debt as a contractual commitment; equity as a residual claim |
-| 2 | Session 1, slide 4; video ≈1:45–3:10 | the three statements, and what each measures |
-| 2 | Session 1, slide 5; video ≈3:14–4:48 | the balance sheet's groups; equity as a "plug" (≈4:38) |
-| 3 | Session 1, slide 6; video ≈4:49–6:20 | the income statement, item by item: gross profit (≈5:07), operating profit (≈5:28), net income (≈6:00) |
-| 4 | Session 1, slide 7; video ≈6:20–8:50 | the cash flow statement; "the most honest" (≈6:25); signs kept (≈8:11) |
-| 4 | Session 1, slide 8; video ≈8:50–9:35 | how the three statements connect |
-| 5 | Session 1, slides 9, 10 and 11; video ≈9:37–12:30 | the rules; GAAP and IFRS (≈10:20); slide 10 is a world map of where IFRS is required; "accounting sense" (≈11:39); fair value (≈12:00) |
+| Idea | Source | What it holds | Passages |
+|---|---|---|---|
+| 1 | Preview video, ≈0:26–1:40 | "just enough accounting"; no debits and credits; reading statements, not writing them | `accounting/preview/just-enough` |
+| 1 | Session 1, slide 2; video ≈0:00–1:00 | the accountant's role: check, record, report; "an accountant is a historian" | `accounting/s1/slide-2`, `accounting/s1/accountant-historian` |
+| 1 | Session 1, slide 3; video ≈1:00–1:45 | the three questions: what do you own, what do you owe, how much did you make | `accounting/s1/slide-3`, `accounting/s1/three-questions` |
+| 1 | Foundations of Finance Class, Session 2; video ≈1:30 and ≈6:05–8:00 | debt and equity as the two ways to fund a business; debt as a contractual commitment; equity as a residual claim | `foundations/s2/two-ways-to-fund`, `foundations/s2/debt-and-equity-claims` |
+| 2 | Session 1, slide 4; video ≈1:45–3:10 | the three statements, and what each measures | `accounting/s1/slide-4`, `accounting/s1/three-statements` |
+| 2 | Session 1, slide 5; video ≈3:14–4:48 | the balance sheet's groups; equity as a "plug" (≈4:38) | `accounting/s1/slide-5`, `accounting/s1/balance-sheet` |
+| 3 | Session 1, slide 6; video ≈4:49–6:20 | the income statement, item by item: gross profit (≈5:07), operating profit (≈5:28), net income (≈6:00) | `accounting/s1/slide-6`, `accounting/s1/income-statement` |
+| 4 | Session 1, slide 7; video ≈6:20–8:50 | the cash flow statement; "the most honest" (≈6:25); signs kept (≈8:11) | `accounting/s1/slide-7`, `accounting/s1/cash-flow-statement` |
+| 4 | Session 1, slide 8; video ≈8:50–9:35 | how the three statements connect | `accounting/s1/slide-8`, `accounting/s1/statements-connect` |
+| 5 | Session 1, slides 9, 10 and 11; video ≈9:37–12:30 | the rules; GAAP and IFRS (≈10:20); slide 10 is a world map of where IFRS is required; "accounting sense" (≈11:39); fair value (≈12:00) | `accounting/s1/slide-9`, `accounting/s1/slide-10`, `accounting/s1/slide-11`, `accounting/s1/rules-and-fair-value` |
 
 Links: [Class page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/webcastacctg.htm) · [Preview video](https://youtu.be/Jbp3-AU9v_g) · [Session 1 video](https://youtu.be/7rW7lpQZpqY) · [Session 1 slides](https://pages.stern.nyu.edu/~adamodar/pdfiles/Accounting101/slides/session1.pdf) · [Foundations of Finance, Session 2 video](https://youtu.be/TKoLoLVI_Js)
 

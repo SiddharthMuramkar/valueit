@@ -1,0 +1,22 @@
+.sentence {
+  margin-block-start: var(--s4);
+}
+
+/* Try again, then the way home, on one line while they fit. */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  margin-block-start: var(--s5);
+}
+
+.retry {
+  cursor: pointer;
+}
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}

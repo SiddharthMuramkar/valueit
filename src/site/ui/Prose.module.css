@@ -1,5 +1,8 @@
+/* What the site says, set in the serif to the reading measure. */
 .prose {
   max-inline-size: var(--measure);
+  font-family: var(--font-serif);
+  font-weight: var(--font-weight-prose);
 
   & > * {
     margin-block: 0;
@@ -10,14 +13,14 @@
   }
 
   & strong {
-    font-weight: var(--font-weight-strong);
+    font-weight: var(--font-weight-prose-strong);
   }
 }
 
 .body {
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
 }
 
 .lead {

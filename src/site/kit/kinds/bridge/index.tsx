@@ -17,7 +17,7 @@ import type {
   Values,
 } from "../../types";
 import { words } from "../../words";
-import { Block, type Frame, floorOf, layStack } from "../switch/Floor";
+import { Block, type Frame, floorOf, freeEnd, layStack } from "../switch/Floor";
 import floor from "../switch/Floor.module.css";
 import styles from "./Bridge.module.css";
 
@@ -80,10 +80,12 @@ type Shared = {
 
 /**
  * First day to last day, read top down: the day-one balance sheet, then each
- * step of the year's cash floating from where the last one ended, 8 px
- * apart on dashed connectors, from Cash on day one to Cash at the year's
- * end, then the year-end balance sheet. Rises carry "+" and point up; falls
- * carry "−" and point down. A loss is a hole.
+ * step of the year's cash floating from where the last one ended, joined by
+ * a line from one bar's end to the next, from Cash on day one to Cash at the
+ * year's end, then the year-end balance sheet. A step's direction is where
+ * it starts and ends on the shared scale, and its sign is printed. The bars
+ * are flat: 44px for the balance sheets, 24px for each change. A loss is a
+ * hole.
  */
 export function BridgeDrawing({
   picture,
@@ -128,7 +130,6 @@ export function BridgeDrawing({
       targets[part.key] = {
         "--o": low / span,
         "--v": Math.abs(part.value) / span,
-        "--at": start / span,
       };
       return { part, start };
     });
@@ -158,7 +159,12 @@ export function BridgeDrawing({
           <SheetRow stack={rightBefore} row="before-right" shared={shared} />
         ) : null}
         {ownsBefore ? (
-          <SheetRow stack={ownsBefore} row="before-owns" shared={shared} />
+          <SheetRow
+            stack={ownsBefore}
+            row="before-owns"
+            shared={shared}
+            out={picture.start.value / span}
+          />
         ) : null}
         {groups.map(({ group, steps, from, to }) => (
           <div
@@ -248,15 +254,20 @@ function SheetRow({
   row,
   shared,
   at,
+  out,
 }: {
   stack: Stack;
   row: string;
   shared: Shared;
   /** Where a connector from the step above lands. */
   at?: number;
+  /** Where a connector to the step below leaves. */
+  out?: number;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const parts = layStack(stack.amounts, shared.frame).parts;
+  const end = freeEnd(stack.amounts);
+  const joint = at ?? out;
   return (
     <div className={styles.sheetRow} data-row={row}>
       <p className={styles.head}>
@@ -267,7 +278,8 @@ function SheetRow({
         ref={trackRef}
         className={styles.track}
         data-in={at === undefined ? undefined : ""}
-        style={at === undefined ? undefined : vars({ "--at": at })}
+        data-out={out === undefined ? undefined : ""}
+        style={joint === undefined ? undefined : vars({ "--at": joint })}
       >
         {stack.amounts.map((amount, index) => (
           <Block
@@ -278,11 +290,13 @@ function SheetRow({
               parts[index].hole ? (amount.belowZero ?? amount.name) : undefined
             }
             lit={shared.lit.has(amount.key)}
+            end={index === end}
             grip={shared.grips[amount.key]}
             values={shared.values}
             span={shared.span}
             wellRef={trackRef as RefObject<HTMLElement | null>}
             set={shared.set}
+            className={styles.sheetBlock}
           />
         ))}
       </div>
@@ -309,7 +323,7 @@ function StepRow({
     hole: loss,
   };
   return (
-    <div className={styles.stepRow} data-rise={step.value >= 0 || undefined}>
+    <div className={styles.stepRow} data-fall={step.value < 0 || undefined}>
       <p className={styles.label}>
         {loss ? (
           <span>{words.figure(w.loss, formatAmount(-step.value))}</span>
@@ -322,17 +336,13 @@ function StepRow({
           </>
         )}
       </p>
-      <div
-        ref={trackRef}
-        className={styles.track}
-        data-in=""
-        style={vars({ "--at": start / shared.span })}
-      >
+      <div ref={trackRef} className={styles.track}>
         <Block
           amount={step}
           part={part}
           face=""
           lit={shared.lit.has(step.key)}
+          end
           grip={shared.grips[step.key]}
           values={shared.values}
           span={shared.span}
@@ -340,18 +350,6 @@ function StepRow({
           set={shared.set}
           className={styles.step}
         />
-        <svg
-          className={styles.chevron}
-          data-fall={step.value < 0 || undefined}
-          viewBox="0 0 12 12"
-          aria-hidden="true"
-          focusable="false"
-          style={vars({ "--o": part.o, "--v": part.v })}
-        >
-          <path
-            d={step.value >= 0 ? "M4.5 3 7.5 6l-3 3" : "M7.5 3 4.5 6l3 3"}
-          />
-        </svg>
       </div>
     </div>
   );

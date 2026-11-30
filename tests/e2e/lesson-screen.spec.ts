@@ -148,7 +148,7 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
           pane.getByRole("heading", { name: idea.explanation }),
         ).toBeVisible({ timeout: 15000 });
         await openChoices();
-        await expect(wrong).toHaveText(/✗ Wrong/);
+        await expect(wrong).toHaveText(/Wrong$/);
         await fits(page);
         if (await back.isVisible()) await back.click();
       }
@@ -158,7 +158,7 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
         .getByRole("button")
         .nth(idea.right);
       await answer.click();
-      await expect(answer).toHaveText(/✓ Right/);
+      await expect(answer).toHaveText(/Right$/);
       if (await back.isVisible()) await back.click();
     }
     await fits(page);

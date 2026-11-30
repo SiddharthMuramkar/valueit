@@ -13,7 +13,9 @@ export function AccessQuestions() {
       <dl className={styles.list}>
         {access.questions.map((item) => (
           <div key={item.key} className={styles.item}>
-            <dt className={styles.question}>{item.question}</dt>
+            <dt id={item.key} className={styles.question}>
+              {item.question}
+            </dt>
             <dd className={styles.answer}>{item.answer}</dd>
           </div>
         ))}

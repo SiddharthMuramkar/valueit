@@ -18,25 +18,31 @@
   }
 }
 
-/* The question a step above the answer, in ink and heavier: it leads and
-   the answer follows in quiet ink. A question smaller than its answer reads
-   upside down. */
+/* The question is asked in Inter at the body size and the strong weight, in
+   ink; the serif answer beside it reads the same size (its x-height is
+   smaller), so the question leads by weight. A link to its id stops it
+   --s5 under the header, as a column that stays in view does. */
 .question {
-  margin: 0;
-  max-inline-size: var(--measure);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink);
-}
-
-.answer {
   margin: 0;
   max-inline-size: var(--measure);
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   letter-spacing: var(--text-body--letter-spacing);
-  color: var(--color-ink-quiet);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  scroll-margin-block-start: var(--s5);
+}
+
+/* The answer is the content: said in the serif, in ink. */
+.answer {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+  font-weight: var(--font-weight-prose);
+  color: var(--color-ink);
 }
 
 .links {

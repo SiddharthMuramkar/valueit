@@ -1,16 +1,22 @@
-// Guard: nothing on the public site is heavier than 680 (docs/design-spec.md
-// §4.2). Every weight token is 680 at most; every weight the site's
-// stylesheets set comes to 680 at most, as a token from src/styles/royal.css
-// or a number; and no component of the site uses Tailwind's bold classes.
-// A failure reads:  <file>:<line> "<found>".
+// Guard: nothing on the public site or the live Lesson is heavier than 680
+// (docs/design-spec.md §4.2). Every weight token is 680 at most; every weight
+// their stylesheets set comes to 680 at most, as a token from
+// src/styles/royal.css or a number; and no component of theirs uses
+// Tailwind's bold classes. A failure reads:  <file>:<line> "<found>".
 //
 // What source cannot show (a bare <strong>, a table header, anything that
-// inherits its weight) is checked in the browser, in tests/e2e/site/type.spec.ts.
+// inherits its weight) is checked in the browser, in tests/e2e/site/type.spec.ts
+// and tests/e2e/lesson-look.spec.ts.
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { readSource, repoRoot, siteSourceFiles } from "./content/source-scan";
+import {
+  lessonSourceFiles,
+  readSource,
+  repoRoot,
+  siteSourceFiles,
+} from "./content/source-scan";
 
 const heaviest = 680;
 
@@ -134,6 +140,25 @@ test("no stylesheet of the public site sets a weight past 680", () => {
 test("no component of the public site uses Tailwind's bold classes", () => {
   const files = siteSourceFiles().filter((file) => /\.tsx?$/.test(file));
   expect(files).toContain("src/site/ui/Heading.tsx");
+  expect(
+    files.flatMap((file) => listed(file, boldClasses(readSource(file)))),
+    "Use font-strong (640) or another weight token: nothing is heavier than 680",
+  ).toEqual([]);
+});
+
+test("no stylesheet of the live Lesson sets a weight past 680", () => {
+  const files = lessonSourceFiles().filter((file) => file.endsWith(".css"));
+  expect(files).toContain("src/lesson-screen/lesson-screen.css");
+  expect(
+    files.flatMap((file) => listed(file, heavyWeights(readSource(file)))),
+    "Set the weight with a token from src/styles/royal.css: nothing is heavier than --font-weight-focus (680)",
+  ).toEqual([]);
+});
+
+test("no component of the live Lesson uses Tailwind's bold classes", () => {
+  const files = lessonSourceFiles().filter((file) => /\.tsx?$/.test(file));
+  expect(files).toContain("src/lesson-screen/lesson-screen.tsx");
+  expect(files).toContain("src/widgets/building-block-views.tsx");
   expect(
     files.flatMap((file) => listed(file, boldClasses(readSource(file)))),
     "Use font-strong (640) or another weight token: nothing is heavier than 680",

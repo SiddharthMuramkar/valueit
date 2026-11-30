@@ -44,10 +44,10 @@ type Side = "start" | "end";
 
 /**
  * Stacks of blocks on one scale, standing on a dotted floor: each block a
- * face with a lit top and a shaded side, named; a total over each stack; an
- * equals mark between two that balance. A negative amount is a hole beside
- * the sunk base, never a solid block. Below 30rem of the Widget's box, or
- * when laid flat, the stacks lie down as bars on the same scale.
+ * flat face with a hairline edge, named; a total over each stack; an equals
+ * mark between two that balance. A negative amount is a hole beside the sunk
+ * base, never a solid block. Below 30rem of the Widget's box, or when laid
+ * flat, the stacks lie down as bars on the same scale.
  */
 export function StacksDrawing({
   picture,
@@ -127,7 +127,7 @@ export function StacksDrawing({
                   data-spring="equals"
                   style={vars({ "--top": levelTop })}
                 >
-                  =
+                  <span className={styles.equalsMark}>=</span>
                 </span>
               </div>
             ) : null}
@@ -187,6 +187,8 @@ function Column({
   const word = unitWord(shared.unit, stack.total);
   const sole = stack.amounts.length === 1;
   const holes = stack.amounts.filter((amount) => amount.value < 0);
+  // The free end: the top of the highest block that has a size.
+  const end = stack.amounts.findLastIndex((amount) => amount.value > 0);
   const name = (
     <span className={styles.stackName}>
       {stack.name}
@@ -230,6 +232,7 @@ function Column({
             amount={amount}
             index={index}
             part={at.parts[index]}
+            end={index === end}
             sole={sole}
             stack={stack}
             wellRef={wellRef}
@@ -239,7 +242,11 @@ function Column({
       </div>
       {namesInHead ? null : <div className={styles.foot}>{name}</div>}
       {holes.map((amount) => (
-        <p key={amount.key} className={styles.holeNote}>
+        <p
+          key={amount.key}
+          className={styles.holeNote}
+          data-series={amount.series}
+        >
           <span className={styles.minus}>−</span>
           {`${amount.name}, ${formatAmount(-amount.value)} ${
             amount.belowZero ?? words.belowZero
@@ -254,6 +261,7 @@ function Block({
   amount,
   index,
   part,
+  end,
   sole,
   stack,
   wellRef,
@@ -263,6 +271,8 @@ function Block({
   /** From the floor up: the order blocks land in. */
   index: number;
   part: Placed;
+  /** The stack's free end: its corners are rounded there. */
+  end: boolean;
   sole: boolean;
   stack: Stack;
   wellRef: RefObject<HTMLDivElement | null>;
@@ -295,6 +305,7 @@ function Block({
       data-hole={part.hole || undefined}
       data-sunk={part.sunk || undefined}
       data-empty={amount.value === 0 || undefined}
+      data-end={end || undefined}
       data-lit={shared.lit.has(amount.key) || undefined}
       data-held={drag.held || undefined}
       style={vars({ "--o": part.o, "--v": part.v, "--i": index })}

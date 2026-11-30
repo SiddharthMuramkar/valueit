@@ -1,29 +1,18 @@
+/* Said beside the body, not as part of it. */
+.independence {
+  color: var(--color-ink-quiet);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s4) var(--s5);
+  gap: var(--s4);
   margin-block-start: var(--s5);
-}
-
-/* The follow-on link: a full tap target at body size. */
-.tap {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target);
-  font-size: var(--text-body);
 }
 
 /* Four short rows: kept narrow so each figure sits near its label, not a
    column's width away from it. */
 .colophon {
   max-inline-size: 26rem;
-}
-
-/* Two columns: the colophon stays in view beside the body. */
-@container page (width >= 64rem) {
-  .colophon {
-    position: sticky;
-    inset-block-start: calc(var(--header-height) + var(--s5));
-  }
 }

@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { buttonLook } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   return (
@@ -13,6 +16,9 @@ export default function Home() {
             A guided course in finance.
           </p>
         </div>
+        <Link href="/sign-in" className={cn(buttonLook(), "self-start")}>
+          Sign in
+        </Link>
       </Card>
     </main>
   );

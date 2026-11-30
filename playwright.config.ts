@@ -1,14 +1,12 @@
 import { defineConfig } from "@playwright/test";
+import { againstABuild, ownerBySetting } from "./playwright.shared";
 
-const serverURL = new URL("http://127.0.0.1:3100");
-
+/** The app as tests and local work use it: against the test copy, entered as made-up accounts. */
 export default defineConfig({
+  ...againstABuild({
+    VALUEIT_SIGN_IN: "stand-in",
+    VALUEIT_OWNER_EMAIL: ownerBySetting,
+  }),
   testDir: "./tests/e2e",
-  forbidOnly: !!process.env.CI,
-  use: { baseURL: serverURL.origin, browserName: "chromium" },
-  webServer: {
-    command: `pnpm build && pnpm start --hostname ${serverURL.hostname} --port ${serverURL.port}`,
-    url: serverURL.origin,
-    timeout: 120_000,
-  },
+  globalSetup: "./tests/e2e/global-setup.ts",
 });

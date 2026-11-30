@@ -63,9 +63,9 @@ export function WidgetStage({
   // The Widget on screen, for the turns to read and change between renders.
   const onScreen = useRef<Surface>(undefined);
 
-  const takingTurn = useRef(false);
   const saving = useRef(Promise.resolve());
-  const flushAmounts = useRef<() => void>(() => {});
+  const flush = useRef<() => void>(undefined);
+  const turnInProgress = useRef(false);
 
   const turns = useMemo<Turns>(() => {
     const show = (surface: Surface) => {
@@ -79,8 +79,8 @@ export function WidgetStage({
       // Opening an idea is the turn that builds the idea's Widget.
       started: async (did) => {
         setBuilding(did.kind === "opened");
-        takingTurn.current = true;
-        // A save already sent must finish before the Chatbot can set an amount.
+        flush.current?.();
+        turnInProgress.current = true;
         await saving.current;
       },
       amounts: () => {
@@ -88,8 +88,8 @@ export function WidgetStage({
         return surface ? { [surface.id]: amountsOn(surface) } : {};
       },
       ended: (exchange) => {
-        takingTurn.current = false;
         setBuilding(false);
+        turnInProgress.current = false;
         const surface = exchange?.widget && drawn(exchange.widget);
         if (surface) show(surface);
         // The blocks move by themselves to the amounts the Chatbot set.
@@ -98,7 +98,7 @@ export function WidgetStage({
             onScreen.current.dataModel.set(`/${amount}`, to);
           }
         }
-        flushAmounts.current();
+        flush.current?.();
       },
     };
   }, []);
@@ -115,14 +115,16 @@ export function WidgetStage({
     const surface = shown?.surface;
     if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
-    let changed = false;
+    let dirty = false;
     const saveNow = () => {
       clearTimeout(waiting);
-      if (!changed) return;
-      changed = false;
+      if (!dirty) return;
+      dirty = false;
       const body = JSON.stringify({
         amounts: { [surface.id]: amountsOn(surface) },
       });
+      // Write in order, including the last move before a turn. A slow save
+      // must never overwrite a newer amount set by the Chatbot.
       saving.current = saving.current.then(async () => {
         try {
           await fetch(amountsAddress, {
@@ -132,23 +134,20 @@ export function WidgetStage({
             keepalive: true,
           });
         } catch {
-          // The amounts also go with the next turn, and save again on the next move.
+          // The amounts go with the next turn and save again on the next move.
         }
       });
     };
     const saveSoon = () => {
-      changed = true;
+      dirty = true;
       clearTimeout(waiting);
-      waiting = setTimeout(() => {
-        // Include moves made while waiting for a reply in the save after it ends.
-        if (!takingTurn.current) saveNow();
-      }, 300);
+      if (!turnInProgress.current) waiting = setTimeout(saveNow, 300);
     };
-    flushAmounts.current = saveNow;
+    flush.current = saveNow;
     const moved = surface.dataModel.subscribe("/", saveSoon);
     window.addEventListener("pagehide", saveNow);
     return () => {
-      flushAmounts.current = () => {};
+      flush.current = undefined;
       moved.unsubscribe();
       window.removeEventListener("pagehide", saveNow);
       saveNow();

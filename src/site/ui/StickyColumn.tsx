@@ -49,11 +49,11 @@ export function StickyColumn({ children, className }: Props) {
     measure();
     // Its own height changes with its words and its width; the window's
     // height changes on its own.
-    const resized = new ResizeObserver(measure);
-    resized.observe(element);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
     window.addEventListener("resize", measure);
     return () => {
-      resized.disconnect();
+      observer.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, []);

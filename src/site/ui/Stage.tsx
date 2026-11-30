@@ -11,7 +11,7 @@ type Props = {
   titleLevel?: 2 | 3 | 4;
   /** An id for the title, for a Widget that names itself by it. */
   titleId?: string;
-  /** Beside the title, on its baseline: a sample label, a Reset button. */
+  /** Beside the title, on its baseline: what the head needs besides a tag and Reset. */
   slot?: ReactNode;
   /** The stage's tag ("Sample", "Recording"), at the right of its head. */
   tag?: ReactNode;

@@ -396,6 +396,12 @@ test("the description of the Building blocks names every block and finance rule"
     "callOptionValue",
     "putOptionValue",
     "median",
+    "standardDeviation",
+    "correlation",
+    "slope",
+    "percentile",
+    "pick",
+    "naturalLog",
   ]) {
     expect(description).toContain(`"${name}"`);
   }

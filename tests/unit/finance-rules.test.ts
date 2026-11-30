@@ -1311,3 +1311,417 @@ describe("a rule refuses what it cannot work out", () => {
     );
   });
 });
+
+// The rules added for Statistics for Finance and Fundamentals of Finance.
+// Every expected figure was worked a second way in python3: with its
+// statistics module (stdev, correlation, linear_regression, quantiles by the
+// inclusive method) or math.log where it has the measure, and with exact
+// fractions throughout, the two agreeing to every figure written here.
+
+/** Maya's sales on her first eleven trading days in October. */
+const octoberDays = [170, 140, 185, 205, 180, 230, 195, 215, 260, 220, 200];
+
+/** Ten winter mornings, each temperature in degrees then the hot chocolates sold. */
+const winterMornings = [
+  1, 14, 2, 10, 4, 12, 5, 8, 6, 9, 6, 6, 8, 3, 9, 4, 11, 3, 12, 1,
+];
+
+/** The first of Anscombe's four sets, each x then its y. */
+const anscombe = [
+  10, 8.04, 8, 6.95, 13, 7.58, 9, 8.81, 11, 8.33, 14, 9.96, 6, 7.24, 4, 4.26,
+  12, 10.84, 7, 4.82, 5, 5.68,
+];
+
+describe("standardDeviation, the sample standard deviation", () => {
+  test("spreads Maya's eleven October days 32.09 either side of their 200 average", () => {
+    expect(runFinanceRule("standardDeviation", octoberDays)).toBeCloseTo(
+      32.09361307176243,
+      12,
+    );
+  });
+
+  test("spreads eight years' gaps from the expected return by 20", () => {
+    expect(
+      runFinanceRule("standardDeviation", [30, -20, 10, -30, 20, 0, -10, 0]),
+    ).toBeCloseTo(20, 12);
+  });
+
+  test("divides by one less than the count: 2, 4, 4, 4, 5, 5, 7 and 9 give 2.1381, not the 2 of the whole population", () => {
+    expect(
+      runFinanceRule("standardDeviation", [2, 4, 4, 4, 5, 5, 7, 9]),
+    ).toBeCloseTo(2.138089935299395, 14);
+  });
+
+  test("spreads the fewest amounts it takes, 1 and 3, by the square root of 2", () => {
+    expect(runFinanceRule("standardDeviation", [1, 3])).toBeCloseTo(
+      Math.SQRT2,
+      15,
+    );
+  });
+
+  test("finds no spread at all in amounts that are all the same", () => {
+    expect(runFinanceRule("standardDeviation", [5, 5, 5])).toBe(0);
+    expect(runFinanceRule("standardDeviation", [0.1, 0.1, 0.1])).toBe(0);
+  });
+
+  test("spreads three zeros and a 4 by 2", () => {
+    expect(runFinanceRule("standardDeviation", [0, 0, 0, 4])).toBeCloseTo(
+      2,
+      15,
+    );
+  });
+
+  test("spreads amounts below zero as it spreads the same amounts above it", () => {
+    expect(runFinanceRule("standardDeviation", [-4, -7, -13, -16])).toBeCloseTo(
+      5.477225575051661,
+      14,
+    );
+  });
+
+  test("keeps its digits for amounts a billion from zero and close together", () => {
+    expect(
+      runFinanceRule("standardDeviation", [
+        1e9 + 4,
+        1e9 + 7,
+        1e9 + 13,
+        1e9 + 16,
+      ]),
+    ).toBeCloseTo(5.477225575051661, 14);
+  });
+
+  test("spreads the thousand amounts 1 to 1,000 by 288.82", () => {
+    const thousand = Array.from({ length: 1_000 }, (_, index) => index + 1);
+
+    expect(runFinanceRule("standardDeviation", thousand)).toBeCloseTo(
+      288.8194360957494,
+      12,
+    );
+  });
+});
+
+describe("correlation, how closely pairs keep to a straight line", () => {
+  test("finds −0.9344 between ten winter mornings' temperatures and the hot chocolates sold", () => {
+    expect(runFinanceRule("correlation", winterMornings)).toBeCloseTo(
+      -0.9344184402913376,
+      14,
+    );
+  });
+
+  test("finds exactly 1 for pairs on a rising line", () => {
+    expect(runFinanceRule("correlation", [1, 2, 2, 4, 3, 6])).toBe(1);
+    expect(runFinanceRule("correlation", [0.1, 0.3, 0.2, 0.6, 0.3, 0.9])).toBe(
+      1,
+    );
+  });
+
+  test("finds exactly −1 for pairs on a falling line", () => {
+    expect(runFinanceRule("correlation", [1, 0.3, 2, 0.2, 3, 0.1])).toBe(-1);
+  });
+
+  test("finds 0.8164 for the first of Anscombe's sets", () => {
+    expect(runFinanceRule("correlation", anscombe)).toBeCloseTo(
+      0.81642051634484,
+      14,
+    );
+  });
+
+  test("finds 1 or −1 for the fewest pairs it takes, two, which always lie on a line", () => {
+    expect(runFinanceRule("correlation", [1, 5, 2, 3])).toBe(-1);
+  });
+
+  test("finds 0 when y rises and falls back as x rises", () => {
+    expect(runFinanceRule("correlation", [1, 1, 2, 3, 3, 1])).toBe(0);
+  });
+
+  test("keeps its digits for xs a billion from zero and close together", () => {
+    expect(
+      runFinanceRule("correlation", [1e9 + 1, 2, 1e9 + 2, 4, 1e9 + 3, 7]),
+    ).toBeCloseTo(0.9933992677987828, 14);
+  });
+
+  test("never passes 1 for pairs on a straight line, however the rounding falls", () => {
+    for (let count = 2; count <= 12; count += 1) {
+      for (let rise = 1; rise <= 30; rise += 1) {
+        const line = Array.from({ length: count }, (_, index) => [
+          0.7 + index * 0.1,
+          rise * 0.37 * index - 3,
+        ]).flat();
+        const correlation = runFinanceRule("correlation", line);
+
+        expect(correlation).toBeLessThanOrEqual(1);
+        expect(correlation).toBeCloseTo(1, 14);
+      }
+    }
+  });
+});
+
+describe("slope, the change in y for one more x", () => {
+  test("loses 1.106 hot chocolates for each degree warmer on ten winter mornings", () => {
+    expect(runFinanceRule("slope", winterMornings)).toBeCloseTo(-655 / 592, 14);
+  });
+
+  test("rises 2.5 for each x through 2, 4 and 7", () => {
+    expect(runFinanceRule("slope", [1, 2, 2, 4, 3, 7])).toBeCloseTo(2.5, 14);
+  });
+
+  test("finds 0.5001 for the first of Anscombe's sets", () => {
+    expect(runFinanceRule("slope", anscombe)).toBeCloseTo(
+      0.5000909090909091,
+      14,
+    );
+  });
+
+  test("finds −2 through the fewest pairs it takes, two", () => {
+    expect(runFinanceRule("slope", [1, 5, 2, 3])).toBeCloseTo(-2, 14);
+  });
+
+  test("finds 0 when every y is the same", () => {
+    expect(runFinanceRule("slope", [1, 5, 2, 5, 3, 5])).toBe(0);
+  });
+
+  test("finds 0 for ys that fall and rise again either side of an x of zero", () => {
+    expect(runFinanceRule("slope", [-2, 4, -1, 1, 0, 0, 1, 1, 2, 4])).toBe(0);
+  });
+
+  test("keeps its digits for xs a billion from zero and close together", () => {
+    expect(
+      runFinanceRule("slope", [1e9 + 1, 2, 1e9 + 2, 4, 1e9 + 3, 7]),
+    ).toBeCloseTo(2.5, 14);
+  });
+});
+
+describe("percentile, by the inclusive method", () => {
+  test("puts the 25th percentile of Maya's October days at 182.50", () => {
+    expect(runFinanceRule("percentile", [...octoberDays, 25])).toBe(182.5);
+  });
+
+  test("puts the 100th percentile of ten runs of coin tosses at the most heads, 58", () => {
+    expect(
+      runFinanceRule(
+        "percentile",
+        [52, 58, 51, 48, 46, 51, 46, 51, 50, 44, 100],
+      ),
+    ).toBe(58);
+  });
+
+  test("gives 1.9 for the 30th percentile of 1, 3, 2 and 4, as Excel's own example of PERCENTILE.INC", () => {
+    expect(runFinanceRule("percentile", [1, 3, 2, 4, 30])).toBeCloseTo(1.9, 14);
+  });
+
+  test("gives the smallest amount at 0, the median at 50 and 217.50 at 75", () => {
+    expect(runFinanceRule("percentile", [...octoberDays, 0])).toBe(140);
+    expect(runFinanceRule("percentile", [...octoberDays, 50])).toBe(
+      runFinanceRule("median", octoberDays),
+    );
+    expect(runFinanceRule("percentile", [...octoberDays, 75])).toBe(217.5);
+  });
+
+  test("gives each tenth of eleven amounts the next amount up, as Python's inclusive deciles do", () => {
+    const deciles = [10, 20, 30, 40, 50, 60, 70, 80, 90].map((percentile) =>
+      runFinanceRule("percentile", [...octoberDays, percentile]),
+    );
+
+    expect(deciles).toEqual([170, 180, 185, 195, 200, 205, 215, 220, 230]);
+  });
+
+  test("goes by straight line between the fewest amounts it takes, two: 40% of the way from 10 to 20 is 14", () => {
+    expect(runFinanceRule("percentile", [10, 20, 40])).toBeCloseTo(14, 14);
+  });
+
+  test("gives amounts that are all the same at every percentile", () => {
+    expect(runFinanceRule("percentile", [7, 7, 7, 37.5])).toBe(7);
+  });
+
+  test("ranks amounts below zero: the 75th percentile of −5, −1, −3 and −2 is −1.75", () => {
+    expect(runFinanceRule("percentile", [-5, -1, -3, -2, 75])).toBe(-1.75);
+  });
+
+  test("leaves the amounts it was given in their order", () => {
+    const amounts = [...octoberDays, 25];
+    runFinanceRule("percentile", amounts);
+
+    expect(amounts).toEqual([...octoberDays, 25]);
+  });
+});
+
+describe("pick, the amount at a position", () => {
+  /** Maya's sales in each month of her first year. */
+  const months = [
+    2_400, 2_000, 2_600, 3_200, 3_800, 4_400, 4_800, 4_600, 3_800, 3_200, 2_800,
+    2_400,
+  ];
+
+  test("picks the fourth of twelve months, 3,200", () => {
+    expect(runFinanceRule("pick", [...months, 4])).toBe(3_200);
+  });
+
+  test("picks the first and the last of the fewest amounts it takes, two", () => {
+    expect(runFinanceRule("pick", [5, 9, 1])).toBe(5);
+    expect(runFinanceRule("pick", [5, 9, 2])).toBe(9);
+  });
+
+  test("picks an amount of zero or below zero as it is", () => {
+    expect(runFinanceRule("pick", [0, -3, 2, 1])).toBe(0);
+    expect(runFinanceRule("pick", [0, -3, 2, 2])).toBe(-3);
+  });
+});
+
+describe("naturalLog, the natural log", () => {
+  test("gives 2.996 for 20 and 4.868 for 130", () => {
+    expect(runFinanceRule("naturalLog", [20])).toBeCloseTo(
+      2.995732273553991,
+      15,
+    );
+    expect(runFinanceRule("naturalLog", [130])).toBeCloseTo(
+      4.867534450455582,
+      15,
+    );
+  });
+
+  test("gives 0 for 1 and 1 for e", () => {
+    expect(runFinanceRule("naturalLog", [1])).toBe(0);
+    expect(runFinanceRule("naturalLog", [Math.E])).toBeCloseTo(1, 15);
+  });
+
+  test("gives a log below zero for an amount below 1: −0.6931 for a half", () => {
+    expect(runFinanceRule("naturalLog", [0.5])).toBeCloseTo(-Math.LN2, 15);
+  });
+
+  test("gives a figure for the largest amount a float holds and the smallest above zero", () => {
+    expect(runFinanceRule("naturalLog", [Number.MAX_VALUE])).toBeCloseTo(
+      709.782712893384,
+      12,
+    );
+    expect(runFinanceRule("naturalLog", [Number.MIN_VALUE])).toBeCloseTo(
+      -744.4400719213812,
+      12,
+    );
+  });
+});
+
+describe("the descriptions of the Statistics for Finance and Fundamentals of Finance rules", () => {
+  const described = (name: string) =>
+    financeRules.find((rule) => rule.name === name)?.description;
+
+  test("each says which way an amount goes wherever a decimal and a percent would both read naturally", () => {
+    expect(described("standardDeviation")).toContain("in the amounts' units");
+    expect(described("correlation")).toContain(
+      "from −1 to 1 and not a percent",
+    );
+    expect(described("percentile")).toContain("the percentile, from 0 to 100");
+    expect(described("naturalLog")).toContain("not a percent");
+  });
+
+  test("each says its amounts in order: a list first, its setting last, and pairs each x then its y", () => {
+    expect(described("percentile")).toContain(
+      "the amounts in turn, then the percentile",
+    );
+    expect(described("pick")).toContain(
+      "the amounts in turn, then the position, counted from 1",
+    );
+    expect(described("correlation")).toContain("each x, then its y, in turn");
+    expect(described("slope")).toContain("each x, then its y, in turn");
+  });
+});
+
+describe("the Statistics for Finance and Fundamentals of Finance rules refuse what they cannot work out", () => {
+  test("standardDeviation needs at least two amounts", () => {
+    expect(() => runFinanceRule("standardDeviation", [200])).toThrow(
+      "standardDeviation takes 2 or more amounts, not 1.",
+    );
+  });
+
+  test("standardDeviation gives no figure for amounts too far apart for a float", () => {
+    expect(() => runFinanceRule("standardDeviation", [1e200, -1e200])).toThrow(
+      "standardDeviation gave no figure for these amounts.",
+    );
+  });
+
+  test("correlation and slope need at least two pairs", () => {
+    expect(() => runFinanceRule("correlation", [1, 14])).toThrow(
+      "correlation takes 4 or more amounts, not 2.",
+    );
+    expect(() => runFinanceRule("slope", [1, 14])).toThrow(
+      "slope takes 4 or more amounts, not 2.",
+    );
+  });
+
+  test("correlation and slope need each x followed by its y", () => {
+    expect(() => runFinanceRule("correlation", [1, 14, 2, 10, 4])).toThrow(
+      "correlation needs each x followed by its y.",
+    );
+    expect(() => runFinanceRule("slope", [1, 14, 2, 10, 4])).toThrow(
+      "slope needs each x followed by its y.",
+    );
+  });
+
+  test("correlation and slope need x values that are not all the same", () => {
+    expect(() => runFinanceRule("correlation", [3, 14, 3, 10, 3, 12])).toThrow(
+      "correlation needs x values that are not all the same.",
+    );
+    expect(() => runFinanceRule("slope", [3, 14, 3, 10, 3, 12])).toThrow(
+      "slope needs x values that are not all the same.",
+    );
+  });
+
+  test("correlation needs y values that are not all the same", () => {
+    expect(() => runFinanceRule("correlation", [1, 5, 2, 5, 3, 5])).toThrow(
+      "correlation needs y values that are not all the same.",
+    );
+  });
+
+  test("correlation and slope give no figure, never a wrong one, for amounts out of a float's reach", () => {
+    expect(() =>
+      runFinanceRule("correlation", [1e200, 1, 2e200, 2, 3e200, 4]),
+    ).toThrow("correlation gave no figure for these amounts.");
+    expect(() =>
+      runFinanceRule("correlation", [1e-200, 1, 2e-200, 2, 3e-200, 4]),
+    ).toThrow("correlation gave no figure for these amounts.");
+    expect(() =>
+      runFinanceRule("slope", [1e200, 1, 2e200, 2, 3e200, 4]),
+    ).toThrow("slope gave no figure for these amounts.");
+  });
+
+  test("percentile needs at least two amounts and the percentile", () => {
+    expect(() => runFinanceRule("percentile", [200, 25])).toThrow(
+      "percentile takes 3 or more amounts, not 2.",
+    );
+  });
+
+  test("percentile needs the percentile to be from 0 to 100", () => {
+    expect(() => runFinanceRule("percentile", [10, 20, -0.0001])).toThrow(
+      "percentile needs the percentile to be from 0 to 100.",
+    );
+    expect(() => runFinanceRule("percentile", [10, 20, 100.0001])).toThrow(
+      "percentile needs the percentile to be from 0 to 100.",
+    );
+  });
+
+  test("pick needs at least two amounts and the position", () => {
+    expect(() => runFinanceRule("pick", [2_400, 1])).toThrow(
+      "pick takes 3 or more amounts, not 2.",
+    );
+  });
+
+  test("pick needs the position to be a whole number from 1 to the count of amounts", () => {
+    for (const position of [0, -1, 3, 1.5, 1.0000000000000002]) {
+      expect(() => runFinanceRule("pick", [5, 9, position])).toThrow(
+        "pick needs the position to be a whole number from 1 to 2, the count of amounts.",
+      );
+    }
+  });
+
+  test("naturalLog takes one amount", () => {
+    expect(() => runFinanceRule("naturalLog", [20, 130])).toThrow(
+      "naturalLog takes 1 amount, not 2.",
+    );
+  });
+
+  test("naturalLog needs an amount above zero", () => {
+    for (const amount of [0, -0, -1]) {
+      expect(() => runFinanceRule("naturalLog", [amount])).toThrow(
+        "naturalLog needs an amount above zero.",
+      );
+    }
+  });
+});

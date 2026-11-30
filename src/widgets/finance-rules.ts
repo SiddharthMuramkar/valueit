@@ -393,6 +393,110 @@ const rules = {
         : (sorted[middle - 1] + sorted[middle]) / 2;
     },
   },
+  // Added for Statistics for Finance and Fundamentals of Finance.
+  standardDeviation: {
+    description:
+      "The sample standard deviation of the amounts, dividing by one less than their count, in the amounts' units.",
+    inputs: { fewest: 2, most: Number.POSITIVE_INFINITY },
+    run: (amounts) => {
+      const distances = distancesFromMean(amounts);
+      return Math.sqrt(
+        sumOfProducts(distances, distances) / (amounts.length - 1),
+      );
+    },
+  },
+  correlation: {
+    description:
+      "Pearson's correlation of pairs, from −1 to 1 and not a percent: each x, then its y, in turn.",
+    inputs: { fewest: 4, most: Number.POSITIVE_INFINITY },
+    run: (inputs) => {
+      const { xs, ys } = pairsOf(inputs);
+      const fromMeanX = distancesFromMean(xs);
+      const fromMeanY = distancesFromMean(ys);
+      // Both spreads go under one root, which rounds once where a root of
+      // each would round twice. Amounts so far from or so close to zero that
+      // their product is out of a float's reach give no figure, rather than a
+      // correlation of 0 or 1.
+      const spreads =
+        sumOfProducts(fromMeanX, fromMeanX) *
+        sumOfProducts(fromMeanY, fromMeanY);
+      if (!(spreads > 0 && spreads < Number.POSITIVE_INFINITY)) {
+        return Number.NaN;
+      }
+      const correlation =
+        sumOfProducts(fromMeanX, fromMeanY) / Math.sqrt(spreads);
+      // Rounding can carry pairs on a straight line a hair past −1 or 1.
+      return Math.min(Math.max(correlation, -1), 1);
+    },
+    refuse: (inputs) => {
+      const problem = pairsProblem(inputs);
+      if (problem) return problem;
+      if (allTheSame(pairsOf(inputs).ys)) {
+        return "needs y values that are not all the same";
+      }
+      return undefined;
+    },
+  },
+  slope: {
+    description:
+      "The least-squares slope of y on x, the change in y for one more x: each x, then its y, in turn.",
+    inputs: { fewest: 4, most: Number.POSITIVE_INFINITY },
+    run: (inputs) => {
+      const { xs, ys } = pairsOf(inputs);
+      const fromMeanX = distancesFromMean(xs);
+      const spreadX = sumOfProducts(fromMeanX, fromMeanX);
+      // xs too far apart for a float give no figure, rather than a slope of 0.
+      if (spreadX === Number.POSITIVE_INFINITY) return Number.NaN;
+      return sumOfProducts(fromMeanX, distancesFromMean(ys)) / spreadX;
+    },
+    refuse: (inputs) => pairsProblem(inputs),
+  },
+  percentile: {
+    description:
+      "A percentile of the amounts, as Excel's PERCENTILE.INC: the amounts in turn, then the percentile, from 0 to 100.",
+    inputs: { fewest: 3, most: Number.POSITIVE_INFINITY },
+    run: (inputs) => {
+      const ranked = inputs
+        .slice(0, -1)
+        .sort((first, second) => first - second);
+      const percentile = inputs[inputs.length - 1];
+      // The place among the ranked amounts, counted from 0, multiplied
+      // before it is divided so that a whole place comes out whole.
+      const place = (percentile * (ranked.length - 1)) / 100;
+      const below = Math.floor(place);
+      if (below >= ranked.length - 1) return ranked[ranked.length - 1];
+      return (
+        ranked[below] + (place - below) * (ranked[below + 1] - ranked[below])
+      );
+    },
+    refuse: (inputs) => {
+      const percentile = inputs[inputs.length - 1];
+      return percentile < 0 || percentile > 100
+        ? "needs the percentile to be from 0 to 100"
+        : undefined;
+    },
+  },
+  pick: {
+    description:
+      "The amount at a position, such as the month a Student picks: the amounts in turn, then the position, counted from 1.",
+    inputs: { fewest: 3, most: Number.POSITIVE_INFINITY },
+    run: (inputs) => inputs[inputs[inputs.length - 1] - 1],
+    refuse: (inputs) => {
+      const count = inputs.length - 1;
+      const position = inputs[count];
+      return Number.isInteger(position) && position >= 1 && position <= count
+        ? undefined
+        : `needs the position to be a whole number from 1 to ${count}, the count of amounts`;
+    },
+  },
+  naturalLog: {
+    description:
+      "The natural log of an amount above zero, as a plain number and not a percent: 20 gives 2.996, 1 gives 0.",
+    inputs: { fewest: 1, most: 1 },
+    run: ([amount]) => Math.log(amount),
+    refuse: ([amount]) =>
+      amount <= 0 ? "needs an amount above zero" : undefined,
+  },
 } satisfies Record<string, FinanceRule>;
 
 export type FinanceRuleName = keyof typeof rules;
@@ -704,5 +808,52 @@ function optionProblem([value, exercise, years, deviation]: readonly number[]) {
   }
   if (years < 0) return "needs the years to be zero or more";
   if (deviation < 0) return "needs the standard deviation to be zero or more";
+  return undefined;
+}
+
+/**
+ * How far each amount lies from the amounts' mean, worked out twice over: the
+ * mean first, then each distance from it. The amounts are measured from the
+ * first of them before the mean is taken, so equal amounts lie exactly at
+ * their mean and amounts far from zero but close together keep their digits.
+ */
+function distancesFromMean(amounts: readonly number[]) {
+  const fromFirst = amounts.map((amount) => amount - amounts[0]);
+  const mean =
+    fromFirst.reduce((total, distance) => total + distance, 0) /
+    fromFirst.length;
+  return fromFirst.map((distance) => distance - mean);
+}
+
+/** Each figure of one list times the figure in the same place of another, added up. */
+function sumOfProducts(first: readonly number[], second: readonly number[]) {
+  return first.reduce(
+    (total, figure, index) => total + figure * second[index],
+    0,
+  );
+}
+
+/** The xs and the ys of pairs given as each x, then its y, in turn. */
+function pairsOf(inputs: readonly number[]) {
+  return {
+    xs: inputs.filter((_, index) => index % 2 === 0),
+    ys: inputs.filter((_, index) => index % 2 === 1),
+  };
+}
+
+/** Whether every amount is the first one. */
+function allTheSame(amounts: readonly number[]) {
+  return amounts.every((amount) => amount === amounts[0]);
+}
+
+/**
+ * What is wrong with pairs given as each x, then its y, if anything. With
+ * every x the same there is no line through them to measure.
+ */
+function pairsProblem(inputs: readonly number[]) {
+  if (inputs.length % 2 !== 0) return "needs each x followed by its y";
+  if (allTheSame(pairsOf(inputs).xs)) {
+    return "needs x values that are not all the same";
+  }
   return undefined;
 }

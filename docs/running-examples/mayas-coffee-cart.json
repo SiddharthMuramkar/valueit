@@ -1,0 +1,12 @@
+{
+  "runningExample": "Maya's coffee cart",
+  "about": "Amounts of the made-up running example, by the name a Plan's \"Worked out by the finance rules\" table gives them. In every Plan, a fixed row of one of these names must carry its value here, and every amount here must be used by some Plan. An amount in dollars is written as a number, 6000; a percent as a string, \"10%\". Add an amount only when its name can mean one thing in any Lesson: leave out names such as \"Sales\" or \"Tax rate\", which another Lesson could fairly use for a different figure.",
+  "amounts": {
+    "Maya's money": 6000,
+    "Cart on day one": 4000,
+    "Coffee machine on day one": 5000,
+    "Cash at the start": 2000,
+    "Owes the bank on day one": 5000,
+    "Left for Maya on day one": 6000
+  }
+}

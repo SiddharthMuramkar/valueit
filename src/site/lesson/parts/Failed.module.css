@@ -1,0 +1,36 @@
+/* A failure's shape: what stays, one sentence at the UI size, and a
+   secondary button under it. */
+.failed {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--s3);
+  min-inline-size: 0;
+}
+
+/* The plan that stays keeps the pane's full width. */
+.plan {
+  justify-self: stretch;
+  min-inline-size: 0;
+}
+
+/* With no plan to keep: one dashed outline, which means not real yet,
+   holding the Widget's place. */
+.outline {
+  min-block-size: 12rem;
+  border: 1px dashed var(--color-edge);
+  border-radius: var(--radius-3);
+}
+
+.sentence,
+.line {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+}
+
+/* Where the reply would be, the line is quiet. */
+.line {
+  color: var(--color-ink-quiet);
+}

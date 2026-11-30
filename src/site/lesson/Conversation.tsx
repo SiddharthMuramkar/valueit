@@ -3,7 +3,6 @@
 import { type Ref, useId, useState } from "react";
 import { sampleLesson as t } from "@/site/content/sample-lesson";
 import { LinkedContext } from "@/site/kit/linked/context";
-import { ArrowRightIcon } from "@/site/ui/icons";
 import styles from "./Conversation.module.css";
 import { fill } from "./fill";
 import {
@@ -11,9 +10,17 @@ import {
   LessonButton,
   lessonWords,
   Speech,
+  StudentAct,
   ThinkingMark,
+  WidgetLink,
 } from "./parts";
-import type { AnswerKey, ChatbotLine, Screen, Turn } from "./player";
+import type {
+  AnswerKey,
+  ChatbotLine,
+  Screen,
+  Turn,
+  WidgetTabId,
+} from "./player";
 import { Recorded } from "./Recorded";
 
 const lines: Record<ChatbotLine, string> = {
@@ -29,6 +36,12 @@ const lines: Record<ChatbotLine, string> = {
 
 const markers = { one: t.script.one.marker, four: t.script.four.marker };
 
+/** The tab each marker brings forward. */
+const markerTabs = { one: "lesson", four: "built" } as const satisfies Record<
+  keyof typeof markers,
+  WidgetTabId
+>;
+
 const answerText = Object.fromEntries(
   t.test.answers.map((answer) => [answer.key, answer.text]),
 ) as Record<AnswerKey, string>;
@@ -37,6 +50,7 @@ export type ConversationActions = {
   save: () => void;
   goOn: () => void;
   restart: () => void;
+  showTab: (tab: WidgetTabId) => void;
 };
 
 /**
@@ -94,7 +108,8 @@ function TurnView({
   actions: ConversationActions;
 }) {
   switch (turn.kind) {
-    case "chatbot":
+    case "chatbot": {
+      const marker = turn.marker;
       return (
         <>
           <Speech who="chatbot" showWho={!followsChatbot}>
@@ -102,14 +117,16 @@ function TurnView({
               <Recorded text={lines[turn.line]} />
             </p>
           </Speech>
-          {turn.marker ? (
+          {marker ? (
             <p className={styles.marker}>
-              <span>{markers[turn.marker]}</span>
-              <ArrowRightIcon />
+              <WidgetLink onShow={() => actions.showTab(markerTabs[marker])}>
+                {markers[marker]}
+              </WidgetLink>
             </p>
           ) : null}
         </>
       );
+    }
     case "student":
       return (
         <>
@@ -125,15 +142,15 @@ function TurnView({
       );
     case "pressed":
       return (
-        <p className={styles.act}>
+        <StudentAct>
           {fill(t.pressed, { button: lessonWords.stuck })}
-        </p>
+        </StudentAct>
       );
     case "picked":
       return (
-        <p className={styles.act}>
+        <StudentAct>
           {fill(t.picked, { answer: answerText[turn.answer] })}
-        </p>
+        </StudentAct>
       );
     case "save":
       return <SaveNote saved={turn.saved} onSave={actions.save} />;

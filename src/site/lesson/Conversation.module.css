@@ -10,15 +10,9 @@
   outline: none;
 }
 
+/* The link to the Widget a turn is about. */
 .marker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
+  display: flex;
 }
 
 /* Below 64rem the screen shows this part's own words only. */
@@ -32,8 +26,7 @@
   }
 }
 
-.studentNote,
-.act {
+.studentNote {
   justify-self: end;
   max-inline-size: 27em;
   font-size: var(--text-micro);
@@ -42,17 +35,6 @@
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
   text-align: end;
-}
-
-/* The visitor's own press, said the way the product logs it. */
-.act {
-  padding: var(--s2) var(--s4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-3);
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  color: var(--color-ink);
 }
 
 .quiet {

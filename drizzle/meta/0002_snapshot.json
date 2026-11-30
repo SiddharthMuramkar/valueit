@@ -1,5 +1,5 @@
 {
-  "id": "627e0645-a636-4475-ac2e-f19ca1d407c6",
+  "id": "13a47743-2085-4117-9177-c2a02087f88f",
   "prevId": "6b53e933-84b9-4b13-a167-2d3a033cb3c5",
   "version": "7",
   "dialect": "postgresql",
@@ -39,31 +39,19 @@
           "primaryKey": false,
           "notNull": true
         },
-        "amounts": {
-          "name": "amounts",
-          "type": "jsonb",
+        "ended": {
+          "name": "ended",
+          "type": "turn_ended",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'answered'"
         },
         "reply": {
           "name": "reply",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "reply_as_written": {
-          "name": "reply_as_written",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "amounts_set": {
-          "name": "amounts_set",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "ended_at": {
           "name": "ended_at",
@@ -312,80 +300,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.widgets": {
-      "name": "widgets",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "attempt_id": {
-          "name": "attempt_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "surface_id": {
-          "name": "surface_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "messages": {
-          "name": "messages",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amounts": {
-          "name": "amounts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "built_at": {
-          "name": "built_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "widgets_attempt_id_lesson_attempts_id_fk": {
-          "name": "widgets_attempt_id_lesson_attempts_id_fk",
-          "tableFrom": "widgets",
-          "tableTo": "lesson_attempts",
-          "columnsFrom": [
-            "attempt_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "widgets_attempt_id_surface_id_unique": {
-          "name": "widgets_attempt_id_surface_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "attempt_id",
-            "surface_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -396,6 +310,14 @@
         "awaiting",
         "approved",
         "removed"
+      ]
+    },
+    "public.turn_ended": {
+      "name": "turn_ended",
+      "schema": "public",
+      "values": [
+        "answered",
+        "declined"
       ]
     }
   },

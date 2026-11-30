@@ -69,6 +69,8 @@ export async function saveNote(
       .select({
         idea: exchanges.idea,
         reply: exchanges.reply,
+        citations: exchanges.citations,
+        ended: exchanges.ended,
         built: exchanges.builtWidgets,
         asWritten: exchanges.replyAsWritten,
       })
@@ -79,11 +81,12 @@ export async function saveNote(
           eq(exchanges.place, source.place),
         ),
       );
-    if (!answer) return;
+    if (answer?.ended !== "answered") return;
     const built = answer.built ?? widgetsFromEarlierReply(answer.asWritten);
     return insertNote(attemptId, answer.idea, {
       kind: "Chatbot answer",
       reply: answer.reply,
+      citations: answer.citations,
       built,
     });
   }
@@ -114,6 +117,7 @@ async function sourceWidget(
   const [current] = await db
     .select({
       surfaceId: widgets.surfaceId,
+      builtForYou: widgets.builtForYou,
       messages: widgets.messages,
       amounts: widgets.amounts,
     })
@@ -181,6 +185,8 @@ export async function openNote(student: Person, id: string) {
       content: notes.content,
       line: notes.line,
       attemptId: notes.attemptId,
+      number: lessonAttempts.number,
+      finishedAt: lessonAttempts.finishedAt,
       topic: lessonAttempts.topic,
       lesson: lessonAttempts.lesson,
       markdown: lessonPlanVersions.markdown,
@@ -199,6 +205,8 @@ export async function openNote(student: Person, id: string) {
       place: exchanges.place,
       did: exchanges.did,
       reply: exchanges.reply,
+      citations: exchanges.citations,
+      ended: exchanges.ended,
     })
     .from(exchanges)
     .where(

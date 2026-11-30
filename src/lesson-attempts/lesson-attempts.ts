@@ -4,12 +4,16 @@
 // Every function here takes the Student and reads only that Student's records,
 // so no request can reach another Student's conversation.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Person } from "@/access/access";
 import { accounting101 } from "@/course/accounting-101";
 import { database } from "@/db/database";
 import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
-import { latestPlanVersion, readPlan } from "@/lesson-plans/published-plans";
+import {
+  latestPlanVersion,
+  lessonsWithPlans,
+  readPlan,
+} from "@/lesson-plans/published-plans";
 import type {
   Idea,
   LessonPlan,
@@ -20,10 +24,12 @@ import {
   saveAmountSet,
   saveAmountsLeft,
   saveBuilt,
+  widgetsOnScreen,
   widgetsSavedWith,
 } from "@/widgets/saved-widgets";
 import {
   type Exchange,
+  hasOpened,
   mayGoOn,
   type Picked,
   picksOn,
@@ -35,10 +41,16 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
+  /** The Topic and the Lesson it is an attempt at. */
+  topic: string;
+  lesson: number;
+  number: number;
   /** The Plan version the attempt started on, and stays on. */
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
+  /** The version of the course material that Plan rests on. */
+  materialVersionId: string | null;
   /** The idea the Student is on. */
   idea: Idea;
   /**
@@ -52,12 +64,37 @@ export type Attempt = {
   widgets: SavedWidget[];
 };
 
-/**
- * Lesson 1 is open to every approved Student. Each later Lesson is to open
- * when the one before is finished; until that is built, they stay closed.
- */
-export function isOpen(lesson: number) {
-  return lesson === 1;
+/** The Topic page and each Lesson route make the same decision for this Student. */
+export async function lessonProgress(student: Person) {
+  const [ready, completed] = await Promise.all([
+    lessonsWithPlans(topic),
+    database()
+      .selectDistinct({ lesson: lessonAttempts.lesson })
+      .from(lessonAttempts)
+      .where(
+        and(
+          eq(lessonAttempts.studentId, student.id),
+          eq(lessonAttempts.topic, topic),
+          isNotNull(lessonAttempts.finishedAt),
+        ),
+      ),
+  ]);
+  const finished = new Set(completed.map(({ lesson }) => lesson));
+  return accounting101.lessons.map((_name, index) => {
+    const lesson = index + 1;
+    if (!ready.has(lesson)) return { state: "Closed", ready: false } as const;
+    if (finished.has(lesson))
+      return { state: "Finished", ready: true } as const;
+    return {
+      state: lesson === 1 || finished.has(lesson - 1) ? "Next" : "Closed",
+      ready: true,
+    } as const;
+  });
+}
+
+export async function isOpen(student: Person, lesson: number) {
+  const progress = (await lessonProgress(student))[lesson - 1];
+  return !!progress && progress.state !== "Closed";
 }
 
 /**
@@ -82,12 +119,30 @@ export async function attemptAt(
   return started;
 }
 
+/** Takes a finished Lesson again. Repeated submissions of the same form start one attempt. */
+export async function takeAgain(
+  student: Person,
+  lesson: number,
+  finishedNumber: number,
+) {
+  const latest = await findAttempt(student, lesson);
+  if (!latest?.finished || latest.number !== finishedNumber) return;
+  const planVersionId = await latestPlanVersion(topic, lesson);
+  await database()
+    .insert(lessonAttempts)
+    .values({
+      studentId: student.id,
+      topic,
+      lesson,
+      number: finishedNumber + 1,
+      planVersionId,
+    })
+    .onConflictDoNothing();
+}
+
 /** Whether the Chatbot has opened the idea the Student is on. */
 export function hasOpenedIdea({ idea, conversation }: Attempt) {
-  return conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }
 
 /**
@@ -139,9 +194,18 @@ export function asRecorded(
  * attempt. Refused, returning false, until the idea's Test intuition is
  * right, or, for an idea with none, until the Chatbot has opened it.
  */
-export async function goOn(student: Person, lesson: number) {
+export async function goOn(
+  student: Person,
+  lesson: number,
+  expectedNumber?: string | null,
+) {
   const attempt = await findAttempt(student, lesson);
-  if (!attempt || attempt.finished) return false;
+  if (
+    !attempt ||
+    attempt.finished ||
+    (expectedNumber && expectedNumber !== String(attempt.number))
+  )
+    return false;
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
   const last = attempt.idea.number === attempt.plan.ideas.length;
@@ -181,13 +245,24 @@ export type EndedTurn = Omit<Exchange, "place" | "idea" | "widget"> & {
  */
 export async function saveExchange(
   attempt: Attempt,
-  { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
+  {
+    did,
+    ended,
+    reply,
+    citations,
+    amountsSet,
+    replyAsWritten,
+    given,
+    built,
+  }: EndedTurn,
 ): Promise<Exchange | undefined> {
   const exchange = {
     place: attempt.conversation.length + 1,
     idea: attempt.idea.number,
     did,
+    ended,
     reply,
+    citations,
     amountsSet,
   };
   try {
@@ -201,8 +276,10 @@ export async function saveExchange(
           builtWidgets: built,
           amounts: given,
         }),
+      ...built.map((widget) =>
+        saveBuilt(attempt.id, widget, Object.hasOwn(given, widget.surfaceId)),
+      ),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
-      ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
   } catch (error) {
     if (tookThePlace(error)) return undefined;
@@ -232,22 +309,43 @@ export async function leaveAmounts(
   student: Person,
   lesson: number,
   sent: AmountsOnScreen,
+  expectedNumber?: string | null,
 ) {
-  const attempt = await findAttempt(student, lesson);
-  if (attempt) await saveAmountsLeft(attempt.id, attempt.widgets, sent);
+  // Saving may finish after Take again. Apply the move to its original attempt.
+  const number = expectedNumber == null ? undefined : Number(expectedNumber);
+  if (
+    number !== undefined &&
+    (!Number.isInteger(number) || number < 1 || number > 2147483647)
+  )
+    return;
+  const attempt = await findAttempt(student, lesson, number);
+  if (!attempt) return;
+  const visible = attempt.finished
+    ? attempt.widgets
+    : widgetsOnScreen(attempt.widgets);
+  for (const widget of visible) {
+    if (Object.hasOwn(sent, widget.surfaceId)) {
+      await saveAmountsLeft(attempt.id, [widget], sent);
+    }
+  }
 }
 
-async function findAttempt(
+export async function findAttempt(
   student: Person,
   lesson: number,
+  number?: number,
 ): Promise<Attempt | undefined> {
   const db = database();
   const [found] = await db
     .select({
       id: lessonAttempts.id,
+      topic: lessonAttempts.topic,
+      lesson: lessonAttempts.lesson,
+      number: lessonAttempts.number,
       currentIdea: lessonAttempts.currentIdea,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
     })
     .from(lessonAttempts)
     .innerJoin(
@@ -259,8 +357,11 @@ async function findAttempt(
         eq(lessonAttempts.studentId, student.id),
         eq(lessonAttempts.topic, topic),
         eq(lessonAttempts.lesson, lesson),
+        number === undefined ? undefined : eq(lessonAttempts.number, number),
       ),
-    );
+    )
+    .orderBy(desc(lessonAttempts.number))
+    .limit(1);
   if (!found) return undefined;
 
   const plan = readPlan(found.planAsWritten);
@@ -273,7 +374,9 @@ async function findAttempt(
       place: exchanges.place,
       idea: exchanges.idea,
       did: exchanges.did,
+      ended: exchanges.ended,
       reply: exchanges.reply,
+      citations: exchanges.citations,
       amountsSet: exchanges.amountsSet,
     })
     .from(exchanges)
@@ -281,8 +384,12 @@ async function findAttempt(
     .orderBy(asc(exchanges.place));
   return {
     id: found.id,
+    topic: found.topic,
+    lesson: found.lesson,
+    number: found.number,
     plan,
     planAsWritten: found.planAsWritten,
+    materialVersionId: found.materialVersionId,
     idea,
     finished: found.finishedAt !== null,
     conversation,

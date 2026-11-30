@@ -1,1 +1,0 @@
-ALTER TABLE "exchanges" ADD COLUMN "built_widgets" jsonb;

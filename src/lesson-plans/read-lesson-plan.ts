@@ -1,6 +1,7 @@
 // Reads a Lesson Plan and checks it. A Plan that cannot be read comes back as
 // problems, each saying what is wrong and where, never as a half-read Plan.
 
+import { referencePattern } from "../course-material/passage";
 import {
   type FinanceRuleName,
   financeRuleNames,
@@ -110,7 +111,13 @@ export type Terms = {
   onlyIfAsked: { term: string; taughtIn: string }[];
 };
 
-export type MaterialReference = { idea: number; source: string; holds: string };
+export type MaterialReference = {
+  idea: number;
+  source: string;
+  holds: string;
+  /** The passages the row names, by reference, in the Plan's order. */
+  passages: string[];
+};
 
 export type Material = {
   references: MaterialReference[];
@@ -171,7 +178,14 @@ class Problems {
   }
 }
 
-export function readLessonPlan(markdown: string): PlanReading {
+/**
+ * Reads a Plan and checks it. Given the references the course material holds,
+ * it also checks that every passage the Plan names is one of them.
+ */
+export function readLessonPlan(
+  markdown: string,
+  heldPassages?: ReadonlySet<string>,
+): PlanReading {
   const problems = new Problems();
   const document = readSections(markdown);
   const [lesson] = document.sections;
@@ -218,6 +232,7 @@ export function readLessonPlan(markdown: string): PlanReading {
   const material = readMaterial(
     part(lesson, "Damodaran's material behind this Lesson", problems),
     problems,
+    heldPassages,
   );
 
   const plan = {
@@ -1015,15 +1030,17 @@ function readTerms(section: Section | undefined, problems: Problems): Terms {
   return terms;
 }
 
-const materialHeader = ["Idea", "Source", "What it holds"];
+const materialHeader = ["Idea", "Source", "What it holds", "Passages"];
+const inMaterial = "Damodaran's material";
 
 function readMaterial(
   section: Section | undefined,
   problems: Problems,
+  heldPassages: ReadonlySet<string> | undefined,
 ): Material {
   const material: Material = { references: [], links: [] };
   if (!section) return material;
-  const where = "Damodaran's material";
+  const where = inMaterial;
   const table = section.blocks.find((block) => block.kind === "table");
   if (table?.kind !== "table" || !headedBy(table, materialHeader)) {
     problems.add(
@@ -1033,7 +1050,7 @@ function readMaterial(
     );
   } else {
     material.references = table.rows.flatMap((row) => {
-      const [idea, source, holds] = row.cells;
+      const [idea, source, holds, named = ""] = row.cells;
       if (!/^\d+$/.test(idea ?? "") || !source || !holds) {
         problems.add(
           row.line,
@@ -1042,6 +1059,12 @@ function readMaterial(
         );
         return [];
       }
+      const passages = readPassageNames(
+        named,
+        row.line,
+        problems,
+        heldPassages,
+      );
       problems.checkOnceRead((plan) => {
         if (!plan.ideas.some((each) => each.number === Number(idea))) {
           problems.add(
@@ -1051,7 +1074,7 @@ function readMaterial(
           );
         }
       });
-      return [{ idea: Number(idea), source, holds }];
+      return [{ idea: Number(idea), source, holds, passages }];
     });
   }
   const links = section.blocks.find(
@@ -1063,4 +1086,40 @@ function readMaterial(
     );
   }
   return material;
+}
+
+/** The passages a row of the material table names, each in backticks. */
+function readPassageNames(
+  cell: string,
+  line: number,
+  problems: Problems,
+  heldPassages: ReadonlySet<string> | undefined,
+) {
+  const where = inMaterial;
+  const named = [...cell.matchAll(/`([^`]*)`/g)].map(([, reference]) =>
+    reference.trim(),
+  );
+  if (named.length === 0) {
+    problems.add(
+      line,
+      where,
+      "Each row must name its passages, each in backticks, such as `accounting/s1/slide-2`.",
+    );
+  }
+  for (const reference of named) {
+    if (!referencePattern.test(reference)) {
+      problems.add(
+        line,
+        where,
+        `"${reference}" is not a passage's reference, which is lowercase words joined by "-" and "/".`,
+      );
+    } else if (heldPassages && !heldPassages.has(reference)) {
+      problems.add(
+        line,
+        where,
+        `It names the passage ${reference}, which the course material does not hold.`,
+      );
+    }
+  }
+  return named;
 }

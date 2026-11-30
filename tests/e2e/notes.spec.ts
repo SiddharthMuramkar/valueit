@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { rowOf, test } from "./made-up-people";
@@ -25,6 +23,9 @@ async function openBalanceSheet({
   await sql()`UPDATE lesson_attempts SET current_idea = 2
     WHERE student_id = (SELECT id FROM people WHERE email = ${email})`;
   await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "The cart's balance sheet" }),
+  ).toBeVisible();
   await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
     "5000",
   );
@@ -43,12 +44,11 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
   newStudent,
 }) => {
   const { page } = newStudent;
-  const marker = randomUUID();
-  await page.setExtraHTTPHeaders({ "x-valueit-test-call": marker });
-  const calls = () =>
-    readFileSync(".next/stand-in-calls.log", "utf8")
-      .split("\n")
-      .filter((line) => line === marker).length;
+  const calls = async () => {
+    const [usage] =
+      await sql()`SELECT count(*)::int AS count FROM usage_records WHERE student_id=(SELECT id FROM people WHERE email=${newStudent.email})`;
+    return usage.count;
+  };
   await openBalanceSheet(newStudent);
   const loan = page.getByRole("slider", { name: "Bank loan" });
   await loan.fill("8000");
@@ -56,7 +56,7 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
   await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
   await loan.fill("3000");
 
-  const callsBeforeReplay = calls();
+  const callsBeforeReplay = await calls();
   expect(callsBeforeReplay).toBeGreaterThan(0);
   const turns: string[] = [];
   page.on("request", (request) => {
@@ -79,7 +79,7 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
   await page.reload();
   await expect(loan).toHaveValue("8000");
   expect(turns).toEqual([]);
-  expect(calls()).toBe(callsBeforeReplay);
+  expect(await calls()).toBe(callsBeforeReplay);
 });
 
 test("saving an earlier Chatbot answer brings back exactly the Widget that answer made", async ({
@@ -173,7 +173,9 @@ test("Notes and their sources belong to one approved Student; a whole Topic and 
   await expect(
     page.getByRole("region", { name: "Chatbot answer" }),
   ).toContainText("Scripted reply 1");
-  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Who paid for the cart" }),
+  ).toBeVisible();
 
   const { page: other } = anotherStudent;
   await other.goto("/notes");

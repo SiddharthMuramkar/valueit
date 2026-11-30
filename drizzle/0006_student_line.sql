@@ -1,1 +1,0 @@
-ALTER TABLE "notes" ADD COLUMN "line" text DEFAULT '' NOT NULL;

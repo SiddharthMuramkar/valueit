@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
@@ -75,9 +75,11 @@ const testIntuitionOn = (page: Page) =>
 const answerOn = (page: Page, text: string) =>
   testIntuitionOn(page).getByRole("button", { name: text });
 
-const goOnOn = (page: Page) => page.getByRole("button", { name: "Go on" });
+const goOnOn = (page: Page) =>
+  page.getByRole("button", { name: "Go on", exact: true });
 
-const stuckOn = (page: Page) => page.getByRole("button", { name: "I’m stuck" });
+const stuckOn = (page: Page) =>
+  page.getByRole("button", { name: "I’m stuck", exact: true });
 
 /**
  * Starts the Student's attempt at Lesson 1 on the made-up Lesson, before they
@@ -248,12 +250,12 @@ test("a wrong pick is recorded, marked with a cross and a word, and explained on
   const { email, page } = newStudent;
   await openTheMadeUpLesson(newStudent);
   await goOnTo(page, 2);
-  // Idea 2's Widget brief, W1, has no Widget scripted yet.
+  // W1 is on screen until the explanation builds W2.
   await expect(
     widgetPaneOn(page).getByRole("heading", {
-      name: "The cart's balance sheet",
+      name: "Who paid for the cart",
     }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 
   await answerOn(page, firstB).click();
 
@@ -421,6 +423,10 @@ test("with every Test intuition right, the Student reaches What to keep, sees th
   await expect(
     page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
   ).toHaveText(whatToKeep);
+  const source = page.getByRole("link", { name: /Lesson 1/ });
+  await expect(source).toHaveAttribute("href", `${lessonOne}?attempt=1`);
+  await source.click();
+  await expect(page.getByText("Lesson finished")).toBeVisible();
 });
 
 test("no score, grade or count of wrong picks is shown anywhere", async ({
@@ -481,4 +487,133 @@ test("the position and the picks survive a closed tab", async ({
   await again.page.reload();
   await expect(again.page.getByText("Idea 3 of 3")).toBeVisible();
   await expect(saidOn(again.page)).toHaveCount(7);
+});
+
+test("finishing opens the next published Lesson, and taking it again preserves the earlier Lesson attempt", async ({
+  newStudent,
+  anotherStudent,
+}) => {
+  test.setTimeout(90_000);
+  const { page, email } = newStudent;
+  // Publish a made-up second Lesson in the test copy for this walk.
+  const secondPlan = `${madeUpLesson.replace(
+    "Made-up Topic, Lesson 1",
+    "Accounting 101, Lesson 2",
+  )}\n<!-- ${randomUUID()} -->\n`;
+  const digest = createHash("sha256").update(secondPlan).digest("hex");
+  const [version] = await sql()`
+    INSERT INTO lesson_plan_versions (topic, lesson, digest, markdown)
+    VALUES ('accounting-101', 2, ${digest}, ${secondPlan}) RETURNING id
+  `;
+  const topic = "/accounting-101";
+  const lessonTwo = `${topic}/2`;
+  try {
+    await openTheMadeUpLesson(newStudent);
+    await goOnTo(page, 2);
+    await pick(page, firstB);
+    await page.goto(lessonTwo);
+    await expect(page).toHaveURL(topic);
+    await expect(
+      page.getByRole("list", { name: "Lessons" }).getByRole("listitem").nth(1),
+    ).toContainText("Closed");
+    await page.goto(lessonOne);
+    await pick(page, firstRight);
+    await goOnTo(page, 3);
+    await pick(page, secondRight);
+    await goOnOn(page).click();
+    await expect(page.getByText("Lesson finished")).toBeVisible();
+
+    const loan = widgetPaneOn(page).getByRole("slider", {
+      name: "Bank loan",
+      exact: true,
+    });
+    const amountsSaved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/amounts") && response.status() === 204,
+    );
+    await loan.fill("8000");
+    const oldAttemptNumber = (await amountsSaved).request().headers()[
+      "x-lesson-attempt"
+    ];
+    const conversation = await saidOn(page).allTextContents();
+    await page.goto(topic);
+    const lessons = page
+      .getByRole("list", { name: "Lessons" })
+      .getByRole("listitem");
+    await expect(lessons.first()).toContainText("Finished");
+    await expect(lessons.nth(1)).toContainText("Next");
+    await lessons.nth(1).getByRole("link").click();
+    await expect(page).toHaveURL(lessonTwo);
+    await expect(saidOn(page)).toHaveCount(1);
+    await page.getByRole("link", { name: "Notes", exact: true }).click();
+    await expect(page).toHaveURL("/notes");
+
+    await anotherStudent.page.goto(lessonTwo);
+    await expect(anotherStudent.page).toHaveURL(topic);
+    const turns: string[] = [];
+    page.on("request", (req) => {
+      if (new URL(req.url()).pathname.endsWith("/turn")) turns.push(req.url());
+    });
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveText(conversation);
+    await expect(
+      widgetPaneOn(page).getByRole("heading", {
+        name: "The cart's balance sheet",
+      }),
+    ).toBeVisible();
+    await expect(answerOn(page, secondRight)).toContainText("Right");
+    expect(turns).toEqual([]);
+
+    // Delay the final saved amount until the retake has opened in the same tab.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${lessonOne}/amounts`, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const finalSave = page.waitForResponse((response) =>
+      response.url().endsWith("/amounts"),
+    );
+    await loan.fill("7000");
+    try {
+      await page.getByRole("button", { name: "Take again" }).click();
+      await expect(page.getByText("Idea 1 of 5")).toBeVisible();
+    } finally {
+      release();
+    }
+    expect((await finalSave).status()).toBe(204);
+    await expect(saidOn(page)).toHaveCount(1);
+    // A message from the still-open earlier tab cannot enter the new conversation.
+    const stale = await page.request.post(turnAddress, {
+      headers: { "X-Lesson-Attempt": oldAttemptNumber },
+      data: {
+        did: { kind: "said", words: "A question from my earlier attempt" },
+      },
+    });
+    expect(stale.status()).toBe(409);
+    const beforeArchive = turns.length;
+    await page.getByText("Earlier attempts", { exact: true }).click();
+    await page.getByRole("link", { name: "Attempt 1", exact: true }).click();
+    await expect(saidOn(page)).toHaveText(conversation);
+    await expect(
+      page.getByRole("heading", { name: "What to keep" }),
+    ).toBeVisible();
+    await expect(
+      widgetPaneOn(page).getByRole("heading", {
+        name: "The cart's balance sheet",
+      }),
+    ).toBeVisible();
+    await expect(loan).toHaveValue("7000");
+    expect(turns.length).toBe(beforeArchive);
+    const archivedURL = page.url();
+    await anotherStudent.page.goto(archivedURL);
+    await expect(saidOn(anotherStudent.page)).toHaveCount(0);
+    await page.goto(lessonTwo);
+    await expect(page).toHaveURL(lessonTwo);
+  } finally {
+    await sql()`DELETE FROM lesson_attempts WHERE lesson = 2 AND student_id IN (SELECT id FROM people WHERE email = ${email})`;
+    await sql()`DELETE FROM lesson_plan_versions WHERE id = ${version.id} AND NOT EXISTS (SELECT 1 FROM lesson_attempts WHERE plan_version_id = ${version.id})`;
+  }
 });

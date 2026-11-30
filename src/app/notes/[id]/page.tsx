@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { requireApproved } from "@/access/access";
 import { whatTheStudentDid } from "@/lesson-attempts/exchange";
+import { WithSources } from "@/lesson-screen/chatbot-pane";
 import { ReplayedWidget } from "@/lesson-screen/widget-pane";
 import { missingWidgetHistory, notesLabel } from "@/notes/note";
 import { openNote } from "@/notes/notes";
 import { StudentLine } from "@/notes/student-line";
+import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 import { opened } from "@/widgets/widget-reply";
 
 export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
@@ -25,41 +27,60 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
         {notesLabel}
       </a>
       <header>
-        <a className="underline" href={`/${note.topic}/${note.lesson}`}>
+        <a
+          className="underline"
+          href={`/${note.topic}/${note.lesson}${note.finishedAt ? `?attempt=${note.number}` : ""}`}
+        >
           Lesson {note.lesson}: {note.title}
         </a>
         <h1 className="mt-2 text-2xl font-bold">{note.ideaTitle}</h1>
       </header>
-      <section aria-label={note.content.kind}>
-        <h2 className="text-xl font-semibold">{note.content.kind}</h2>
-        {content.kind === "Chatbot answer" && (
-          <p className="whitespace-pre-wrap">{content.reply}</p>
-        )}
-        {content.kind === "Chatbot answer" && content.built === null && (
-          <p>{missingWidgetHistory}</p>
-        )}
-        {content.kind === "What to keep" && (
-          <ol className="list-decimal space-y-2 pl-6">
-            {content.summary.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-        )}
-        {savedWidgets.map((saved) => {
-          const widget = opened(saved);
-          return (
-            widget && <ReplayedWidget key={widget.surfaceId} widget={widget} />
-          );
-        })}
-      </section>
+      <LinkedHighlighting>
+        <section aria-label={note.content.kind}>
+          <h2 className="text-xl font-semibold">{note.content.kind}</h2>
+          {content.kind === "Chatbot answer" && (
+            <p className="whitespace-pre-wrap">
+              <WithSources
+                reply={content.reply}
+                citations={content.citations ?? []}
+              />
+            </p>
+          )}
+          {content.kind === "Chatbot answer" && content.built === null && (
+            <p>{missingWidgetHistory}</p>
+          )}
+          {content.kind === "What to keep" && (
+            <ol className="list-decimal space-y-2 pl-6">
+              {content.summary.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ol>
+          )}
+          {savedWidgets.map((saved) => {
+            const widget = opened(saved);
+            return (
+              widget && (
+                <ReplayedWidget key={widget.surfaceId} widget={widget} />
+              )
+            );
+          })}
+        </section>
+      </LinkedHighlighting>
       <StudentLine id={id} line={note.line} />
       {note.conversation.length > 0 && (
         <details>
           <summary>Conversation from this idea</summary>
-          {note.conversation.map(({ place, did, reply }) => (
+          {note.conversation.map(({ place, did, reply, citations, ended }) => (
             <div key={place} className="my-4 space-y-2">
               {did.kind !== "opened" && <p>You: {whatTheStudentDid(did)}</p>}
-              <p className="whitespace-pre-wrap">Chatbot: {reply}</p>
+              <p className="whitespace-pre-wrap">
+                Chatbot:{" "}
+                {ended === "declined" ? (
+                  <>Declined. {reply}</>
+                ) : (
+                  <WithSources reply={reply} citations={citations} />
+                )}
+              </p>
             </div>
           ))}
         </details>

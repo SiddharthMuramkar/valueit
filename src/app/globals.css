@@ -20,6 +20,17 @@
   --tone-plum: #a8408f;
   --tone-rust: #b73c1c;
   --tone-grey: #5e6a79;
+
+  /* Each tone's lighter tint, for the Chatbot's words about an amount. */
+  --tone-royal-words: #9bb6ff;
+  --tone-green-words: #76d6ad;
+  --tone-plum-words: #eba4d6;
+  --tone-rust-words: #f9a78d;
+  --tone-grey-words: #b9c5d5;
+  --link: #9bb6ff;
+
+  /* A loss is never drawn in the colour of a profit, or of any amount. */
+  --loss: #ff7b8a;
 }
 
 @theme inline {
@@ -31,11 +42,60 @@
   --color-primary: var(--primary);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-loss: var(--loss);
 }
 
 /* A2UI wraps each Building block in a host element of its own. It takes no room. */
-:is(a2ui-react-widget, a2ui-react-blockstacks, a2ui-react-amountslider) {
+:is(
+  a2ui-react-widget,
+  a2ui-react-blockstacks,
+  a2ui-react-paymentsplit,
+  a2ui-react-stepdown,
+  a2ui-react-amountslider
+) {
   display: contents;
+}
+
+/* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */
+.loss-bar {
+  border: 1px solid var(--loss);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--loss) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+/*
+ * Linked highlighting. The Chatbot's words about an amount carry its colour:
+ * underlined in it and written in its tint. Touching them puts the lamp on the
+ * amount, and the rest of the Widget falls into shade.
+ */
+.words-about-an-amount {
+  color: var(--words-tint);
+  font-weight: 600;
+  text-decoration: underline 2px var(--words-tone);
+  text-underline-offset: 0.2em;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  transition: background-color 140ms;
+}
+.words-about-an-amount:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.words-about-an-amount[data-lit] {
+  background-color: color-mix(in srgb, var(--words-tone) 30%, transparent);
+}
+[data-amount] {
+  transition: opacity 140ms;
+}
+[data-amount][data-lit] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+.lamp-room:has([data-lit]) [data-amount]:not([data-lit]) {
+  opacity: 0.4;
 }
 
 /* A new Widget arrives whole, rising into place. */
@@ -81,6 +141,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .words-about-an-amount,
+  [data-amount] {
+    transition: none;
+  }
   .widget-arrives,
   .thinking-mark > span {
     animation: none;

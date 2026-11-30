@@ -40,6 +40,8 @@ export type Attempt = {
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
+  /** The version of the course material that Plan rests on. */
+  materialVersionId: string | null;
   /** The idea the Student is on. */
   idea: Idea;
   /**
@@ -179,9 +181,15 @@ export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
  */
 export async function saveExchange(
   attempt: Attempt,
-  { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
+  { did, ended, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply, amountsSet };
+  const exchange = {
+    idea: attempt.idea.number,
+    did,
+    ended,
+    reply,
+    amountsSet,
+  };
   try {
     await database().batch([
       database()
@@ -240,6 +248,7 @@ async function findAttempt(
       currentIdea: lessonAttempts.currentIdea,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
     })
     .from(lessonAttempts)
     .innerJoin(
@@ -264,6 +273,7 @@ async function findAttempt(
     .select({
       idea: exchanges.idea,
       did: exchanges.did,
+      ended: exchanges.ended,
       reply: exchanges.reply,
       amountsSet: exchanges.amountsSet,
     })
@@ -274,6 +284,7 @@ async function findAttempt(
     id: found.id,
     plan,
     planAsWritten: found.planAsWritten,
+    materialVersionId: found.materialVersionId,
     idea,
     finished: found.finishedAt !== null,
     conversation,

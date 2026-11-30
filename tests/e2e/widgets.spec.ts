@@ -51,21 +51,22 @@ async function exchangesSavedFor(email: string) {
   return count as number;
 }
 
+type Student = { email: string; page: Page };
+
 /**
- * Brings the Student to Lesson 1's second idea, the balance sheet, which the
- * Chatbot opens when the page loads.
+ * Puts the Student on Lesson 1's second idea, the balance sheet, which the
+ * Chatbot opens when the page next loads.
  */
-async function reachTheBalanceSheet({
-  email,
-  page,
-}: {
-  email: string;
-  page: Page;
-}) {
+async function moveToTheBalanceSheet({ email, page }: Student) {
   await page.goto(lessonOne);
   await expect(conversationOn(page).getByRole("listitem")).toHaveCount(1);
   await moveTo(email, 2);
-  await page.reload();
+}
+
+/** Brings the Student to the balance sheet idea, opened by the Chatbot. */
+async function reachTheBalanceSheet(student: Student) {
+  await moveToTheBalanceSheet(student);
+  await student.page.reload();
 }
 
 /** Holds back every Lesson turn until `release` is called. */
@@ -275,12 +276,9 @@ test("moving an amount makes no call to the Chatbot, counted at the route", asyn
 test("nothing of a Widget shows until it is whole; meanwhile the pane shows the outline and the thinking mark", async ({
   newStudent,
 }) => {
-  const { email, page } = newStudent;
-  await page.goto(lessonOne);
-  await expect(conversationOn(page).getByRole("listitem")).toHaveCount(1);
-  await moveTo(email, 2);
+  const { page } = newStudent;
   const release = await holdTurns(page);
-  await page.reload();
+  await page.goto(lessonOne);
 
   const pane = widgetPaneOn(page);
   await expect(pane.getByRole("status")).toHaveText(
@@ -296,11 +294,20 @@ test("nothing of a Widget shows until it is whole; meanwhile the pane shows the 
   // The moment any of it shows, all of it is there. The idea's Test
   // intuition beneath it lists answers of its own.
   await expect(pane.getByRole("heading")).toBeVisible();
-  expect(await pane.getByRole("group").count()).toBe(2);
-  expect(await pane.getByRole("article").getByRole("listitem").count()).toBe(5);
-  expect(await pane.getByRole("slider").count()).toBe(3);
-  expect(await pane.getByRole("spinbutton").count()).toBe(3);
+  expect(await pane.getByRole("group").count()).toBe(3);
+  expect(await pane.getByRole("article").getByRole("listitem").count()).toBe(8);
+  expect(await pane.getByRole("slider").count()).toBe(2);
+  expect(await pane.getByRole("spinbutton").count()).toBe(2);
   await expect(pane.getByRole("status")).toHaveCount(0);
+  // It arrives with its arrival movement.
+  const movements = await pane.evaluate((element) =>
+    element
+      .getAnimations({ subtree: true })
+      .map((animation) =>
+        animation instanceof CSSAnimation ? animation.animationName : "",
+      ),
+  );
+  expect(movements).toContain("widget-arrives");
 });
 
 test("while the Chatbot is thinking, the Student can still move amounts on the Widget on screen", async ({

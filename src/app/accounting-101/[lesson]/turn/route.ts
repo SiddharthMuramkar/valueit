@@ -23,6 +23,13 @@ const turnRequest = z.object({
   amounts: amountsOnScreen.default({}),
 });
 
+/**
+ * The most Vercel Pro lets one request run, in seconds, set on purpose so a
+ * long turn has all the time the plan allows. Whether long turns move to
+ * OpenAI's background mode is decided once the wait has been measured.
+ */
+export const maxDuration = 800;
+
 /** The Lesson turn: the one route for everything that calls the Chatbot. */
 export async function POST(
   request: Request,
@@ -36,8 +43,10 @@ export async function POST(
   if (!asked.success) return new Response(null, { status: 400 });
 
   const { did, amounts } = asked.data;
-  const exchange = await takeTurn(student, lesson, did, amounts);
-  return exchange
-    ? Response.json(exchange)
-    : new Response(null, { status: 409 });
+  const outcome = await takeTurn(student, lesson, did, amounts);
+  if (!outcome) return new Response(null, { status: 409 });
+  if ("tryAgain" in outcome) {
+    return Response.json({ tryAgain: outcome.tryAgain }, { status: 503 });
+  }
+  return Response.json(outcome.saved);
 }

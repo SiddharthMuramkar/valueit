@@ -37,7 +37,7 @@ export async function widgetsSavedWith(
  * The Widget pane shows the latest Widget built. Of the amounts sent, only
  * those its sliders can hold are kept.
  */
-export function onScreen(
+export function widgetsOnScreen(
   saved: SavedWidget[],
   sent: AmountsOnScreen = {},
 ): SavedWidget[] {
@@ -89,7 +89,7 @@ export async function saveAmountsLeft(
   saved: SavedWidget[],
   sent: AmountsOnScreen,
 ) {
-  for (const { surfaceId, amounts } of onScreen(saved, sent)) {
+  for (const { surfaceId, amounts } of widgetsOnScreen(saved, sent)) {
     await database()
       .update(widgets)
       .set({ amounts })

@@ -11,6 +11,7 @@ import type {
 } from "@/lesson-attempts/exchange";
 import type { TestIntuition } from "@/lesson-plans/read-lesson-plan";
 import type { SavedWidget } from "@/widgets/amounts";
+import { searchPhraseSetting } from "./embedding-settings";
 import { type ModelJob, model } from "./model-jobs";
 import { openAi } from "./openai";
 import type { Search } from "./searching";
@@ -33,6 +34,14 @@ export type AiServices = {
    * model wrote it, with any Widget it built.
    */
   teach(turn: TeachingTurn): Promise<Taught>;
+  writeStudentNote(lesson: TeachingNoteInput): Promise<string | null>;
+  embedSearchPhrase(phrase: string, signal: AbortSignal): Promise<number[]>;
+};
+
+/** The private inputs for updating one Student's teaching note. */
+export type TeachingNoteInput = {
+  previousTeachingNote: string | null;
+  conversation: Exchange[];
 };
 
 /** A typed message, as the judging job sees it. */
@@ -57,6 +66,8 @@ export type Judged =
 /** What the server puts together for the model on a Lesson turn. */
 export type TeachingTurn = {
   standingRules: string;
+  /** Private teaching context from an earlier finished Lesson. */
+  studentNote?: string;
   /** The attempt's Lesson Plan, as written. */
   plan: string;
   /** The idea the Student is on, and the Widget brief it opens beside. */
@@ -127,6 +138,7 @@ export type Call<Result> = { result: Result; used?: Used };
 export type ModelPath = {
   judgeToday(message: MessageToJudge): Promise<Call<Judged>>;
   teach(turn: TeachingTurn): Promise<Call<Taught>>;
+  writeStudentNote(lesson: TeachingNoteInput): Promise<Call<string | null>>;
   /**
    * Embeds passages' text at import, with the setting for stored passages:
    * one vector for each text, in order. Only the text is sent.
@@ -136,7 +148,10 @@ export type ModelPath = {
    * Embeds the phrase the Chatbot asked to search for, with the setting for
    * search phrases. Only the phrase is sent. Stops when `signal` aborts.
    */
-  embedSearchPhrase(phrase: string, signal: AbortSignal): Promise<number[]>;
+  embedSearchPhrase(
+    phrase: string,
+    signal: AbortSignal,
+  ): Promise<Call<number[]>>;
 };
 
 /**
@@ -146,9 +161,20 @@ export type ModelPath = {
 export function aiServicesFor(student: Person): AiServices {
   const path = modelPath();
   return {
+    writeStudentNote: (lesson) =>
+      recorded(student, "writeStudentNote", () =>
+        path.writeStudentNote(lesson),
+      ),
     judgeToday: (message) =>
       recorded(student, "judge today", () => path.judgeToday(message)),
     teach: (turn) => recorded(student, "teach", () => path.teach(turn)),
+    embedSearchPhrase: (phrase, signal) =>
+      recorded(
+        student,
+        "embedSearchPhrase",
+        () => path.embedSearchPhrase(phrase, signal),
+        searchPhraseSetting.model,
+      ),
   };
 }
 
@@ -157,6 +183,7 @@ async function recorded<Result>(
   student: Person,
   job: ModelJob,
   call: () => Promise<Call<Result>>,
+  modelName: string = model,
 ): Promise<Result> {
   let used: Used | undefined;
   try {
@@ -166,7 +193,7 @@ async function recorded<Result>(
   } finally {
     await database()
       .insert(usageRecords)
-      .values({ studentId: student.id, job, model, ...used });
+      .values({ studentId: student.id, job, model: modelName, ...used });
   }
 }
 

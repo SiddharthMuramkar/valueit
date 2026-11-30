@@ -4,10 +4,10 @@
 // Every function here takes the Student and reads only that Student's records,
 // so no request can reach another Student's conversation.
 
-import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Person } from "@/access/access";
 import { accounting101 } from "@/course/accounting-101";
-import { database } from "@/db/database";
+import { database, inTransaction } from "@/db/database";
 import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
 import {
   latestPlanVersion,
@@ -19,6 +19,7 @@ import type {
   LessonPlan,
   TestIntuition,
 } from "@/lesson-plans/read-lesson-plan";
+import { updateStudentNote } from "@/student-notes/student-notes";
 import type { AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import {
   saveAmountSet,
@@ -41,6 +42,7 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
+  startedAt: Date;
   /** The Topic and the Lesson it is an attempt at. */
   topic: string;
   lesson: number;
@@ -208,24 +210,50 @@ export async function goOn(
     return false;
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
-  const last = attempt.idea.number === attempt.plan.ideas.length;
-  const moved = await database()
-    .update(lessonAttempts)
-    .set(
-      last
-        ? { finishedAt: new Date() }
-        : { currentIdea: attempt.idea.number + 1 },
-    )
-    .where(
-      and(
-        eq(lessonAttempts.id, attempt.id),
-        // Pressed twice, or in two tabs: the Student goes on once.
-        eq(lessonAttempts.currentIdea, attempt.idea.number),
-        isNull(lessonAttempts.finishedAt),
-      ),
-    )
-    .returning({ id: lessonAttempts.id });
-  return moved.length > 0;
+  const fromHere = and(
+    eq(lessonAttempts.id, attempt.id),
+    eq(lessonAttempts.currentIdea, attempt.idea.number),
+    isNull(lessonAttempts.finishedAt),
+  );
+  if (attempt.idea.number < attempt.plan.ideas.length) {
+    const moved = await database()
+      .update(lessonAttempts)
+      .set({ currentIdea: attempt.idea.number + 1 })
+      .where(fromHere)
+      .returning({ id: lessonAttempts.id });
+    return moved.length > 0;
+  }
+
+  return inTransaction(async (db) => {
+    // Serialize finishes per Student so concurrent Lessons both build on the
+    // last committed note. Other Students and ordinary turns need no lock.
+    await db.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('student_notes'), hashtext(${student.id}))`,
+    );
+    const [finished] = await db
+      .update(lessonAttempts)
+      .set({ finishedAt: sql`clock_timestamp()` })
+      .where(fromHere)
+      .returning({ at: lessonAttempts.finishedAt });
+    if (!finished?.at) return false;
+    const finishedAt = finished.at;
+    // Neon normally closes an idle transaction after five minutes. Allow
+    // the note call the same window as the Go on route.
+    await db.execute(
+      sql`SET LOCAL idle_in_transaction_session_timeout = '800s'`,
+    );
+    try {
+      // A savepoint keeps a failed note write from rolling back completion.
+      await db.transaction((savepoint) =>
+        updateStudentNote(savepoint, student, attempt.conversation, finishedAt),
+      );
+    } catch {
+      console.warn(
+        "Could not update the Student's note after finishing the Lesson.",
+      );
+    }
+    return true;
+  });
 }
 
 /** A turn that has ended, as it is saved. */
@@ -339,6 +367,7 @@ export async function findAttempt(
   const [found] = await db
     .select({
       id: lessonAttempts.id,
+      startedAt: lessonAttempts.startedAt,
       topic: lessonAttempts.topic,
       lesson: lessonAttempts.lesson,
       number: lessonAttempts.number,
@@ -384,6 +413,7 @@ export async function findAttempt(
     .orderBy(asc(exchanges.place));
   return {
     id: found.id,
+    startedAt: found.startedAt,
     topic: found.topic,
     lesson: found.lesson,
     number: found.number,

@@ -23,6 +23,7 @@ import {
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
+import { noteForLesson } from "@/student-notes/student-notes";
 import {
   type AmountsOnScreen,
   amountsOf,
@@ -96,6 +97,7 @@ export async function takeTurn(
 
   const turn: TeachingTurn = {
     standingRules: standingRules(),
+    studentNote: await noteForLesson(student, attempt.startedAt),
     plan: attempt.planAsWritten,
     idea: {
       number: attempt.idea.number,
@@ -111,7 +113,7 @@ export async function takeTurn(
     conversation: attempt.conversation,
     did,
     aboutToday,
-    search: searchesFor(attempt),
+    search: searchesFor(attempt, aiServices.embedSearchPhrase),
   };
   const taught = await aiServices.teach(turn);
   if (taught.ended === "try again") return { tryAgain: taught.because };

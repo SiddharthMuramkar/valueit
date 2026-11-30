@@ -47,6 +47,22 @@ import { madeUpVector } from "./stand-in-vectors";
  * - A phrase that starts "an outage" finds Voyage down.
  */
 export const standIn: ModelPath = {
+  async writeStudentNote({ previousTeachingNote, conversation }) {
+    if (
+      conversation.some(
+        ({ did }) =>
+          did.kind === "said" && did.words === "Act out a failed note job",
+      )
+    ) {
+      throw new Error("Scripted failure writing the Student's note");
+    }
+    return {
+      result: previousTeachingNote
+        ? "The Student now links the earlier explanation to the new worked example."
+        : "The Student found the figures hard to connect. Working through the example helped.",
+      used: { inputTokens: 500, outputTokens: 30, webSearches: 0 },
+    };
+  },
   async judgeToday({ words }) {
     return {
       result: { ended: "judged", aboutToday: judged(words) },
@@ -74,7 +90,11 @@ export const standIn: ModelPath = {
     }
     if (did.kind === "opened") {
       const pointing = scriptedPointing[idea.widgetBrief];
-      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}`;
+      const remembered =
+        teachingTurn.studentNote && idea.number === 1
+          ? " Let's work through another example."
+          : "";
+      const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.${pointing ? ` ${pointing}` : ""}${remembered}`;
       const widget = builtUnlessOnScreen(idea.widgetBrief, onScreen);
       return answered({
         ended: "answered",
@@ -189,7 +209,10 @@ export const standIn: ModelPath = {
     if (phrase.startsWith("an outage")) {
       throw new Error("Voyage is down, as the stand-in was asked to act out");
     }
-    return madeUpVector(phrase, searchPhraseSetting);
+    return {
+      result: madeUpVector(phrase, searchPhraseSetting),
+      used: { inputTokens: 10, outputTokens: 0, webSearches: 0 },
+    };
   },
 };
 

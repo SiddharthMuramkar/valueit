@@ -1119,7 +1119,7 @@ test("a turn of several passes is one teaching call, recorded with what every pa
 test("a search phrase goes to Voyage alone, with the setting for search phrases", async () => {
   const sent = inPlaceOfVoyage();
 
-  const vector = await modelPath().embedSearchPhrase(
+  const { result: vector } = await modelPath().embedSearchPhrase(
     "operating income",
     new AbortController().signal,
   );
@@ -1302,4 +1302,75 @@ test("once the Student has reached What to keep, the real path tells the model t
     'The Student has finished the Lesson: they got every Test intuition right and went on to "What to keep"',
   );
   expect(instructions).not.toContain("press Go on");
+});
+
+test("the note job updates the earlier note from the finished conversation in a single private call", async () => {
+  const sent = inPlaceOfOpenAi(() =>
+    answered("Moving the sales slider helped."),
+  );
+  const { result } = await modelPath().writeStudentNote({
+    previousTeachingNote: "Sales and profit were hard to distinguish.",
+    conversation: question.conversation,
+  });
+  expect(result).toBe("Moving the sales slider helped.");
+  expect(sent).toHaveLength(1);
+  expect(sent[0].body).toMatchObject({
+    model: "gpt-6.2-sol",
+    reasoning: { effort: "xhigh" },
+    store: false,
+    service_tier: "default",
+  });
+  expect(JSON.stringify(sent[0].body.input)).toContain(
+    "Sales and profit were hard to distinguish.",
+  );
+  expect(JSON.stringify(sent[0].body.input)).toContain("Welcome to the stand.");
+});
+
+test("the teaching call receives the private note and withholds a reply that quotes it", async () => {
+  const studentNote = "Costs were hard to follow. Moving sales helped.";
+  const sent = inPlaceOfOpenAi(() =>
+    answered("Welcome. COSTS were hard to follow.\n\nMoving sales helped."),
+  );
+  const { result } = await modelPath().teach({ ...opening, studentNote });
+  expect(sent[0].body.instructions).toContain(studentNote);
+  expect(result).toEqual({ ended: "try again", because: "failed" });
+});
+
+test("a repair withholds private note text in a Widget and retains the call's usage", async () => {
+  const studentNote = "Moving sales helped.";
+  const sent = inPlaceOfOpenAi(() =>
+    answered('<a2ui-json>{"title":"Moving sales helped"}</a2ui-json>'),
+  );
+  const { result, used } = await modelPath().teach({
+    ...question,
+    studentNote,
+    repair: { reply: "A draft Widget", reason: "missing frame" },
+  });
+  expect(sent[0].body.instructions).toContain(studentNote);
+  expect(sent[0].body.tool_choice).toBe("none");
+  expect(result).toEqual({ ended: "try again", because: "failed" });
+  expect(used?.webSearches).toBe(0);
+});
+
+test("a search quoting the private note is badly asked and the later pass still withholds the note", async () => {
+  const studentNote = "Moving sales helped.";
+  const sent = inPlaceOfOpenAi((_, call) =>
+    call === 1
+      ? searching({
+          call: "private",
+          args: JSON.stringify({ phrase: studentNote, reach: "this Topic" }),
+        })
+      : answered("MOVING SALES HELPED"),
+  );
+  const search = vi.fn(async () => ({ outcome: "badly asked" as const }));
+  const { result } = await modelPath().teach({
+    ...question,
+    studentNote,
+    search,
+  });
+  expect(search).toHaveBeenCalledExactlyOnceWith(undefined);
+  expect(sent).toHaveLength(2);
+  for (const request of sent)
+    expect(request.body.instructions).toContain(studentNote);
+  expect(result).toEqual({ ended: "try again", because: "failed" });
 });

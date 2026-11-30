@@ -4,7 +4,7 @@
 // search is written to the turn's own record, however it comes back.
 
 import { z } from "zod";
-import { modelPath } from "@/ai-services/ai-services";
+import type { AiServices } from "@/ai-services/ai-services";
 import {
   longestSearchPhrase,
   type Reach,
@@ -40,6 +40,7 @@ type Searched = { reach: Reach; topic: string; lesson: number | null };
  */
 export function searchesFor(
   attempt: Pick<Attempt, "id" | "topic" | "lesson" | "conversation">,
+  embedSearchPhrase: AiServices["embedSearchPhrase"],
 ): Search {
   const place = attempt.conversation.length + 1;
   let asked = 0;
@@ -50,7 +51,7 @@ export function searchesFor(
     const { outcome, searched } =
       number > searchesPerTurn
         ? { outcome: { outcome: "over the limit" } as const }
-        : await search(attempt, askedFor);
+        : await search(attempt, askedFor, embedSearchPhrase);
     await database()
       .insert(materialSearches)
       .values({
@@ -74,6 +75,7 @@ export function searchesFor(
 async function search(
   attempt: Pick<Attempt, "topic" | "lesson">,
   askedFor: unknown,
+  embedSearchPhrase: AiServices["embedSearchPhrase"],
 ): Promise<{ outcome: SearchOutcome; searched?: Searched }> {
   const reading = wellAsked.safeParse(askedFor);
   if (!reading.success) return { outcome: { outcome: "badly asked" } };
@@ -88,7 +90,7 @@ async function search(
       searchMaterial({
         topic: searched.topic,
         lesson: searched.lesson,
-        vector: await modelPath().embedSearchPhrase(phrase, signal),
+        vector: await embedSearchPhrase(phrase, signal),
       }),
     );
     return {

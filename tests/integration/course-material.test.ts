@@ -7,6 +7,7 @@ import path from "node:path";
 import { asc, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { Person } from "@/access/access";
+import { aiServicesFor } from "@/ai-services/ai-services";
 import { searchPhraseSetting } from "@/ai-services/embedding-settings";
 import type { SearchOutcome } from "@/ai-services/searching";
 import { standIn } from "@/ai-services/stand-in";
@@ -24,7 +25,7 @@ import {
   sourceFileList,
 } from "@/course-material/source-files";
 import { database } from "@/db/database";
-import { materialSearches, passages, people } from "@/db/schema";
+import { materialSearches, passages, people, usageRecords } from "@/db/schema";
 import { attemptAt, leaveAmounts } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea, publishPlan } from "@/lesson-plans/published-plans";
 import { type TurnOutcome, takeTurn } from "@/lesson-turn/lesson-turn";
@@ -971,7 +972,10 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     const attempt = await attemptAt(student, 1);
     const empty = `made-up-${randomUUID().slice(0, 8)}`;
 
-    const search = searchesFor({ ...attempt, topic: empty });
+    const search = searchesFor(
+      { ...attempt, topic: empty },
+      aiServicesFor(student).embedSearchPhrase,
+    );
 
     expect(await search({ phrase: "cash", reach: "this Topic" })).toEqual({
       outcome: "nothing found",
@@ -994,6 +998,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       });
       const texts: string[] = JSON.parse(String(init?.body)).input;
       return Response.json({
+        usage: { total_tokens: 7 },
         data: texts.map((text, index) => ({
           index,
           embedding: madeUpVector(text, searchPhraseSetting),
@@ -1026,6 +1031,20 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       input_type: "query",
       output_dimension: 1024,
     });
+    const usage = await database()
+      .select()
+      .from(usageRecords)
+      .where(eq(usageRecords.studentId, student.id));
+    expect(
+      usage.filter(({ job }) => job === "embedSearchPhrase"),
+    ).toMatchObject([
+      {
+        model: "voyage-4-large",
+        inputTokens: 7,
+        outputTokens: 0,
+        webSearches: 0,
+      },
+    ]);
     const everything = `${sent[0].body} ${[...sent[0].headers].join(" ")}`;
     for (const detail of [
       student.id,

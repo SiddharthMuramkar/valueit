@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
+import { startOnPlan } from "./made-up-lesson";
 import { test } from "./made-up-people";
 
 test.skip(
@@ -81,28 +82,6 @@ const goOnOn = (page: Page) =>
 const stuckOn = (page: Page) =>
   page.getByRole("button", { name: "I’m stuck", exact: true });
 
-/**
- * Starts the Student's attempt at Lesson 1 on the made-up Lesson, before they
- * open it. The test copy holds the made-up Lesson as a published Plan version
- * of its own, and the attempt stays on it, as on any version it starts on.
- */
-async function startOnTheMadeUpLesson(email: string) {
-  const digest = createHash("sha256").update(madeUpLesson).digest("hex");
-  await sql()`
-    INSERT INTO lesson_plan_versions (topic, lesson, digest, markdown)
-    VALUES ('made-up', 1, ${digest}, ${madeUpLesson})
-    ON CONFLICT DO NOTHING
-  `;
-  await sql()`
-    INSERT INTO lesson_attempts (student_id, topic, lesson, plan_version_id)
-    SELECT people.id, 'accounting-101', 1, version.id
-    FROM people, lesson_plan_versions AS version
-    WHERE people.email = ${email}
-      AND version.topic = 'made-up' AND version.lesson = 1
-      AND version.digest = ${digest}
-  `;
-}
-
 /** Where the test copy says the Student is in their attempt. */
 async function positionOf(email: string) {
   const [attempt] = await sql()`
@@ -148,7 +127,7 @@ async function openTheMadeUpLesson({
   email: string;
   page: Page;
 }) {
-  await startOnTheMadeUpLesson(email);
+  await startOnPlan(email, madeUpLesson);
   await page.goto(lessonOne);
   await expect(saidOn(page)).toHaveCount(1);
 }
@@ -172,7 +151,7 @@ test("Go on is absent until the Chatbot has opened an idea with no Test intuitio
   newStudent,
 }) => {
   const { email, page } = newStudent;
-  await startOnTheMadeUpLesson(email);
+  await startOnPlan(email, madeUpLesson);
   const release = await holdTurns(page);
 
   await page.goto(lessonOne);
@@ -545,6 +524,9 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await lessons.nth(1).getByRole("link").click();
     await expect(page).toHaveURL(lessonTwo);
     await expect(saidOn(page)).toHaveCount(1);
+    await expect(saidOn(page)).toContainText(
+      "Let's work through another example.",
+    );
     await page.getByRole("link", { name: "Notes", exact: true }).click();
     await expect(page).toHaveURL("/notes");
 

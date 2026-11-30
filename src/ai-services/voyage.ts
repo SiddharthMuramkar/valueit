@@ -23,14 +23,21 @@ export const voyage: Pick<ModelPath, "embedPassages" | "embedSearchPhrase"> = {
     const vectors: number[][] = [];
     for (let start = 0; start < texts.length; start += textsPerRequest) {
       const part = texts.slice(start, start + textsPerRequest);
-      vectors.push(...(await embed(part, passageSetting)));
+      vectors.push(...(await embed(part, passageSetting)).vectors);
     }
     return vectors;
   },
 
   async embedSearchPhrase(phrase, signal) {
-    const [vector] = await embed([phrase], searchPhraseSetting, signal);
-    return vector;
+    const { vectors, tokens } = await embed(
+      [phrase],
+      searchPhraseSetting,
+      signal,
+    );
+    return {
+      result: vectors[0],
+      used: { inputTokens: tokens, outputTokens: 0, webSearches: 0 },
+    };
   },
 };
 
@@ -38,7 +45,7 @@ async function embed(
   input: string[],
   setting: EmbeddingSetting,
   signal?: AbortSignal,
-): Promise<number[][]> {
+) {
   const key = process.env.VOYAGE_API_KEY;
   if (!key) throw new Error("VOYAGE_API_KEY is not set");
   const response = await fetch(address, {
@@ -58,7 +65,15 @@ async function embed(
   if (!response.ok) {
     throw new Error(`Voyage answered ${response.status}`);
   }
-  return checked(await response.json(), input.length, setting);
+  const answer = await response.json();
+  const tokens: unknown = answer.usage?.total_tokens;
+  return {
+    vectors: checked(answer, input.length, setting),
+    tokens:
+      typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens >= 0
+        ? tokens
+        : undefined,
+  };
 }
 
 /**

@@ -302,6 +302,15 @@ export const usageRecords = pgTable("usage_records", {
     .defaultNow(),
 });
 
+/** Private teaching context, separate from a person's sign-in record and saved Notes. */
+export const studentNotes = pgTable("student_notes", {
+  studentId: text("student_id")
+    .primaryKey()
+    .references(() => people.id, { onDelete: "cascade" }),
+  note: text().notNull(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }).notNull(),
+});
+
 export const searchOutcome = pgEnum("search_outcome", searchOutcomes);
 
 /**

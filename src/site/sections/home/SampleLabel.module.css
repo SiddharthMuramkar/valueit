@@ -1,0 +1,33 @@
+/* Micro, quiet, its first word in ink at 640. A dashed square before it:
+   dashed means not real yet. */
+.label {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s2);
+  align-items: baseline;
+  max-inline-size: 15rem;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-align: start;
+  text-wrap: pretty;
+}
+
+.first {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+.mark {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 1px dashed var(--color-ink-quiet);
+  border-radius: 2px;
+  translate: 0 0.0625rem;
+}
+
+.wide {
+  max-inline-size: none;
+}

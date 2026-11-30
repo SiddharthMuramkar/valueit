@@ -1,0 +1,26 @@
+.page {
+  display: grid;
+  row-gap: var(--s5);
+  min-inline-size: 0;
+}
+
+.lead {
+  max-inline-size: var(--measure);
+  margin-block-start: var(--s4);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}
+
+.webNote {
+  max-inline-size: var(--measure);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}

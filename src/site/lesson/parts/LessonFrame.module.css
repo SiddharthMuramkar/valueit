@@ -1,0 +1,89 @@
+/* The frame measures its own box, not the window, to choose its layout. */
+.frame {
+  container: lesson-frame / inline-size;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  /* On a canvas page the conversation pane is the page's own tone, so a
+     hairline says where the screen ends. */
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-4);
+  background: var(--color-canvas);
+  overflow: clip;
+}
+
+/* Narrow: one column, the Widget first and the conversation beneath. The
+   reading and focus order follow what is seen where the browser allows. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "bar"
+    "widget"
+    "conversation";
+  reading-flow: grid-rows;
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-block-size: 3.25rem;
+  min-inline-size: 0;
+  padding: 0.25rem var(--gutter);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.conversation {
+  grid-area: conversation;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-inline-size: 0;
+  padding: 2rem var(--gutter);
+  overflow-wrap: break-word;
+}
+
+.widget {
+  grid-area: widget;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: 1.5rem var(--gutter);
+  background: var(--color-raised);
+  overflow-wrap: break-word;
+}
+
+/* Wide enough for the real screen: conversation 48, Widget 52. */
+@container lesson-frame (min-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+    grid-template-areas:
+      "bar bar"
+      "conversation widget";
+  }
+
+  .conversation {
+    padding-block: 3rem 2rem;
+  }
+
+  .widget {
+    padding-block: 0.75rem 1.5rem;
+  }
+}
+
+@media (forced-colors: active) {
+  /* The raised fill is gone here, so the panes keep an edge between them. */
+  .widget {
+    border-block-end: 1px solid CanvasText;
+  }
+
+  @container lesson-frame (min-width: 60rem) {
+    .widget {
+      border-block-end: 0;
+      border-inline-start: 1px solid CanvasText;
+    }
+  }
+}

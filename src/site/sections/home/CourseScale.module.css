@@ -1,0 +1,11 @@
+.intro {
+  display: grid;
+  row-gap: var(--s4);
+  margin-block-end: var(--s5);
+}
+
+/* A picture on canvas, not a stage: nothing here is played with. */
+.figure.figure {
+  padding-inline: 0;
+  background: none;
+}

@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -96,12 +97,14 @@ export function SamplePlayer() {
     tab: WidgetTabId;
   } | null>(null);
 
+  const whereId = useId();
   const narrow = useMedia(narrowQuery);
   const splitRef = useRef<WidgetHandle>(null);
   const sheetRef = useRef<WidgetHandle>(null);
   const splitNow = useRef(splitStart);
   const settled = useRef<Promise<unknown>>(Promise.resolve());
   const playerRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const turnsRef = useRef<HTMLDivElement>(null);
   const ownRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement>(null);
@@ -142,19 +145,28 @@ export function SamplePlayer() {
   const doAct = (act: Act) => play({ type: "act", act });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = partKeyMove({
-      key: event.key,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
-      metaKey: event.metaKey,
-      defaultPrevented: event.defaultPrevented,
-      isComposing: event.nativeEvent.isComposing,
-      target: event.target,
-    });
+    const step = partKeyMove(event.nativeEvent);
     if (!step) return;
     event.preventDefault();
     play(step);
   };
+
+  // From a 64rem page the strip stays under the header. The page keeps a
+  // control that takes focus clear of it by the strip's height, however its
+  // words wrap.
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const root = document.documentElement;
+    const measure = new ResizeObserver(() => {
+      root.style.setProperty("--sample-strip", `${strip.offsetHeight}px`);
+    });
+    measure.observe(strip);
+    return () => {
+      measure.disconnect();
+      root.style.removeProperty("--sample-strip");
+    };
+  }, []);
 
   // On entering a part: the amounts it needs, set once the step has settled,
   // so the Chatbot's hand never moves in the middle of a transition.
@@ -312,11 +324,13 @@ export function SamplePlayer() {
       <p className={styles.device}>{t.device}</p>
       <LinkedScope>
         <div className={styles.frame}>
-          <div className={styles.strip}>
+          <div ref={stripRef} className={styles.strip}>
             <div className={styles.where}>
               <RecordingLabel text={t.strip.recording} first />
               <p className={styles.counter}>
-                <span>{fill(t.strip.counter, { n: screen.part })}</span>
+                <span id={whereId}>
+                  {fill(t.strip.counter, { n: screen.part })}
+                </span>
                 <span className={styles.dot} aria-hidden="true">
                   ·
                 </span>
@@ -325,6 +339,7 @@ export function SamplePlayer() {
             </div>
             <PartNav
               part={screen.part}
+              whereId={whereId}
               onGo={(n) => play({ type: "go", part: n })}
               onPrevious={() => play({ type: "previous" })}
               onNext={() => play({ type: "next" })}

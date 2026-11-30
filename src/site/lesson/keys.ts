@@ -15,17 +15,6 @@ const leftAlone = [
   "[data-widget]",
 ].join(", ");
 
-/** The parts of a key press that decide whether the player answers it. */
-export type KeyPress = {
-  key: string;
-  ctrlKey: boolean;
-  altKey: boolean;
-  metaKey: boolean;
-  defaultPrevented: boolean;
-  isComposing: boolean;
-  target: EventTarget | null;
-};
-
 /**
  * What a key pressed inside the sample player does: Left and Right step to
  * the previous and next part, 1 to 8 jump to a part. Anything else, a key
@@ -34,7 +23,7 @@ export type KeyPress = {
  * in an input method, and any key inside a field, a coloured word or a Widget
  * is left alone.
  */
-export function partKeyMove(press: KeyPress): Move | null {
+export function partKeyMove(press: KeyboardEvent): Move | null {
   if (press.defaultPrevented || press.isComposing) return null;
   if (press.ctrlKey || press.altKey || press.metaKey) return null;
   const move = moveFor(press.key);

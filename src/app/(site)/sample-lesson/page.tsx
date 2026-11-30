@@ -23,7 +23,7 @@ export default function SampleLessonPage() {
           align="end"
           className={styles.band}
           second={
-            <p className={cn(styles.webNote, styles.wideOnly)}>
+            <p className={cn(styles.webNote, styles.onSplitLine)}>
               {sampleLesson.webNote}
             </p>
           }
@@ -36,7 +36,7 @@ export default function SampleLessonPage() {
           </Prose>
         </Split>
         <SamplePlayer />
-        <p className={cn(styles.webNote, styles.narrowOnly)}>
+        <p className={cn(styles.webNote, styles.afterLesson)}>
           {sampleLesson.webNote}
         </p>
       </div>

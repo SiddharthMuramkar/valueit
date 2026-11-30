@@ -11,6 +11,9 @@ import { settle } from "./visit";
 
 const { controls } = sampleLesson;
 
+/** The window the design audit measured the site in. */
+const audit = { width: 1342, height: 897 };
+
 /** The strip's own parts: the eight steps, Previous, Next and Start again. */
 function strip(page: Page) {
   const steps = page.getByRole("list", { name: controls.name });
@@ -31,6 +34,21 @@ async function expectPart(page: Page, n: number): Promise<void> {
   const { step, counter } = strip(page);
   await expect(step(n)).toHaveAttribute("aria-current", "step");
   await expect(counter(n)).toBeVisible();
+}
+
+/** The conversation's pane. */
+function chatOf(page: Page): Locator {
+  return page.getByRole("region", { name: sampleLesson.a11y.chatPane });
+}
+
+/** The Lesson screen: the box that holds the strip, the bar and both panes. */
+function frameOf(page: Page): Locator {
+  return chatOf(page).locator("..");
+}
+
+/** The frame's strip, its first row. */
+function stripOf(page: Page): Locator {
+  return frameOf(page).locator(":scope > div").first();
 }
 
 /** A colour token as the page works it out, in the form computed styles use. */
@@ -59,7 +77,7 @@ test.describe("the sample Lesson's strip", () => {
   test("holds the recording's tag, the part with its name, eight numbered steps, Previous and Next", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1342, height: 897 });
+    await page.setViewportSize(audit);
     await page.goto("/sample-lesson");
     await settle(page);
     const { steps, step, previous, next, restart, counter } = strip(page);
@@ -73,11 +91,15 @@ test.describe("the sample Lesson's strip", () => {
     await expect(next).toBeVisible();
     await expect(restart).toHaveCount(0);
 
+    // At either end Previous or Next is unavailable, and the strip says why.
+    await expect(previous).toHaveAttribute("aria-disabled", "true");
+    await expect(previous).toHaveAccessibleDescription(
+      fill(sampleLesson.strip.counter, { n: 1 }),
+    );
+    await expect(next).not.toHaveAttribute("aria-disabled");
+
     // All of it sits in one strip, above the conversation.
-    const chat = page.getByRole("region", {
-      name: sampleLesson.a11y.chatPane,
-    });
-    const chatTop = (await chat.boundingBox())?.y ?? 0;
+    const chatTop = (await chatOf(page).boundingBox())?.y ?? 0;
     for (const part of [
       page.getByText(sampleLesson.strip.recording, { exact: true }),
       counter(1),
@@ -139,6 +161,9 @@ test.describe("the sample Lesson's strip", () => {
       page.getByRole("button", { name: lessonWords.saveNote }),
     ).toBeVisible();
     await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expect(next).toHaveAccessibleDescription(
+      fill(sampleLesson.strip.counter, { n: 8 }),
+    );
 
     // "Start again" is in the strip at part 8; Shift+Tab reaches it.
     await expect(restart).toBeVisible();
@@ -148,13 +173,6 @@ test.describe("the sample Lesson's strip", () => {
     await expect(restart).toHaveCount(0);
   });
 });
-
-/** The Lesson screen: the box that holds the strip, the bar and both panes. */
-function frameOf(page: Page): Locator {
-  return page
-    .getByRole("region", { name: sampleLesson.a11y.chatPane })
-    .locator("..");
-}
 
 /** Where an element sits in the window, top and bottom. */
 async function placeOf(target: Locator) {
@@ -167,7 +185,7 @@ test.describe("the sample Lesson's page", () => {
   test("at 1342 × 897 the whole frame fits under the header, and Previous and Next stay on screen", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1342, height: 897 });
+    await page.setViewportSize(audit);
     await page.goto("/sample-lesson");
     await settle(page);
     const { previous, next } = strip(page);
@@ -181,7 +199,7 @@ test.describe("the sample Lesson's page", () => {
       for (const button of [previous, next]) {
         const at = await placeOf(button);
         expect(at.top).toBeGreaterThanOrEqual(header.bottom);
-        expect(at.bottom).toBeLessThanOrEqual(897);
+        expect(at.bottom).toBeLessThanOrEqual(audit.height);
       }
     };
     await onScreen();
@@ -191,7 +209,7 @@ test.describe("the sample Lesson's page", () => {
     await page.evaluate((by) => window.scrollBy(0, by), top - header.bottom);
     const scrolled = await placeOf(frame);
     expect(Math.round(scrolled.top)).toBe(Math.round(header.bottom));
-    expect(scrolled.bottom).toBeLessThanOrEqual(897);
+    expect(scrolled.bottom).toBeLessThanOrEqual(audit.height);
     await onScreen();
 
     // At the foot of the page the strip has stayed under the header.
@@ -199,6 +217,40 @@ test.describe("the sample Lesson's page", () => {
       window.scrollTo(0, document.documentElement.scrollHeight),
     );
     await onScreen();
+  });
+
+  test("scrolls a control that takes focus under the stuck strip clear of it, however tall the strip", async ({
+    page,
+  }) => {
+    // At a 64rem page the strip's words wrap, and at part 8, with "Start
+    // again" in it, the strip is at its tallest.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/sample-lesson");
+    await settle(page);
+    const { next, restart } = strip(page);
+    await next.focus();
+    await page.keyboard.press("8");
+    await expect(restart).toBeVisible();
+
+    // Scroll until Notes, in the bar under the strip, sits in the window but
+    // mostly under the stuck strip: the browser would leave it there unless
+    // the page counts the strip as covered.
+    const header = await placeOf(page.getByRole("banner"));
+    const stuckBottom = header.bottom + (await placeOf(stripOf(page))).height;
+    const notes = page.getByRole("button", {
+      name: new RegExp(`^${lessonWords.notes}`),
+    });
+    const { top, height } = await placeOf(notes);
+    await page.evaluate(
+      (by) => window.scrollBy(0, by),
+      top - (stuckBottom - height + 8),
+    );
+    expect((await placeOf(notes)).top).toBeLessThan(stuckBottom);
+
+    await notes.focus();
+    expect((await placeOf(notes)).top).toBeGreaterThanOrEqual(
+      Math.floor((await placeOf(stripOf(page))).bottom),
+    );
   });
 
   test("names each part once, under the frame, with its sentence; the tab row and the list are gone", async ({
@@ -245,7 +297,7 @@ test.describe("the sample Lesson's page", () => {
   test("opens with one short band, and below 64rem says it needs a laptop above the frame", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1342, height: 897 });
+    await page.setViewportSize(audit);
     await page.goto("/sample-lesson");
     await settle(page);
     const heading = page.getByRole("heading", { level: 1 });
@@ -272,6 +324,14 @@ test.describe("the sample Lesson's page", () => {
     expect((await placeOf(device)).bottom).toBeLessThanOrEqual(
       (await placeOf(frameOf(page))).top,
     );
+
+    // On a phone the note follows the Lesson, set as a note: 16px at least.
+    const note = await placeOf(webNote);
+    expect(note.top).toBeGreaterThan((await placeOf(frameOf(page))).bottom);
+    const size = await webNote.evaluate((node) =>
+      Number.parseFloat(getComputedStyle(node).fontSize),
+    );
+    expect(size).toBeGreaterThanOrEqual(16);
   });
 });
 
@@ -329,16 +389,13 @@ test.describe("the sample Lesson's keys", () => {
   test("leave a field, a coloured word and a Widget their own keys", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1342, height: 897 });
+    await page.setViewportSize(audit);
     await page.goto("/sample-lesson");
     await settle(page);
     const { counter } = strip(page);
 
     // A coloured word moves along to the next with the arrow keys.
-    const chat = page.getByRole("region", {
-      name: sampleLesson.a11y.chatPane,
-    });
-    const words = chat.locator("[data-term]");
+    const words = chatOf(page).locator("[data-term]");
     await words.first().focus();
     await page.keyboard.press("ArrowRight");
     await expect(words.nth(1)).toBeFocused();

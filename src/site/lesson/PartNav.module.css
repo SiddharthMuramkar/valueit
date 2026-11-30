@@ -50,7 +50,7 @@
 }
 
 /* A part already passed: the strong wash. */
-.step[data-at="before"] {
+.step[data-passed] {
   border-color: transparent;
   background-color: var(--color-wash-strong);
 }

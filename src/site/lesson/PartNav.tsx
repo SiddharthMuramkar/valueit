@@ -16,16 +16,20 @@ const numbers = Array.from(
  * numbered steps (a real sequence, so they keep their numbers), then
  * Previous and Next. At the last part "Start again" comes in before them, so
  * Previous and Next never move under a pointer. Whatever is pressed keeps
- * focus.
+ * focus. At either end Previous or Next stays in the tab order, unavailable,
+ * and the strip's "Part 1 of 8" or "Part 8 of 8" says why.
  */
 export function PartNav({
   part,
+  whereId,
   onGo,
   onPrevious,
   onNext,
   onRestart,
 }: {
   part: PartNumber;
+  /** The id of the words in the strip that say which part is on screen. */
+  whereId: string;
   onGo: (part: PartNumber) => void;
   onPrevious: () => void;
   onNext: () => void;
@@ -42,7 +46,7 @@ export function PartNav({
             <button
               type="button"
               className={styles.step}
-              data-at={n < part ? "before" : n > part ? "after" : undefined}
+              data-passed={n < part || undefined}
               aria-current={n === part ? "step" : undefined}
               aria-keyshortcuts={String(n)}
               onClick={() => onGo(n)}
@@ -66,6 +70,7 @@ export function PartNav({
           type="button"
           className={buttonClasses("secondary", "compact")}
           aria-disabled={first || undefined}
+          aria-describedby={first ? whereId : undefined}
           aria-keyshortcuts="ArrowLeft"
           onClick={first ? undefined : onPrevious}
         >
@@ -75,6 +80,7 @@ export function PartNav({
           type="button"
           className={buttonClasses("primary", "compact")}
           aria-disabled={last || undefined}
+          aria-describedby={last ? whereId : undefined}
           aria-keyshortcuts="ArrowRight"
           onClick={last ? undefined : onNext}
         >

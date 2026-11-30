@@ -8,30 +8,37 @@
   margin-block-start: var(--s2);
 }
 
-/* On the split line, small: the band stays short. */
+/* The note about web search. One copy shows at a time. */
 .webNote {
   max-inline-size: var(--measure);
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
   text-wrap: pretty;
 }
 
-/* Below a 64rem page the note about web search follows the Lesson, as
-   whatever sits on the split line does in one column. One copy shows at a
-   time. */
-.narrowOnly {
+/* On the split line, small, so the band stays short. */
+.onSplitLine {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+}
+
+/* Below a 64rem page the note follows the Lesson, as whatever sits on the
+   split line does in one column, set as a note: never under 16px on a
+   phone. */
+.afterLesson {
   display: none;
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
+  font-weight: var(--font-weight-text);
 }
 
 @container page (width < 64rem) {
-  .wideOnly {
+  .onSplitLine {
     display: none;
   }
 
-  .narrowOnly {
+  .afterLesson {
     display: block;
   }
 

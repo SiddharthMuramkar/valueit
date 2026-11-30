@@ -1,0 +1,395 @@
+/* The Widget's frame: the one lit object on the page. Kinds below 30rem of
+   room draw their narrow layout from `@container widget`. Inside a Stage the
+   Stage is the surface, so the frame drops its own. */
+
+.widget {
+  container: widget / inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s4);
+  row-gap: var(--s5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(1rem, 0.5rem + 2vw, 1.75rem);
+  border-radius: var(--radius-4);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+:where([data-stage]) .widget {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.widget > * {
+  grid-column: 1 / -1;
+}
+
+/* The title, and the sample label on its baseline; Reset at the right. */
+.head {
+  grid-row: 1;
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+  min-inline-size: 0;
+}
+
+.head > :last-child:not(:first-child) {
+  flex: 1 1 16em;
+}
+
+.reset {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+}
+
+.title {
+  max-inline-size: 20em;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  text-wrap: balance;
+}
+
+/* Fixed proportions, so the server's drawing and the browser's are the same size. */
+.box {
+  position: relative;
+  aspect-ratio: var(--aspect-wide);
+  min-inline-size: 0;
+}
+
+@container widget (width < 30rem) {
+  .box {
+    aspect-ratio: var(--aspect-narrow, auto);
+  }
+}
+
+/* Laid flat, the blocks lie down as bars at any width: the narrow box fits them. */
+.widget[data-lay="flat"] .box {
+  aspect-ratio: var(--aspect-narrow, auto);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s5) 2.5rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A block that can be picked up. The kinds say which way it moves; these
+   hold where they do not: a standing block takes the whole gesture, a bar
+   lying down leaves up and down to the page. */
+.box :where([data-grip]) {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.box :where([data-held]) {
+  cursor: grabbing;
+}
+
+.widget[data-lay="flat"] .box :where([data-grip]) {
+  touch-action: pan-y pinch-zoom;
+}
+
+@container widget (width < 30rem) {
+  .box :where([data-grip]) {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* Being built. "plan": a dashed outline holds every part's place, nothing
+   else shows, so nothing moves the page when the parts arrive. "landing":
+   blocks land floor first, one stagger apart (rows top first); the totals
+   and the equals mark follow, then the controls. "now" lands the blocks
+   alone as the page first paints, with the totals there from the start.
+   The kinds can draw their own plan over this. */
+.widget[data-build="plan"] .title {
+  color: var(--color-ink-quiet);
+}
+
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ) {
+  outline: 1px dashed var(--color-edge);
+  outline-offset: -1px;
+}
+
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )
+  > *,
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )::before,
+.widget[data-build="plan"]
+  .box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  )::after,
+.widget[data-build="plan"]
+  .box
+  :where([data-spring^="head:"], [data-spring="equals"]),
+.widget[data-build="plan"] .controls {
+  opacity: 0;
+}
+
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(2) {
+  --build-i: 1;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(3) {
+  --build-i: 2;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(4) {
+  --build-i: 3;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(5) {
+  --build-i: 4;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(6) {
+  --build-i: 5;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(7) {
+  --build-i: 6;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(8) {
+  --build-i: 7;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(9) {
+  --build-i: 8;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(10) {
+  --build-i: 9;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(11) {
+  --build-i: 10;
+}
+.box
+  :where(
+    [data-spring]:not(
+      [data-spring=""],
+      [data-spring^="head:"],
+      [data-spring="equals"]
+    ),
+    li[data-series]
+  ):nth-child(12) {
+  --build-i: 11;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .widget[data-build="landing"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ),
+  .widget[data-arrive="now"][data-build="done"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    animation: land 360ms var(--ease-spring) both;
+    animation-delay: calc(var(--build-i, 0) * var(--stagger));
+  }
+
+  .widget[data-build="landing"] .box :where([data-spring^="head:"]) {
+    animation: arrive var(--t-base) var(--ease-out) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
+  }
+
+  .widget[data-build="landing"] .box :where([data-spring="equals"]) {
+    animation: pop 300ms var(--ease-spring) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 190ms);
+  }
+
+  .widget[data-build="landing"] .controls {
+    animation: arrive var(--t-move) var(--ease-spring-soft) both;
+    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
+  }
+
+  .widget[data-build="plan"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    transition: outline-color var(--t-base) var(--ease-out);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      translate: 0 -1.125rem;
+    }
+    35% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 0.625rem;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .widget[data-build="plan"]
+    .box
+    :where(
+      [data-spring]:not(
+        [data-spring=""],
+        [data-spring^="head:"],
+        [data-spring="equals"]
+      ),
+      li[data-series]
+    ) {
+    outline-color: CanvasText;
+  }
+}

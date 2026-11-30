@@ -1,0 +1,51 @@
+/* The page a Student saves: worth saving. */
+.keep {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.heading {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.list {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Sentences one under another run together, so a hairline parts them. */
+.item {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  max-inline-size: 38em;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--color-line);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+/* As tall as one line of the sentence, so the tick sits on its first line. */
+.mark {
+  display: flex;
+  align-items: center;
+  block-size: 1lh;
+  color: var(--color-ink-quiet);
+}
+
+.tick {
+  font-size: 1.125rem;
+}

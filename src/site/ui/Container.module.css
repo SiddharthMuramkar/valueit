@@ -1,0 +1,16 @@
+/* Text starts at the gutter (--inset), never centred; past --page-max the
+   page sits in the middle and the gutters grow. */
+.container {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-inline: var(--inset);
+}
+
+.page {
+  max-inline-size: none;
+}
+
+/* A reading column that keeps the shared left edge. */
+.text {
+  padding-inline-end: max(var(--inset), 100cqi - var(--inset) - 44rem);
+}

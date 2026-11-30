@@ -1,0 +1,34 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { chrome } from "@/site/content/chrome";
+import { ArrowUpRightIcon } from "./icons";
+import styles from "./TextLink.module.css";
+
+type Props = {
+  href: string;
+  children: ReactNode;
+  className?: string;
+};
+
+function leavesTheSite(href: string): boolean {
+  return /^https?:\/\//.test(href);
+}
+
+/** A link inside running text: accent-text colour, underlined. */
+export function TextLink({ href, children, className }: Props) {
+  if (leavesTheSite(href)) {
+    return (
+      <a href={href} rel="noopener" className={cn(styles.link, className)}>
+        {children}
+        <ArrowUpRightIcon className={styles.outside} />
+        <span className="sr-only"> {chrome.outsideLink}</span>
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={cn(styles.link, className)}>
+      {children}
+    </Link>
+  );
+}

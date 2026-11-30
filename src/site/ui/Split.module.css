@@ -1,0 +1,57 @@
+/* One column below a 64rem page: text, then the second column. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s5);
+}
+
+.text,
+.second {
+  min-inline-size: 0;
+}
+
+@container page (width < 64rem) {
+  .stageFirst .second {
+    order: -1;
+  }
+}
+
+.start {
+  align-items: start;
+}
+
+.end {
+  align-items: end;
+}
+
+.stretch {
+  align-items: stretch;
+}
+
+/* Two columns: the second starts on the split line and ends on the gutter,
+   or with bleed runs on to the right edge, its stage square on that side. */
+@container page (width >= 64rem) {
+  .split {
+    grid-template-columns: var(--split-columns);
+    row-gap: 0;
+  }
+
+  .text {
+    grid-row: 1;
+    grid-column: text;
+  }
+
+  .second {
+    grid-row: 1;
+    grid-column: second;
+  }
+
+  .bleed .second {
+    margin-inline-end: calc(-1 * var(--inset));
+  }
+
+  .bleed .second > [data-stage] {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}

@@ -1,0 +1,368 @@
+/* The step-down to profit: eleven lines lying down on one scale. Sizes are
+   fractions of the scale: --floor on the stage, --o and --v on each bar.
+   Narrow (below 30rem) the labels go above their bars. */
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  block-size: 100%;
+}
+
+.date {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.stage {
+  --gap: 0.25rem;
+  display: grid;
+  /* Rows share the height; one whose words need more takes more. */
+  grid-auto-rows: 1fr;
+  row-gap: var(--gap);
+  flex: 1 1 auto;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+}
+
+.row {
+  --c: var(--color-cart);
+  --c-top: var(--color-cart-top);
+  --c-side: var(--color-cart-side);
+  --c-name: var(--color-on-data);
+  display: grid;
+  grid-template-columns: 0.75rem minmax(7.5rem, 12rem) minmax(0, 1fr) 4.5rem 4.25rem;
+  column-gap: 0.5rem;
+  align-items: center;
+  min-block-size: 2.25rem;
+  min-inline-size: 0;
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
+  border-radius: var(--radius-1);
+}
+
+.row[data-series="sales"] {
+  --c: var(--color-sales);
+  --c-top: var(--color-sales-top);
+  --c-side: var(--color-sales-side);
+}
+
+.row[data-series="costs"] {
+  --c: var(--color-costs);
+  --c-top: var(--color-costs-top);
+  --c-side: var(--color-costs-side);
+}
+
+.row[data-series="profit"] {
+  --c: var(--color-profit);
+  --c-top: var(--color-profit-top);
+  --c-side: var(--color-profit-side);
+}
+
+.operator {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+  text-align: center;
+}
+
+.label {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.name {
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.track {
+  --drag-axis: inline;
+  position: relative;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+
+/* Zero: the floor every bar is measured from. */
+.track::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--gap) * -0.5 - 1px);
+  inset-inline-start: calc(var(--floor) * 100% - 1px);
+  border-inline-start: 2px dotted var(--color-edge);
+  pointer-events: none;
+}
+
+.bar {
+  position: absolute;
+  inset-block: 18%;
+  inset-inline-start: calc((var(--floor) + var(--o)) * 100%);
+  inline-size: calc(var(--v) * 100%);
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The lit top is a cap at the value end; the side, a shade along the bottom. */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 2px;
+  background: var(--c-top);
+}
+
+.row[data-role="cost"] .bar::before {
+  inset-inline: 0 auto;
+}
+
+.bar::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: var(--c-side);
+}
+
+/* Each cost hangs from where the line above it ended: a dashed drop from
+   the bottom of the bar above (rows are equal, bars inset 18% of a row). */
+.drop {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: -0.75px;
+  block-size: calc(var(--gap) + 56.25%);
+  border-inline-start: 1.5px dashed var(--color-ink-quiet);
+  pointer-events: none;
+}
+
+/* At zero a bar is a dashed line in its lit-top colour. */
+.bar[data-empty] {
+  background: none;
+  border-inline-start: 2px dashed var(--c-top);
+}
+
+.bar[data-empty]::before,
+.bar[data-empty]::after {
+  display: none;
+}
+
+/* A loss is a hole: sunken, hatched, a dashed edge, a minus and a word. */
+.row[data-loss] .bar {
+  background-color: var(--color-sunken);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
+  outline: 1.5px dashed var(--color-ink-quiet);
+  outline-offset: -1.5px;
+}
+
+.row[data-loss] .bar::before,
+.row[data-loss] .bar::after {
+  display: none;
+}
+
+/* The hole's minus, on a plate cut from the hatch; its word is by the figure. */
+.plate {
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-1);
+  background: var(--color-sunken);
+  color: var(--color-ink);
+  font-size: var(--text-micro);
+  line-height: 1.3;
+  font-weight: var(--font-weight-strong);
+}
+
+@container (width < 1.5rem) or (height < 0.9rem) {
+  .plate {
+    display: none;
+  }
+}
+
+.amount {
+  display: grid;
+  justify-items: end;
+  justify-self: end;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: var(--font-weight-ui);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.lossWord {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.row[data-role="result"] .amount {
+  font-weight: var(--font-weight-focus);
+}
+
+.amount[data-wide] {
+  grid-column: span 2;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  color: var(--color-ink-quiet);
+}
+
+.change {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* The line that just changed is the one to look at; the rest fall back. */
+.row[data-changed] .name,
+.row[data-changed] .amount,
+.row[data-changed] .change {
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+}
+
+.row[data-dim] .bar {
+  filter: brightness(0.55) saturate(0.7);
+}
+
+.row[data-dim] .name,
+.row[data-dim] .amount {
+  color: var(--color-ink-quiet);
+}
+
+.row[data-lit] {
+  background: var(--color-wash-strong);
+}
+
+.stage[data-lit] :where(.row:not([data-lit])) .bar {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+.row[data-lit] .bar {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.bar[data-grip] {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+
+.bar[data-held] {
+  cursor: grabbing;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition: filter var(--t-base) var(--ease-out);
+  }
+}
+
+/* Being built: dashed outlines only. */
+.picture[data-build="plan"] .bar {
+  background: none;
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+
+.picture[data-build="plan"] .bar::before,
+.picture[data-build="plan"] .bar::after,
+.picture[data-build="plan"] .plate,
+.picture[data-build="plan"] .drop {
+  visibility: hidden;
+}
+
+/* Narrow: the label and figures on one line, the bar under them. */
+@container widget (width < 30rem) {
+  .stage {
+    --gap: 0.625rem;
+    grid-auto-rows: auto;
+  }
+
+  .row {
+    grid-template-columns: 0.875rem minmax(0, 1fr) auto auto;
+    grid-template-rows: auto 1.5rem;
+    row-gap: 0.25rem;
+    align-items: baseline;
+  }
+
+  .row:has([data-grip]) {
+    grid-template-rows: auto 2.75rem;
+  }
+
+  .track {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+
+  .bar {
+    inset-block: 0;
+  }
+
+  .change:empty {
+    display: none;
+  }
+
+  .amount[data-wide] {
+    grid-column: span 1;
+  }
+
+  /* No room for a drop between a label and its bar. */
+  .drop {
+    display: none;
+  }
+}
+
+/* Read by a screen reader instead of the drawing. */
+.told {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+  .bar::before,
+  .bar::after {
+    display: none;
+  }
+  .row[data-loss] .bar {
+    background-image: none;
+    border-style: dashed;
+  }
+  .plate {
+    border: 1px solid CanvasText;
+  }
+  .row[data-lit] .bar {
+    outline: 3px solid Highlight;
+  }
+}

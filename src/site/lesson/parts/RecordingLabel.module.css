@@ -1,0 +1,30 @@
+/* Quiet and never blue: it marks the words, it does not compete with them. */
+.label {
+  display: inline-flex;
+  align-items: start;
+  gap: 0.5rem;
+  /* its own width, even as a flex or grid item that would stretch it */
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}
+
+/* A still dot drawn with a border, so forced colours keep it. */
+.label::before {
+  content: "";
+  flex: none;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border: 0.21875rem solid currentColor;
+  border-radius: 50%;
+  /* centred on the first line, however many lines the label takes */
+  margin-block-start: calc((1lh - 0.4375rem) / 2);
+}

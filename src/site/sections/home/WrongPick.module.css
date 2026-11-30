@@ -1,0 +1,110 @@
+.text {
+  display: grid;
+  row-gap: var(--s4);
+}
+
+/* "Not this one" as it appears on a wrong pick: a broken edge and a cross. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 var(--s2) 0 var(--s1);
+  border: 1px dashed var(--color-edge);
+  border-radius: var(--radius-1);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.labels {
+  display: grid;
+  row-gap: var(--s2);
+}
+
+.play {
+  display: grid;
+  row-gap: var(--s5);
+}
+
+.play > .widget {
+  padding: 0;
+}
+
+/* The Chatbot's hand, in quiet ink; its room is kept before a pick. */
+.drawn {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  visibility: hidden;
+}
+
+.drawn[data-shown] {
+  visibility: visible;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+.resetRow {
+  visibility: hidden;
+}
+
+.resetRow[data-shown] {
+  visibility: visible;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: var(--s5);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background: transparent;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    background-color: var(--color-wash-strong);
+    translate: 0 1px;
+  }
+}
+
+@media (hover: hover) {
+  .reset:hover {
+    background-color: var(--color-wash);
+  }
+}
+
+@media (forced-colors: active) {
+  .chip,
+  .reset {
+    border-color: ButtonText;
+  }
+}

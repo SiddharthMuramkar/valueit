@@ -1,0 +1,59 @@
+.term {
+  --tint: var(--color-cart-text);
+  position: relative;
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--tint);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.22em;
+}
+
+.term[data-series="equity"] {
+  --tint: var(--color-equity-text);
+}
+.term[data-series="cash"] {
+  --tint: var(--color-cash-text);
+}
+.term[data-series="machine"] {
+  --tint: var(--color-machine-text);
+}
+.term[data-series="owes"] {
+  --tint: var(--color-owes-text);
+}
+
+button.term {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A finger-sized hit area around a word that sits inside a line. */
+button.term::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.25rem;
+}
+
+button.term[aria-pressed="true"] {
+  background: var(--color-wash-strong);
+  text-decoration-style: solid;
+}
+
+button.term:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  button.term[aria-pressed="true"] {
+    outline: 1px solid CanvasText;
+  }
+}

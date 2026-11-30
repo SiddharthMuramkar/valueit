@@ -1,0 +1,480 @@
+/* Stacks of solid blocks on one scale. Every size is a fraction of the scale
+   carried by custom properties: --floor on the stage, --o and --v on each
+   block, --top on each head. Nothing here is measured. */
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  block-size: 100%;
+}
+
+.date {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.stage {
+  /* Room over the tallest stack for its name and total. */
+  --head-room: calc(var(--text-total) + 2.75rem);
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 1.5rem;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.stage[data-equal] {
+  grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr);
+  grid-auto-flow: row;
+  column-gap: 0;
+}
+
+.stage[data-count="1"] {
+  grid-template-columns: minmax(0, 22rem);
+  justify-content: center;
+}
+
+/* Many narrow stacks: their names may take three lines. */
+.stage:not([data-count="1"], [data-count="2"]) {
+  --head-room: calc(var(--text-total) + 4.25rem);
+  column-gap: 1rem;
+}
+
+.column {
+  position: relative;
+  display: grid;
+  padding-block-start: var(--head-room);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.well {
+  --drag-axis: block;
+  position: relative;
+  min-block-size: 0;
+  margin-inline-end: var(--depth);
+}
+
+/* One row of dots a step, from the floor up: the floor is the scale. */
+.well::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 calc(var(--floor) * 100%);
+  inset-inline: 0 calc(var(--depth) * -1);
+  background-image: radial-gradient(
+    circle at 50% 1.5px,
+    var(--color-dot) 1px,
+    transparent 1.5px
+  );
+  background-size: 0.75rem calc(var(--pitch) * 100%);
+  background-position: left bottom;
+  pointer-events: none;
+}
+
+/* The floor. */
+.well::after {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(var(--floor) * 100%);
+  inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
+  border-block-end: 2px dotted var(--color-edge);
+  pointer-events: none;
+}
+
+.block {
+  --c: var(--color-cart);
+  --c-top: var(--color-cart-top);
+  --c-side: var(--color-cart-side);
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-end: calc((var(--floor) + var(--o)) * 100%);
+  block-size: calc(var(--v) * 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.block[data-series="equity"] {
+  --c: var(--color-equity);
+  --c-top: var(--color-equity-top);
+  --c-side: var(--color-equity-side);
+}
+.block[data-series="cash"] {
+  --c: var(--color-cash);
+  --c-top: var(--color-cash-top);
+  --c-side: var(--color-cash-side);
+}
+.block[data-series="machine"] {
+  --c: var(--color-machine);
+  --c-top: var(--color-machine-top);
+  --c-side: var(--color-machine-side);
+}
+.block[data-series="owes"] {
+  --c: var(--color-owes);
+  --c-top: var(--color-owes-top);
+  --c-side: var(--color-owes-side);
+}
+
+.block[data-empty] {
+  visibility: hidden;
+}
+
+/* The lit top and the shaded side: one lamp, up and to the left. */
+.block::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: var(--rise);
+  transform-origin: 0 100%;
+  transform: skewX(-60deg);
+  background: var(--c-top);
+}
+
+.block::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 100%;
+  inline-size: var(--depth);
+  block-size: 100%;
+  transform-origin: 0 100%;
+  transform: skewY(-30deg);
+  background: var(--c-side);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--color-on-data);
+  box-shadow:
+    inset 0 1px 0 var(--color-wash-strong),
+    inset 0 -1px 0 var(--color-sunken);
+}
+
+.label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: 0.5rem;
+  block-size: 100%;
+  padding-inline: 0.75rem 0.625rem;
+  font-size: var(--text-micro);
+  line-height: 1.2;
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+}
+
+.blockName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockAmount {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.group {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-ui);
+  opacity: 0.82;
+}
+
+/* Below zero, the words sit on the line, between the name and the amount. */
+.label:has(.belowWords) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.belowWords {
+  grid-row: 1;
+  grid-column: 2;
+  white-space: nowrap;
+  font-weight: var(--font-weight-ui);
+}
+
+.label:has(.belowWords) .blockAmount {
+  grid-column: 3;
+}
+
+/* A block carries what fits: name, amount and group; then less. */
+@container (height < 2.6rem) {
+  .group {
+    display: none;
+  }
+}
+
+@container (width < 16rem) {
+  .label:has(.belowWords) {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .label:has(.belowWords) .blockName {
+    display: none;
+  }
+  .label:has(.belowWords) .belowWords {
+    grid-column: 1;
+  }
+  .label:has(.belowWords) .blockAmount {
+    grid-column: 2;
+  }
+}
+
+@container (width < 10rem) {
+  .label,
+  .label:has(.belowWords) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .group {
+    display: none;
+  }
+  .label:has(.belowWords) .belowWords,
+  .label:has(.belowWords) .blockAmount {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+
+@container (width < 10rem) and (height < 2.3rem) {
+  .blockName {
+    display: none;
+  }
+}
+
+@container (height < 1.05rem) or (width < 2.75rem) {
+  .label {
+    display: none;
+  }
+}
+
+/* Below zero: an outline hanging under the floor, and the words to say so. */
+.block[data-below] .face {
+  background: color-mix(in oklab, var(--c) 28%, transparent);
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+
+.block[data-below]::before,
+.block[data-below]::after {
+  display: none;
+}
+
+.block[data-grip] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.block[data-held] {
+  cursor: grabbing;
+}
+
+.block[data-held] .face,
+.block[data-lit] .face {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+/* A Term lights its blocks; the rest falls into shade. */
+.stage[data-lit] .block:not([data-lit]) {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    transition: filter var(--t-base) var(--ease-out);
+  }
+}
+
+.head {
+  position: absolute;
+  inset-block-end: calc(
+    (var(--floor) + var(--top)) *
+    (100% - var(--head-room)) +
+    var(--rise) +
+    0.5rem
+  );
+  inset-inline: 0 var(--depth);
+  display: grid;
+  justify-items: center;
+  row-gap: 0.125rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The head's words cover the dots behind them, so they read cleanly. */
+.head > * {
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-1);
+  background: var(--color-raised);
+}
+
+.headEquals {
+  display: none;
+}
+
+.stackName {
+  display: grid;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: balance;
+}
+
+.stackNote {
+  font-weight: var(--font-weight-text);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.total strong {
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.unit {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  color: var(--color-ink-quiet);
+}
+
+.equalsColumn {
+  position: relative;
+  padding-block-start: var(--head-room);
+}
+
+.equals {
+  position: absolute;
+  inset-block-end: calc(
+    (var(--floor) + var(--top)) *
+    (100% - var(--head-room)) +
+    var(--rise) +
+    0.5rem
+  );
+  inset-inline: 0;
+  text-align: center;
+  font-size: calc(var(--text-total) * 0.8);
+  line-height: var(--text-total--line-height);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+}
+
+/* Narrow: the same blocks lying down as bars on the same scale. */
+@container widget (width < 30rem) {
+  .stage,
+  .stage[data-equal],
+  .stage[data-count="1"],
+  .stage:not([data-count="1"], [data-count="2"]) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    row-gap: 1rem;
+  }
+
+  .equalsColumn {
+    display: none;
+  }
+
+  .column {
+    grid-template-rows: auto auto;
+    row-gap: calc(var(--rise) + 0.375rem);
+    padding: 0;
+  }
+
+  .head {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    text-align: start;
+  }
+
+  /* No dots behind a bar lying down: the words need no cover. */
+  .head > * {
+    padding-inline: 0;
+    background: none;
+  }
+
+  .headEquals {
+    display: inline;
+    font-size: var(--text-lead);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-ink-quiet);
+  }
+
+  .stackName {
+    flex: 1;
+    display: block;
+  }
+
+  .stackNote::before {
+    content: " · ";
+  }
+
+  .total strong {
+    font-size: var(--text-lead);
+    letter-spacing: var(--text-lead--letter-spacing);
+  }
+
+  .well {
+    --drag-axis: inline;
+    block-size: 2.75rem;
+  }
+
+  .well::before {
+    display: none;
+  }
+
+  .well::after {
+    inset-block: -0.375rem;
+    inset-inline: calc(var(--floor) * 100%) auto;
+    border-block-end: 0;
+    border-inline-start: 2px dotted var(--color-edge);
+  }
+
+  .block {
+    inset-block: 0;
+    inset-inline: calc((var(--floor) + var(--o)) * 100%) auto;
+    inline-size: calc(var(--v) * 100%);
+    block-size: auto;
+  }
+
+  .block[data-grip] {
+    touch-action: pan-y;
+  }
+}
+
+@media (forced-colors: active) {
+  .face {
+    border: 1px solid CanvasText;
+  }
+  .block::before,
+  .block::after {
+    display: none;
+  }
+  .block[data-lit] .face {
+    outline: 3px solid Highlight;
+  }
+}

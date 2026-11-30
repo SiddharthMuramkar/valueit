@@ -1,0 +1,213 @@
+// Every word a visitor reads or hears in a sample Widget: titles, amount
+// names, control labels, marks and the sentences read to a screen reader.
+// Names and figures follow the Lesson 1 Plan,
+// docs/lesson-plans/accounting-101/01-what-a-company-owns-owes-and-earns.md.
+
+import { shared } from "@/site/content/shared";
+
+const control = (label: string, phrase: string) => ({ label, phrase });
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** The names Lesson 1 gives the cart's balance-sheet amounts. */
+const sheet = {
+  owns: "Owns",
+  owesAndLeft: "Owes + what's left",
+  cart: "Cart",
+  machine: "Coffee machine",
+  grinder: "Grinder",
+  cash: "Cash",
+  owes: "Owes the bank",
+  equity: "Left for Maya",
+  groups: {
+    fixed: "fixed asset",
+    current: "current asset",
+    debt: "debt",
+    equity: "equity",
+  },
+};
+
+/** The names Lesson 1 gives the lines of the cart's year. */
+const year = {
+  sales: "Sales",
+  costOfSales: "Cost of the coffee sold",
+  grossProfit: "Gross profit",
+  rent: "Pitch rent and permit",
+  marketing: "Marketing",
+  wear: "Wear",
+  operatingProfit: "Operating profit",
+  interest: "Interest",
+  taxableIncome: "Taxable income",
+  tax: "Tax",
+  netIncome: "Net income",
+  notes: {
+    grossProfit: "How profitable is making the coffee?",
+    operatingProfit: "How profitable is the business?",
+    taxableIncome: "After interest, the cost of borrowing.",
+    netIncome: "What is left for the owners.",
+  },
+};
+
+export const words = {
+  sampleLabel: shared.sampleLabel,
+  belowZero: "below zero",
+  overdrawn: "Overdrawn: the cart would have to borrow",
+  provisional: "provisional",
+  unchanged: "unchanged",
+  total: "Total",
+  chatbotPointing: "The Chatbot is pointing here",
+  chatbotSet: (phrase: string, amount: string) =>
+    `The Chatbot set ${phrase} to ${amount}.`,
+  /** One figure read out: "Owns 12,000". */
+  figure: (name: string, amount: string) => `${name} ${amount}`,
+  /** What a screen reader hears after a change, once it settles. */
+  announcement: (parts: readonly string[]) => `${parts.join(". ")}.`,
+  units: {
+    lessons: (n: number) => plural(n, "Lesson", "Lessons"),
+    minutes: (n: number) => plural(n, "minute", "minutes"),
+  },
+
+  "balance-sheet": {
+    title: "The cart's balance sheet",
+    date: "Day one",
+    ...sheet,
+    controls: {
+      loan: control("Bank loan, spent on the coffee machine", "the bank loan"),
+      own: control("Maya's own money", "Maya's own money"),
+      lost: control(
+        "Value lost on the machine in a breakdown",
+        "the value lost on the machine",
+      ),
+    },
+  },
+
+  "sale-split": {
+    title: "Who paid for the cart",
+    price: "Price the company sells for",
+    bank: "Bank",
+    maya: "Maya",
+    bankPutIn: "Bank loan",
+    mayaPutIn: "Maya's money",
+    bankGets: "Bank gets",
+    mayaGets: "Maya gets",
+    bankLoss: "Bank's loss",
+    mayaGainOrLoss: "Maya's gain or loss",
+    controls: {
+      loan: control("Bank loan", "the bank loan"),
+      price: control(
+        "Price the company sells for",
+        "the price the company sells for",
+      ),
+    },
+  },
+
+  "year-step-down": {
+    title: "The cart's year, line by line",
+    date: "Over the year",
+    ...year,
+    controls: {
+      sales: control("Sales", "sales"),
+      costOfSales: control(
+        "Cost of the coffee sold",
+        "the cost of the coffee sold",
+      ),
+      rent: control("Pitch rent and permit", "pitch rent and permit"),
+      rate: control("Interest rate on the loan", "the interest rate"),
+    },
+  },
+
+  "cash-bridge": {
+    title: "First day to last day",
+    dayOne: "Day one",
+    yearEnd: "The year's end",
+    cashAtStart: "Cash at the start",
+    operations: "Cash from operations",
+    investing: "Cash for investing",
+    financing: "Cash for financing",
+    cashAtEnd: "Cash at the end",
+    netIncome: "Net income",
+    wearAddedBack: "Wear added back",
+    grinderBought: "The grinder",
+    loanRepaid: "Loan repaid",
+    paidToMaya: "Paid to Maya",
+    ...sheet,
+    controls: {
+      sales: control("Sales", "sales"),
+      grinder: control("Grinder's price", "the grinder's price"),
+      repaid: control("Loan repaid", "the loan repaid"),
+      paid: control("Paid to Maya", "the payment to Maya"),
+    },
+  },
+
+  "cost-or-estimate": {
+    title: "What it cost, or what it might sell for now",
+    date: "The year's end",
+    switchName: "Coffee machine recorded at",
+    options: ["What it cost", "Today's estimate"] as const,
+    estimate: "Today's estimate",
+    ...sheet,
+    controls: {
+      recorded: control(
+        "Coffee machine recorded at",
+        "the coffee machine's record",
+      ),
+      estimate: control(
+        "Estimate of what it would sell for today",
+        "the estimate",
+      ),
+    },
+  },
+
+  "two-machines": {
+    title: "Two carts, two machines",
+    top: "Top model",
+    often: "Breaks down often",
+    buyerWouldPay: "A buyer would pay today",
+    note: "Recorded at what it cost",
+    ...sheet,
+    controls: {
+      top: control(
+        "Top model: what a buyer would pay today",
+        "what a buyer would pay for the top model",
+      ),
+      often: control(
+        "Breaks down often: what a buyer would pay today",
+        "what a buyer would pay for the machine that breaks down often",
+      ),
+    },
+  },
+
+  "two-ways-of-paying": {
+    title: "Two carts, two ways of paying",
+    cartA: "Cart A, no loan",
+    cartB: "Cart B, with a loan",
+    ...year,
+    controls: {
+      loan: control("Loan on cart B", "the loan on cart B"),
+    },
+  },
+
+  "course-scale": {
+    title: "The Course, to scale",
+    course: "The Course",
+    topics: [
+      "Accounting 101",
+      "Statistics for Finance",
+      "Fundamentals of Finance",
+      "Corporate Finance and Valuation",
+      "Portfolio Management",
+    ] as const,
+  },
+
+  "lesson-minutes": {
+    title: "About 25 minutes, in one sitting",
+    lesson: "Lesson 1",
+    ideas: [
+      "A company, and who pays for it",
+      "The balance sheet",
+      "The income statement",
+      "The cash flow statement",
+      "The rules behind the numbers",
+    ] as const,
+  },
+} as const;

@@ -1,0 +1,264 @@
+/* The Widget's frame: the one lit object on the page. Kinds below 30rem of
+   room draw their narrow layout from `@container widget`. */
+
+.widget {
+  container: widget / inline-size;
+  position: relative;
+  display: grid;
+  row-gap: 1.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(1rem, 0.5rem + 2vw, 1.75rem);
+  border-radius: var(--radius-4);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.title {
+  max-inline-size: 20em;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  text-wrap: balance;
+}
+
+/* Fixed proportions, so the server's drawing and the browser's are the same size. */
+.box {
+  position: relative;
+  aspect-ratio: var(--aspect-wide);
+  min-inline-size: 0;
+}
+
+@container widget (width < 30rem) {
+  .box {
+    aspect-ratio: var(--aspect-narrow, auto);
+  }
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-accent-text);
+}
+
+.icon {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem 2.5rem;
+}
+
+.control {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.controlLabel {
+  padding: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+}
+
+.output {
+  font-size: var(--text-lead);
+  line-height: 1.1;
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* A native range: the keyboard and single-pointer way to every amount. */
+.range {
+  --track: 0.25rem;
+  --thumb: 1.375rem;
+  --stop: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p, 0));
+  grid-column: 1 / -1;
+  display: block;
+  inline-size: 100%;
+  block-size: var(--target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  appearance: none;
+}
+
+.range::-webkit-slider-runnable-track {
+  block-size: var(--track);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--stop),
+    var(--color-edge) var(--stop)
+  );
+}
+
+.range::-webkit-slider-thumb {
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  margin-block-start: calc((var(--track) - var(--thumb)) / 2);
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-accent);
+  appearance: none;
+}
+
+.range::-moz-range-track {
+  block-size: var(--track);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-edge);
+}
+
+.range::-moz-range-progress {
+  block-size: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.range:active::-webkit-slider-thumb {
+  background: var(--color-accent-lo);
+}
+
+.range:active::-moz-range-thumb {
+  background: var(--color-accent-lo);
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The Chatbot has its finger on this control. */
+.pointing {
+  grid-column: 1 / -1;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-accent-text);
+}
+
+.control[data-pointed]::before,
+.switch[data-pointed]::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-3);
+  background: var(--color-accent-wash);
+  pointer-events: none;
+}
+
+.switch {
+  position: relative;
+  display: grid;
+  row-gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--target);
+  padding-inline: 0.875rem 1rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  font-weight: var(--font-weight-ui);
+  cursor: pointer;
+}
+
+.option input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+  font-weight: var(--font-weight-strong);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.sample {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .range {
+    appearance: auto;
+  }
+  .control[data-pointed]::before,
+  .switch[data-pointed]::before {
+    border-color: Highlight;
+  }
+}

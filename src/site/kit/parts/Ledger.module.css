@@ -1,0 +1,107 @@
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem 2rem;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.name {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  --c: var(--color-cart);
+  display: grid;
+  grid-template-columns: 0.5rem minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
+  align-items: center;
+  min-block-size: 1.625rem;
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
+  border-radius: var(--radius-1);
+}
+
+.row[data-series="equity"] {
+  --c: var(--color-equity);
+}
+.row[data-series="cash"] {
+  --c: var(--color-cash);
+}
+.row[data-series="machine"] {
+  --c: var(--color-machine);
+}
+.row[data-series="owes"] {
+  --c: var(--color-owes);
+}
+
+.row[data-lit] {
+  background: var(--color-wash-strong);
+}
+
+.row[data-zero] {
+  color: var(--color-ink-quiet);
+}
+
+.swatch {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.rowName {
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--color-ink-quiet);
+  font-size: var(--text-micro);
+}
+
+.amount {
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.row[data-zero] .amount {
+  font-weight: var(--font-weight-ui);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block-start: 0.25rem;
+  border-block-start: 1px solid var(--color-line);
+  font-weight: var(--font-weight-ui);
+}
+
+@media (forced-colors: active) {
+  .swatch {
+    border: 1px solid CanvasText;
+  }
+  .row[data-lit] {
+    outline: 1px solid Highlight;
+  }
+}

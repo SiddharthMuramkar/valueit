@@ -1,0 +1,160 @@
+.bars {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  block-size: 100%;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+}
+
+.bars[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2rem;
+}
+
+/* Each group sizes its own rows: narrow, the bar goes under the name. */
+.group {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.group[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.groupName {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.rows {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  --c: var(--color-cart);
+  display: grid;
+  grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr) minmax(4.5rem, auto);
+  column-gap: 0.75rem;
+  align-items: center;
+  min-block-size: 1.75rem;
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
+  border-radius: var(--radius-1);
+}
+
+.row[data-series="equity"] {
+  --c: var(--color-equity);
+}
+.row[data-series="cash"] {
+  --c: var(--color-cash);
+}
+.row[data-series="machine"] {
+  --c: var(--color-machine);
+}
+.row[data-series="owes"] {
+  --c: var(--color-owes);
+}
+
+.row[data-lit] {
+  background: var(--color-wash-strong);
+}
+
+.name {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  color: var(--color-ink-quiet);
+}
+
+.track {
+  position: relative;
+  block-size: 0.75rem;
+}
+
+/* The zero line: everything to its right is above zero. */
+.track::before {
+  content: "";
+  position: absolute;
+  inset-block: -0.25rem;
+  inset-inline-start: calc(var(--floor) * 100%);
+  border-inline-start: 1px dotted var(--color-edge);
+}
+
+.track[data-empty]::before {
+  content: none;
+}
+
+.bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc((var(--floor) + var(--o)) * 100%);
+  inline-size: max(calc(var(--v) * 100%), 1px);
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.row[data-hollow] .bar {
+  background: transparent;
+  border: 1.5px dashed var(--c);
+}
+
+.figure {
+  justify-self: end;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: var(--font-weight-ui);
+  text-align: end;
+}
+
+.mark {
+  font-size: var(--text-micro);
+  color: var(--color-ink-quiet);
+}
+
+.row[data-strong] .name,
+.row[data-strong] .figure {
+  font-weight: var(--font-weight-strong);
+}
+
+@container (width < 26rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .track[data-empty] {
+    display: none;
+  }
+}
+
+@container widget (width < 30rem) {
+  .bars[data-columns="2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+}

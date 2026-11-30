@@ -1,0 +1,78 @@
+/* The message box: 44px tall, growing to five lines and then scrolling. In a
+   recording it is sunken and closed, with the sentence that says why under
+   it. Where a browser cannot size a field to its words, it stays one line
+   tall and scrolls. */
+.messageBox {
+  display: grid;
+  row-gap: var(--s2);
+  min-inline-size: 0;
+}
+
+/* Send keeps to the foot of the box as it grows. */
+.row {
+  display: flex;
+  align-items: end;
+  gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.field {
+  /* One line sits in the middle of the 44px. */
+  --pad-block: calc((var(--target) - 1lh - 2px) / 2);
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--target);
+  max-block-size: calc(5lh + 2 * var(--pad-block) + 2px);
+  field-sizing: content;
+  padding: var(--pad-block) var(--s4);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background-color: var(--color-raised);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink);
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+.field::placeholder {
+  color: var(--color-ink-quiet);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .field:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* In a recording: sunken, a line for an edge, and nothing to type. */
+.field:disabled {
+  border-color: var(--color-line);
+  background-color: var(--color-sunken);
+  cursor: not-allowed;
+}
+
+.closed {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+@media (forced-colors: active) {
+  .field:disabled {
+    border-color: GrayText;
+  }
+}

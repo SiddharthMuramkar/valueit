@@ -1,6 +1,6 @@
 .widgetTabs {
   display: grid;
-  gap: 1rem;
+  gap: var(--s4);
   min-inline-size: 0;
 }
 
@@ -18,13 +18,19 @@
   initial-value: 0px;
 }
 
+/* Its lower line runs under the tabs; the current tab's bar sits on it. The
+   line is a background, so it stays put while the tabs scroll, and it starts
+   and ends with the tabs, inside the room kept for the focus ring. */
 .strip {
   --fade-size: 2.5rem;
   display: flex;
-  gap: 1.5rem;
+  gap: var(--s5);
   min-inline-size: 0;
-  margin-inline: -0.5rem;
-  padding: 0.25rem 0.5rem;
+  margin-inline: calc(var(--s2) * -1);
+  padding: var(--s1) var(--s2) 0;
+  background:
+    linear-gradient(var(--color-line), var(--color-line)) 50% 100% /
+    calc(100% - 2 * var(--s2)) 1px no-repeat;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-padding-inline: var(--fade-size);
@@ -69,12 +75,13 @@
   }
 }
 
+/* Text tabs: quiet ink, ink on hover. */
 .tab {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
   min-block-size: var(--target);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
@@ -95,31 +102,33 @@
 .tab::before {
   content: "";
   position: absolute;
-  inset: 0.375rem -0.5rem;
+  inset: 0.375rem calc(var(--s2) * -1);
   border-radius: var(--radius-2);
   transition: background-color var(--t-fast) var(--ease-out);
 }
 
-.tab:hover {
-  color: var(--color-ink);
-}
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--color-ink);
+  }
 
-.tab:hover::before {
-  background: var(--color-wash);
+  .tab:hover::before {
+    background-color: var(--color-wash);
+  }
 }
 
 .tab:active::before {
-  background: var(--color-wash-strong);
+  background-color: var(--color-wash-strong);
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
   border-radius: var(--radius-1);
 }
 
-/* Selected: brighter words and an underline. Shape, not colour alone, and
-   nothing that changes the tab's size. */
+/* The current tab: ink words and a 2px ink bar on the row's lower line.
+   Shape, not colour alone, and nothing that changes the tab's size. */
 .tab[aria-selected="true"] {
   color: var(--color-ink);
 }
@@ -128,26 +137,59 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 2px solid currentColor;
-  border-radius: 1px;
+  border-block-end: 2px solid var(--color-ink);
 }
 
+/* "Built for you": a solid tag, something true now. Its edge is invisible
+   here; forced colours draw it. */
 .tag {
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.5rem;
+  padding-inline: var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  background-color: var(--color-wash-strong);
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
+  color: var(--color-ink);
 }
 
-.tab[aria-selected="true"] .tag {
-  border-color: var(--color-edge);
-  color: var(--color-ink);
+/* A tab that arrives later flashes its name once. */
+.name {
+  margin-inline: -0.125em;
+  padding-inline: 0.125em;
+  border-radius: var(--radius-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab[data-arrived] .name {
+    animation: arrived 1.2s var(--ease-out) both;
+  }
+}
+
+@keyframes arrived {
+  from {
+    background-color: var(--color-wash-strong);
+  }
+
+  to {
+    background-color: transparent;
+  }
 }
 
 .panel {
   min-inline-size: 0;
+}
+
+@media (forced-colors: active) {
+  .strip {
+    border-block-end: 1px solid CanvasText;
+  }
+
+  .tab[aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
 }

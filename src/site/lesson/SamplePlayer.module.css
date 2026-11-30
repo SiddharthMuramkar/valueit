@@ -192,8 +192,7 @@
   }
 
   .messageBox {
-    display: grid;
-    row-gap: var(--s2);
+    display: block;
     padding: var(--s4) var(--s5);
     border-block-start: 1px solid var(--color-line);
   }
@@ -201,38 +200,6 @@
   .pane {
     border-end-start-radius: 0;
   }
-}
-
-.messageRow {
-  display: flex;
-  gap: var(--s2);
-  min-inline-size: 0;
-}
-
-.messageField {
-  flex: 1;
-  min-inline-size: 0;
-  min-block-size: var(--target);
-  padding-inline: var(--s4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-2);
-  background-color: var(--color-sunken);
-  font: inherit;
-  font-size: var(--text-ui);
-  color: var(--color-ink-quiet);
-  cursor: not-allowed;
-}
-
-.messageField::placeholder {
-  color: var(--color-ink-quiet);
-}
-
-.closed {
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
 }
 
 ::view-transition-group(sample-stage) {

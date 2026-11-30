@@ -13,10 +13,9 @@ function client() {
 /** The real path: OpenAI's own SDK and the Responses API. */
 export const openAi: ModelPath = {
   async teach(turn) {
-    const openAi = client();
     let response: OpenAI.Responses.Response;
     try {
-      response = await openAi.responses.create({
+      response = await client().responses.create({
         model,
         reasoning: { effort: effort.teach },
         // Standard processing: no paid speed lane.

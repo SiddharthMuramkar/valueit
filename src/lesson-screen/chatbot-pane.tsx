@@ -182,14 +182,14 @@ function Thinking() {
 }
 
 /** Nothing was saved, so trying again carries on from the last saved turn. */
-const comeThrough =
+const didNotComeThrough =
   "The Chatbot’s reply did not come through, so nothing was saved.";
 
 /** What the Student is told when a turn comes to nothing. */
 const tryAgainWording: Record<TryAgain, string> = {
-  failed: comeThrough,
-  "cut short": comeThrough,
-  empty: comeThrough,
+  failed: didNotComeThrough,
+  "cut short": didNotComeThrough,
+  empty: didNotComeThrough,
   stopped:
     "The Chatbot cannot answer right now. This is not your fault, and your Lesson is saved as you left it. Try again later. If it keeps happening, tell the owner.",
 };

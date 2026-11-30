@@ -12,7 +12,8 @@ import styles from "./Access.module.css";
 
 /**
  * §7. How to get in: two sentences on the left; on the split line the three
- * steps, then the page's last filled button.
+ * steps, then "Ask for access" as this view's one primary button, with the
+ * laptop note small beside it.
  */
 export function Access() {
   return (
@@ -22,7 +23,7 @@ export function Access() {
           <div className={styles.second}>
             <Steps labelledBy="access-title" ruleAbove steps={accessSteps} />
             <div className={styles.go}>
-              <ButtonLink href={accessButton.href} variant="outline">
+              <ButtonLink href={accessButton.href} variant="primary">
                 {accessButton.label}
               </ButtonLink>
               <p className={styles.device}>{shared.needsLaptop}</p>

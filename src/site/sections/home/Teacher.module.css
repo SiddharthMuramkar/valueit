@@ -1,7 +1,25 @@
+/* The h2, then the paragraph under it; from 64rem the paragraph moves to the
+   split line, on the h2's first baseline, over the Widget's pane. */
 .intro {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: var(--s4);
   margin-block-end: var(--s5);
+}
+
+@container page (width >= 64rem) {
+  .intro {
+    grid-template-columns: var(--split-columns);
+    align-items: baseline;
+  }
+
+  .intro > :first-child {
+    grid-column: text;
+  }
+
+  .intro > :last-child {
+    grid-column: second;
+  }
 }
 
 .frame {
@@ -39,48 +57,9 @@
   transition: opacity var(--t-base) var(--ease-out);
 }
 
-/* An outline button: the edge at rest, a wash on hover, sinks when pressed. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--s2);
-  text-align: start;
-  min-block-size: var(--target);
-  padding-inline: var(--s5);
-  border: 1px solid var(--color-edge);
-  border-radius: var(--radius-2);
-  background: transparent;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--t-fast) var(--ease-out),
-    translate var(--t-press) var(--ease-out);
-
-  &:active {
-    background-color: var(--color-wash-strong);
-    translate: 0 1px;
-  }
-}
-
-@media (hover: hover) {
-  .button:hover {
-    background-color: var(--color-wash);
-  }
-}
-
 .stagePane {
   display: grid;
   row-gap: var(--s4);
-}
-
-.stagePane > .widget {
-  padding: 0;
 }
 
 /* The Chatbot's hand: a turn icon and the line, in quiet ink, its room kept. */
@@ -123,10 +102,4 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-@media (forced-colors: active) {
-  .button {
-    border-color: ButtonText;
-  }
 }

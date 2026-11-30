@@ -4,18 +4,24 @@ import { Prose } from "@/site/ui/Prose";
 import { RuledRows } from "@/site/ui/RuledRows";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
+import { laterTagsDescribedBy } from "./LaterTags";
 import styles from "./Wait.module.css";
 import { WaitLive } from "./WaitLive";
 
 /**
- * §5. Honest times in a ruled table on the left; on the split line, the
- * balance sheet lying flat with Maya's own money movable, and the thinking
- * line. "Show the wait" runs to 0:30 while the Widget keeps working.
+ * §5. The three honest times as ruled rows, then the paragraph, kept in view
+ * beside the stage; on the split line, the balance sheet lying flat with
+ * Maya's own money movable, and the thinking row under it. "Show the wait"
+ * runs to 0:30 while the Widget keeps working.
  */
 export function Wait() {
   return (
-    <Section id="the-wait" labelledBy="wait-title">
-      <Split second={<WaitLive />}>
+    <Section
+      id="the-wait"
+      labelledBy="wait-title"
+      describedBy={laterTagsDescribedBy}
+    >
+      <Split sticky="text" second={<WaitLive />}>
         <div className={styles.text}>
           <Heading level={2} size="title" id="wait-title">
             {home.wait.h2}

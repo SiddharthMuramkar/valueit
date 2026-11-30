@@ -26,7 +26,7 @@ export function HeroLive() {
           className={styles.stage}
           title={<span className={styles.title}>{home.hero.widgetTitle}</span>}
           titleLevel={2}
-          slot={<SampleLabel text={shared.sampleLabel} />}
+          slot={<SampleLabel text={shared.sampleLabel} first />}
         >
           <div className={styles.play}>
             <Widget

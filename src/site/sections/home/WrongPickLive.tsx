@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
+import { registry } from "@/site/kit/registry";
 import { Widget } from "@/site/kit/Widget";
 import { TestIntuition, type TestIntuitionAnswers } from "@/site/lesson/parts";
+import { buttonClasses } from "@/site/ui/ButtonLink";
 import { Stage } from "@/site/ui/Stage";
-import { SampleLabel } from "./SampleLabel";
+import { LaterTags } from "./LaterTags";
 import { withoutVerdict } from "./sentences";
 import styles from "./WrongPick.module.css";
 
@@ -34,10 +36,11 @@ const answers: TestIntuitionAnswers = [
 ];
 
 /**
- * The stage of "A wrong pick is a step". Until a pick the split is a named
- * plan. A wrong pick lets the Chatbot's hand draw the bank's slot only, up to
- * its 5,000, so Maya's share stays open; the right pick draws the whole split.
- * "Ask it again" starts over. Nothing is counted.
+ * The stage of "A wrong pick is a step": its title and tags in its head,
+ * then the payment-order Widget, held for the question until a pick, then
+ * the Test intuition. A wrong pick lets the Chatbot's hand draw the bank's
+ * slot only, up to its 5,000, so Maya's share stays open; the right pick
+ * draws the whole split. "Ask it again" starts over. Nothing is counted.
  */
 export function WrongPickLive() {
   const [round, setRound] = useState(0);
@@ -49,7 +52,7 @@ export function WrongPickLive() {
     if (round > 0) question.current?.querySelector("button")?.focus();
   }, [round]);
   return (
-    <Stage slot={<SampleLabel text={home.recordingShort} />}>
+    <Stage title={registry["sale-split"].title} tag={<LaterTags />}>
       <div className={styles.play}>
         <Widget
           key={round}
@@ -61,7 +64,7 @@ export function WrongPickLive() {
             pick === "right" ? "done" : pick === "wrong" ? "first" : "plan"
           }
           headingLevel={3}
-          className={styles.widget}
+          showTitle={false}
         />
         <p
           className={styles.drawn}
@@ -83,7 +86,7 @@ export function WrongPickLive() {
         <div className={styles.resetRow} data-shown={picked || undefined}>
           <button
             type="button"
-            className={styles.reset}
+            className={buttonClasses("quiet")}
             aria-hidden={!picked}
             tabIndex={picked ? undefined : -1}
             onClick={() => {

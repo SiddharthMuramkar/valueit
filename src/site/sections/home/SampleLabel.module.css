@@ -31,3 +31,10 @@
 .wide {
   max-inline-size: none;
 }
+
+/* On a narrow stage the label takes the full line, so it wraps less. */
+@container stage (width < 30rem) {
+  .label {
+    max-inline-size: none;
+  }
+}

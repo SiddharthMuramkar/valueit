@@ -277,9 +277,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  /* Sentences to read: 16px on phones, ui size from 40rem. */
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
 }
 
 .end {
@@ -328,8 +328,8 @@
 
 .result {
   display: block;
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   color: var(--color-ink-quiet);
   font-variant-numeric: tabular-nums lining-nums;
 }

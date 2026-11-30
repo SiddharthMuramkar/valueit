@@ -454,9 +454,33 @@
 /* A narrow Widget is read on a phone: its sentences at least 16 px. */
 @container widget (width < 30rem) {
   .sample,
-  .hand {
+  .hand,
+  .sampleFoot {
     font-size: max(1rem, var(--text-ui));
     line-height: 1.5;
+  }
+}
+
+/* On a phone the head keeps only "Sample."; the rest of the note is a
+   quiet footnote after the controls. A screen reader hears it once, in the head. */
+.sampleFoot {
+  display: none;
+  margin: 0;
+  color: var(--color-ink-quiet);
+}
+
+@container widget (width < 30rem) {
+  .sampleRest {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sampleFoot {
+    display: block;
   }
 }
 

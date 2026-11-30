@@ -81,7 +81,10 @@ describe("<Widget /> shell", () => {
     const hidden = /<span class="([^"]*)">([^<]*)<\/span><\/p>/.exec(short);
     expect(hidden?.[1]).toMatch(/visuallyHidden/);
     expect(hidden?.[2]).toBe(rest);
-    expect(markup).toContain(`<b>${first}</b> ${rest}`);
+    expect(markup).toMatch(/<b>Sample\.<\/b> <span class="[^"]*sampleRest/);
+    expect(markup).toMatch(
+      /<p class="[^"]*sampleFoot[^"]*" aria-hidden="true">/,
+    );
   });
 
   test("keeps one polite, atomic status, empty on the server", () => {

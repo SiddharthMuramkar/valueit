@@ -357,9 +357,10 @@
   );
   inset-inline: 0 var(--depth);
   display: grid;
-  justify-items: center;
+  justify-items: end;
   row-gap: 0.125rem;
-  text-align: center;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 

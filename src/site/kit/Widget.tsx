@@ -342,7 +342,7 @@ export function Widget({
               {sampleNote === "short" ? (
                 <span className={styles.visuallyHidden}>{sampleRest}</span>
               ) : (
-                sampleRest
+                <span className={shell.sampleRest}>{sampleRest}</span>
               )}
             </p>
           ) : null}
@@ -409,6 +409,11 @@ export function Widget({
         >
           {words.shell.reset}
         </button>
+      ) : null}
+      {sample && sampleNote === "full" ? (
+        <p className={shell.sampleFoot} aria-hidden="true">
+          {sampleRest}
+        </p>
       ) : null}
     </figure>
   );

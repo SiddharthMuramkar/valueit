@@ -19,9 +19,11 @@ export const home = {
       "Five Topics planned, about 137 Lessons",
       "About 25 minutes a Lesson",
       "One idea at a time",
-      "By invitation. Ask with your Google account.",
+      "Opening, by invitation",
     ],
     factsName: "Facts",
+    sampleLink: "Go through a sample Lesson",
+    askNote: "By invitation. Ask with your Google account.",
   },
 
   problem: {
@@ -40,7 +42,7 @@ export const home = {
     /** Sentences 2, 3 and 4 link to the sections that answer them. */
     xrefs: [
       "A wrong pick is a step",
-      "Chatbot and Widget, one teacher",
+      "See the Chatbot change the Widget, below",
       "Drag the bank loan, at the top",
     ],
   },

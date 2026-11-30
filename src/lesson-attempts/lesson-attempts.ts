@@ -193,10 +193,14 @@ export function asRecorded(
 export async function goOn(
   student: Person,
   lesson: number,
-  expectedId?: string | null,
+  expectedNumber?: string | null,
 ) {
   const attempt = await findAttempt(student, lesson);
-  if (!attempt || attempt.finished || (expectedId && expectedId !== attempt.id))
+  if (
+    !attempt ||
+    attempt.finished ||
+    (expectedNumber && expectedNumber !== String(attempt.number))
+  )
     return false;
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
@@ -282,11 +286,25 @@ export async function leaveAmounts(
   student: Person,
   lesson: number,
   sent: AmountsOnScreen,
-  expectedId?: string | null,
+  expectedNumber?: string | null,
 ) {
-  const attempt = await findAttempt(student, lesson);
-  if (attempt && (!expectedId || expectedId === attempt.id))
-    await saveAmountsLeft(attempt.id, attempt.widgets, sent);
+  // Saving may finish after Take again. Apply the move to its original attempt.
+  const number = expectedNumber == null ? undefined : Number(expectedNumber);
+  if (
+    number !== undefined &&
+    (!Number.isInteger(number) || number < 1 || number > 2147483647)
+  )
+    return;
+  const attempt = await findAttempt(student, lesson, number);
+  if (!attempt) return;
+  const visible = attempt.finished
+    ? attempt.widgets
+    : attempt.widgets.slice(-1);
+  for (const widget of visible) {
+    if (Object.hasOwn(sent, widget.surfaceId)) {
+      await saveAmountsLeft(attempt.id, [widget], sent);
+    }
+  }
 }
 
 export async function findAttempt(

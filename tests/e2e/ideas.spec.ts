@@ -475,7 +475,7 @@ test("the position and the picks survive a closed tab", async ({
   await expect(saidOn(again.page)).toHaveCount(7);
 });
 
-test("finishing opens the next published Lesson, and taking it again preserves the earlier Lesson", async ({
+test("finishing opens the next published Lesson, and taking it again preserves the earlier Lesson attempt", async ({
   newStudent,
   anotherStudent,
 }) => {
@@ -518,7 +518,7 @@ test("finishing opens the next published Lesson, and taking it again preserves t
         response.url().endsWith("/amounts") && response.status() === 204,
     );
     await loan.fill("8000");
-    const oldAttemptId = (await amountsSaved).request().headers()[
+    const oldAttemptNumber = (await amountsSaved).request().headers()[
       "x-lesson-attempt"
     ];
     const conversation = await saidOn(page).allTextContents();
@@ -548,12 +548,30 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await expect(answerOn(page, secondRight)).toContainText("Right");
     expect(turns).toEqual([]);
 
-    await page.getByRole("button", { name: "Take again" }).click();
-    await expect(page.getByText("Idea 1 of 5")).toBeVisible();
+    // Delay the final saved amount until the retake has opened in the same tab.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${lessonOne}/amounts`, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const finalSave = page.waitForResponse((response) =>
+      response.url().endsWith("/amounts"),
+    );
+    await loan.fill("7000");
+    try {
+      await page.getByRole("button", { name: "Take again" }).click();
+      await expect(page.getByText("Idea 1 of 5")).toBeVisible();
+    } finally {
+      release();
+    }
+    expect((await finalSave).status()).toBe(204);
     await expect(saidOn(page)).toHaveCount(1);
     // A message from the still-open earlier tab cannot enter the new conversation.
     const stale = await page.request.post(turnAddress, {
-      headers: { "X-Lesson-Attempt": oldAttemptId },
+      headers: { "X-Lesson-Attempt": oldAttemptNumber },
       data: {
         did: { kind: "said", words: "A question from my earlier attempt" },
       },
@@ -571,7 +589,7 @@ test("finishing opens the next published Lesson, and taking it again preserves t
         name: "The cart's balance sheet",
       }),
     ).toBeVisible();
-    await expect(loan).toHaveValue("8000");
+    await expect(loan).toHaveValue("7000");
     expect(turns.length).toBe(beforeArchive);
     const archivedURL = page.url();
     await anotherStudent.page.goto(archivedURL);

@@ -1,5 +1,6 @@
 import { requireApproved } from "@/access/access";
 import { lessonNumber } from "@/course/accounting-101";
+import { attemptHeader } from "@/lesson-attempts/exchange";
 import { goOn, isOpen } from "@/lesson-attempts/lesson-attempts";
 
 /**
@@ -20,7 +21,7 @@ export async function POST(
   const wentOn = await goOn(
     student,
     lesson,
-    request.headers.get("X-Lesson-Attempt"),
+    request.headers.get(attemptHeader),
   );
   return new Response(null, { status: wentOn ? 204 : 409 });
 }

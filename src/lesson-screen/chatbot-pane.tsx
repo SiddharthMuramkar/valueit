@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  attemptHeader,
   type Exchange,
   longestMessage,
   mayGoOn,
@@ -25,7 +26,7 @@ import { useTurns } from "./widget-pane";
 
 type Props = {
   archived: boolean;
-  attemptId: string;
+  attemptNumber: number;
   /** Where a Lesson turn is sent. */
   turnAddress: string;
   /** The conversation as saved. */
@@ -46,7 +47,7 @@ type Props = {
  */
 export function ChatbotPane({
   archived,
-  attemptId,
+  attemptNumber,
   turnAddress,
   saved,
   toOpen,
@@ -74,7 +75,7 @@ export function ChatbotPane({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Lesson-Attempt": attemptId,
+            [attemptHeader]: String(attemptNumber),
           },
           // The Chatbot sees what the Student has set on the Widget.
           body: JSON.stringify({ did, amounts: turns.amounts() }),
@@ -99,7 +100,7 @@ export function ChatbotPane({
       setAnswering(undefined);
       turns.ended(ended);
     },
-    [turnAddress, turns, attemptId],
+    [turnAddress, turns, attemptNumber],
   );
 
   // A pick in the Widget pane is a turn like any other.
@@ -186,7 +187,7 @@ export function ChatbotPane({
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
-            <GoOn address={goOnAddress} attemptId={attemptId} />
+            <GoOn address={goOnAddress} attemptNumber={attemptNumber} />
           )}
           {answering && (
             <p className="text-muted-foreground">The Chatbot is thinking…</p>
@@ -261,7 +262,13 @@ function whatTheStudentDid(did: Exclude<StudentDid, { kind: "opened" }>) {
  * Go on: moves the Student to the next idea, which the Chatbot then opens, or
  * to "What to keep". The page then shows where things stand.
  */
-function GoOn({ address, attemptId }: { address: string; attemptId: string }) {
+function GoOn({
+  address,
+  attemptNumber,
+}: {
+  address: string;
+  attemptNumber: number;
+}) {
   const router = useRouter();
   const [going, startGoing] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -270,7 +277,7 @@ function GoOn({ address, attemptId }: { address: string; attemptId: string }) {
     setFailed(false);
     startGoing(async () => {
       const response = await fetch(address, {
-        headers: { "X-Lesson-Attempt": attemptId },
+        headers: { [attemptHeader]: String(attemptNumber) },
         method: "POST",
         redirect: "manual",
       }).catch(() => undefined);

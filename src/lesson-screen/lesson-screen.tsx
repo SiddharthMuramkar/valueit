@@ -91,8 +91,8 @@ export function LessonScreen({
       >
         <WidgetStage
           saved={onScreen(attempt.widgets)[0]}
-          amountsAddress={archived ? undefined : `${lessonAddress}/amounts`}
-          attemptId={attempt.id}
+          amountsAddress={`${lessonAddress}/amounts`}
+          attemptNumber={attempt.number}
         >
           <section aria-label="Chatbot" className="flex min-h-0 flex-col">
             <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
@@ -107,7 +107,7 @@ export function LessonScreen({
             </div>
             <ChatbotPane
               archived={archived}
-              attemptId={attempt.id}
+              attemptNumber={attempt.number}
               turnAddress={`${lessonAddress}/turn`}
               saved={attempt.conversation}
               toOpen={!finished && !hasOpenedIdea(attempt)}
@@ -132,7 +132,11 @@ export function LessonScreen({
                   <summary className="cursor-pointer">
                     Earlier Widget {index + 1}
                   </summary>
-                  <WidgetStage saved={widget} attemptId={attempt.id}>
+                  <WidgetStage
+                    saved={widget}
+                    attemptNumber={attempt.number}
+                    amountsAddress={`${lessonAddress}/amounts`}
+                  >
                     <WidgetPane />
                   </WidgetStage>
                 </details>

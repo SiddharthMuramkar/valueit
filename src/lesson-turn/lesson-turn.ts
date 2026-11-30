@@ -30,10 +30,11 @@ export async function takeTurn(
   lesson: number,
   asked: TurnAsked,
   amounts: AmountsOnScreen = {},
-  expectedId?: string | null,
+  expectedNumber?: string | null,
 ): Promise<Exchange | undefined> {
   const attempt = await attemptAt(student, lesson);
-  if (expectedId && attempt.id !== expectedId) return undefined;
+  if (expectedNumber && String(attempt.number) !== expectedNumber)
+    return undefined;
   // The amounts the Student left are theirs, whatever the turn comes to.
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
   // Code marks a pick right or wrong. The Chatbot is told, and explains it.

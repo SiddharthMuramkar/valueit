@@ -1,5 +1,8 @@
 import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
+/** The Lesson attempt on the sending page, including saves delayed by navigation. */
+export const attemptHeader = "X-Lesson-Attempt";
+
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
   /** Opened the idea they are on: the Lesson's first, or the next after Go on. */

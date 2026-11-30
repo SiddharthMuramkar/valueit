@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { requireApproved } from "@/access/access";
 import { lessonNumber } from "@/course/accounting-101";
+import { attemptHeader } from "@/lesson-attempts/exchange";
 import { isOpen, leaveAmounts } from "@/lesson-attempts/lesson-attempts";
 import { amountsOnScreen } from "@/widgets/amounts";
 
@@ -26,7 +27,7 @@ export async function POST(
     student,
     lesson,
     sent.data.amounts,
-    request.headers.get("X-Lesson-Attempt"),
+    request.headers.get(attemptHeader),
   );
   return new Response(null, { status: 204 });
 }

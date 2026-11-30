@@ -16,6 +16,7 @@ import type {
   StudentDid,
   TurnAsked,
 } from "@/lesson-attempts/exchange";
+import { attemptHeader } from "@/lesson-attempts/exchange";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
 
@@ -76,14 +77,14 @@ export const usePaneTurns = () => useContext(PaneTurnsContext);
 export function WidgetStage({
   saved,
   amountsAddress,
-  attemptId,
+  attemptNumber,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
   saved?: SavedWidget;
   /** Where the amounts the Student leaves are saved. */
-  amountsAddress?: string;
-  attemptId: string;
+  amountsAddress: string;
+  attemptNumber: number;
   children: ReactNode;
 }) {
   const [building, setBuilding] = useState(false);
@@ -150,7 +151,7 @@ export function WidgetStage({
 
   useEffect(() => {
     const surface = shown?.surface;
-    if (!surface || !amountsAddress) return;
+    if (!surface) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
     const save = () => {
       waiting = undefined;
@@ -158,7 +159,7 @@ export function WidgetStage({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Lesson-Attempt": attemptId,
+          [attemptHeader]: String(attemptNumber),
         },
         body: JSON.stringify({ amounts: { [surface.id]: amountsOn(surface) } }),
         keepalive: true,
@@ -187,7 +188,7 @@ export function WidgetStage({
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [shown, amountsAddress, attemptId]);
+  }, [shown, amountsAddress, attemptNumber]);
 
   return (
     <TurnsContext value={turns}>

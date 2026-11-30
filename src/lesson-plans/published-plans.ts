@@ -71,15 +71,21 @@ export function readPlan(markdown: string): LessonPlan {
   );
 }
 
+/** The approved Plan files shipped with this deployment, by Lesson number. */
+function planFiles(topic: string) {
+  const folder = path.join(process.cwd(), "docs/lesson-plans", topic);
+  const files = new Map<number, string>();
+  for (const file of readdirSync(folder)) {
+    const numbered = /^(\d{2})-.+\.md$/.exec(file);
+    if (numbered) files.set(Number(numbered[1]), path.join(folder, file));
+  }
+  return files;
+}
+
 /** The repo's Plan for a Lesson, as written: `<topic>/<NN>-<slug>.md`. */
 function planInRepo(topic: string, lesson: number) {
-  const folder = path.join(process.cwd(), "docs/lesson-plans", topic);
-  const numbered = `${String(lesson).padStart(2, "0")}-`;
-  const file = readdirSync(folder).find(
-    (name) => name.startsWith(numbered) && name.endsWith(".md"),
-  );
-  if (!file) return undefined;
-  return readFileSync(path.join(folder, file), "utf8");
+  const file = planFiles(topic).get(lesson);
+  return file && readFileSync(file, "utf8");
 }
 
 /** The Lessons whose Plan has been published. A new file must pass publication
@@ -90,12 +96,7 @@ export async function lessonsWithPlans(topic: string) {
     .from(lessonPlanVersions)
     .where(eq(lessonPlanVersions.topic, topic));
   const ready = new Set(published.map(({ lesson }) => lesson));
-  for (const file of readdirSync(
-    path.join(process.cwd(), "docs/lesson-plans", topic),
-  )) {
-    const numbered = /^(\d{2})-.+\.md$/.exec(file);
-    if (!numbered) continue;
-    const lesson = Number(numbered[1]);
+  for (const lesson of planFiles(topic).keys()) {
     if (ready.has(lesson)) continue;
     try {
       await latestPlanVersion(topic, lesson);

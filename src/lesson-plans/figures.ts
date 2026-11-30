@@ -21,24 +21,33 @@ export function roundTo(value: number, decimals: number) {
 }
 
 // Whether a figure a Plan states is the worked figure at the decimals it is
-// written to: within half a unit of its last written decimal. A worked figure
-// on a half may be written either way, so 1.005 as 1.01 or 1.00 and −2.5 as
-// −3 or −2. Rounding the worked figure and comparing refused 1.01 and −3,
-// because binary floating point holds 1.005 just below it and Math.round
-// takes −2.5 up to −2. The allowance on top is for floating point alone: the
-// 1e-9 the check has always allowed, and a million-millionth of the larger
-// figure.
+// written to: within half a unit of its last written decimal, so a figure
+// wrong at those decimals fails. A worked figure on a half may be written
+// either way, so 1.005 as 1.01 or 1.00 and −2.5 as −3 or −2. Rounding the
+// worked figure and comparing refused 1.01 and −3, because binary floating
+// point holds 1.005 just below it and Math.round takes −2.5 up to −2.
 //
-// Stored Plan versions are read again with the current reader, so this check
-// only ever accepts more correct Plans than the rounding one did: every figure
-// that passed it is within half a unit and that allowance. Every Plan stored
-// today still reads.
+// The only allowance beyond the half unit is two Number.EPSILONs times the
+// larger of the two figures: two to four units in its last binary place.
+// That is what floating point needs and no more. Each figure, held as a
+// double, may be half a unit in that place from the decimal it stands for,
+// and this comparison rounds as well. Beside a figure written to 14
+// significant figures or fewer the allowance is far less than a unit of its
+// last decimal, so one unit off always fails; only from 15, near the
+// precision of a double, can it pass.
+//
+// Stored Plan versions are read again with the current reader. Every figure
+// the rounding check passed still passes, as a unit test sweeps, except one
+// written to nine or more decimals that its 1e-9 slack let through although
+// it was wrong at them. No stored Plan writes so many, so every one still
+// reads.
 export function agreesAtDecimalsWritten(
   worked: number,
   { value, decimals }: Pick<Figure, "value" | "decimals">,
 ) {
   const halfUnit = 0.5 / 10 ** decimals;
-  const allowance = 1e-9 + 1e-12 * Math.max(Math.abs(worked), Math.abs(value));
+  const allowance =
+    2 * Number.EPSILON * Math.max(Math.abs(worked), Math.abs(value));
   return Math.abs(worked - value) <= halfUnit + allowance;
 }
 

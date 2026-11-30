@@ -368,9 +368,8 @@ test.describe("a Widget held for a question", () => {
   }) => {
     await arrive(page, "/sample-lesson");
     await page
-      .getByRole("tablist", { name: sampleLesson.controls.name })
-      .getByRole("tab")
-      .nth(4)
+      .getByRole("list", { name: sampleLesson.controls.name })
+      .getByRole("button", { name: "5", exact: true })
       .click();
     const held = page.locator('figure[data-widget="sale-split"]');
     await expect(held).toHaveAttribute("data-build", "plan");

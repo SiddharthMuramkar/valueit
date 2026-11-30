@@ -63,7 +63,9 @@ export type CheckedReply =
 
 /**
  * Checks the Chatbot's reply before anything of it is shown: its Widget
- * against the Building blocks, and against ValueIt's rules.
+ * against the Building blocks, against what is already on screen, and against
+ * ValueIt's rules. OpenAI's own report that a reply was cut short is read at
+ * the AI services boundary: such a reply never reaches the check.
  */
 export function checkReply(reply: string): CheckedReply {
   const { parser } = widgetProcessor();

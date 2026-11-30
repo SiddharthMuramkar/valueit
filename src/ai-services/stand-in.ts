@@ -38,7 +38,7 @@ export const standIn: AiServices = {
       if (built === "cut short") {
         throw new Error("The model gave no finished reply (incomplete)");
       }
-      const widget = withWidget(
+      const widget = writtenOut(
         theCartsBalanceSheet(
           `The cart's balance sheet (call ${call})`,
           built === "whole" ? undefined : built,
@@ -50,12 +50,12 @@ export const standIn: AiServices = {
 
     const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
     const widget = scriptedWidgets[idea.widgetBrief];
-    return widget ? `${words}\n${withWidget(widget)}` : words;
+    return widget ? `${words}\n${writtenOut(widget)}` : words;
   },
 };
 
 /** A Widget, written as the model is told to write one beside its words. */
-const withWidget = (widget: unknown) =>
+const writtenOut = (widget: unknown) =>
   `<a2ui-json>\n${JSON.stringify(widget)}\n</a2ui-json>`;
 
 /** What each call of a turn builds, by what the Student's message acts out. */

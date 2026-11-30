@@ -1,0 +1,68 @@
+/* Headings start at the left edge like everything else: nothing is centred. */
+.heading {
+  margin: 0;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+/* The Home h1: three lines at most at any width. */
+.hero {
+  font-size: var(--text-hero);
+  line-height: var(--text-hero--line-height);
+  letter-spacing: var(--text-hero--letter-spacing);
+  max-inline-size: 14em;
+}
+
+.headline {
+  font-size: var(--text-headline);
+  line-height: var(--text-headline--line-height);
+  letter-spacing: var(--text-headline--letter-spacing);
+  max-inline-size: 22em;
+}
+
+.display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  max-inline-size: 20em;
+}
+
+.total {
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+}
+
+.title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  max-inline-size: 24em;
+}
+
+.lead {
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  max-inline-size: 30em;
+}
+
+.text {
+  font-weight: var(--font-weight-text);
+}
+
+.ui {
+  font-weight: var(--font-weight-ui);
+}
+
+.strong {
+  font-weight: var(--font-weight-strong);
+}
+
+.focus {
+  font-weight: var(--font-weight-focus);
+}
+
+.weightHero {
+  font-weight: var(--font-weight-hero);
+}

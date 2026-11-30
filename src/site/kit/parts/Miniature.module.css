@@ -1,0 +1,94 @@
+/* A block 0.62em high, drawn as the stacks draw theirs. */
+.mini {
+  --c: var(--color-cart);
+  --c-top: var(--color-cart-top);
+  --c-side: var(--color-cart-side);
+  --d: 0.2em;
+  position: relative;
+  display: inline-block;
+  inline-size: 0.62em;
+  block-size: 0.62em;
+  margin-inline-end: calc(var(--d) + 0.3em);
+  vertical-align: -0.02em;
+  background: var(--c);
+}
+
+.mini[data-series="equity"] {
+  --c: var(--color-equity);
+  --c-top: var(--color-equity-top);
+  --c-side: var(--color-equity-side);
+}
+.mini[data-series="cash"] {
+  --c: var(--color-cash);
+  --c-top: var(--color-cash-top);
+  --c-side: var(--color-cash-side);
+}
+.mini[data-series="machine"] {
+  --c: var(--color-machine);
+  --c-top: var(--color-machine-top);
+  --c-side: var(--color-machine-side);
+}
+.mini[data-series="owes"] {
+  --c: var(--color-owes);
+  --c-top: var(--color-owes-top);
+  --c-side: var(--color-owes-side);
+}
+.mini[data-series="grinder"] {
+  --c: var(--color-grinder);
+  --c-top: var(--color-grinder-top);
+  --c-side: var(--color-grinder-side);
+}
+.mini[data-series="sales"] {
+  --c: var(--color-sales);
+  --c-top: var(--color-sales-top);
+  --c-side: var(--color-sales-side);
+}
+.mini[data-series="costs"] {
+  --c: var(--color-costs);
+  --c-top: var(--color-costs-top);
+  --c-side: var(--color-costs-side);
+}
+.mini[data-series="profit"] {
+  --c: var(--color-profit);
+  --c-top: var(--color-profit-top);
+  --c-side: var(--color-profit-side);
+}
+
+.mini::before,
+.mini::after {
+  content: "";
+  position: absolute;
+}
+
+/* The lit top. */
+.mini::before {
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: calc(var(--d) * 0.577);
+  transform-origin: 0 100%;
+  transform: skewX(-60deg);
+  background: var(--c-top);
+}
+
+/* The shaded side. */
+.mini::after {
+  inset-block-end: 0;
+  inset-inline-start: 100%;
+  inline-size: var(--d);
+  block-size: 100%;
+  transform-origin: 0 100%;
+  transform: skewY(-30deg);
+  background: var(--c-side);
+}
+
+@media (forced-colors: active) {
+  .mini {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .mini::before,
+  .mini::after {
+    display: none;
+  }
+}

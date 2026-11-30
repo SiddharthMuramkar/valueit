@@ -1,0 +1,55 @@
+.second {
+  min-inline-size: 0;
+}
+
+.list {
+  margin: 0;
+  border-block: 1px solid var(--color-line);
+}
+
+.item {
+  display: grid;
+  row-gap: var(--s2);
+  padding-block: var(--s5);
+
+  & + & {
+    border-block-start: 1px solid var(--color-line);
+  }
+}
+
+.question {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+.answer {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s5);
+  margin: var(--s5) 0 0;
+}
+
+/* Two columns: the questions start on the split line, under the steps. */
+@container page (width >= 64rem) {
+  .row {
+    display: grid;
+    grid-template-columns: var(--split-columns);
+  }
+
+  .second {
+    grid-column: second;
+  }
+}

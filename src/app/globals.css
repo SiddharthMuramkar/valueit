@@ -1,18 +1,19 @@
 @import "tailwindcss" source("../");
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "../styles/fonts.css";
+@import "../styles/royal.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: dark;
-  --background: #090e1b;
-  --foreground: #f1f4fa;
-  --card: #101727;
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-raised);
   --card-foreground: var(--foreground);
-  --primary: #4169e1;
-  --muted-foreground: #b3bfd3;
-  --border: #273248;
+  --primary: var(--color-accent);
+  --muted-foreground: var(--color-ink-quiet);
+  --border: var(--color-line);
 
   /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
   --tone-royal: #3d63db;
@@ -34,7 +35,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "Inter Variable", "Inter Variable Fallback", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -217,5 +218,117 @@ article:has(> .widget-pair)
   .widget-arrives,
   .thinking-mark > span {
     animation: none;
+  }
+}
+
+/* Amounts: digits the same width and on the line, so they hold still. */
+@utility amount {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: var(--color-edge) var(--color-canvas);
+    /* A focused or linked-to element never ends up under the sticky header. */
+    scroll-padding-block-start: var(--header-height);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+    font-weight: var(--font-weight-text);
+    font-optical-sizing: auto;
+    font-synthesis-style: none;
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-wrap: break-word;
+    accent-color: var(--color-accent);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  :where(p, li, dd) {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  /* A link in running text: light blue, always underlined, the same once
+     visited. A link with a class of its own is styled by its component. */
+  a:not([class]) {
+    color: var(--color-accent-text);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    border-radius: var(--radius-1);
+  }
+
+  a:not([class]):active {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) {
+    a:not([class]):hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* One focus ring everywhere: light blue, two pixels, standing off. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 2px;
+  }
+
+  /* On a raised stage the ring is ink, which stands off the blue blocks. */
+  [data-stage] :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  /* A heading or main that takes focus from a skip link shows no ring. */
+  :where([tabindex="-1"]):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible,
+    [data-stage] :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* With reduced motion every state shows finished at once. This is the floor
+   under every component's own rule; the tiny time still fires transitionend. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-delay: 0s !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      transition-delay: 0s !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      scroll-behavior: auto !important;
+    }
   }
 }

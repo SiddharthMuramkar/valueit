@@ -1,0 +1,157 @@
+.turn {
+  display: grid;
+  row-gap: var(--s2);
+  min-inline-size: 0;
+  scroll-margin-block-start: var(--s5);
+}
+
+/* Focus lands here after Go on; the words need no ring of their own. */
+.turn:focus {
+  outline: none;
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* Below 64rem the screen shows this part's own words only. */
+@container page (width < 64rem) {
+  .turn[data-earlier] {
+    display: none;
+  }
+
+  .marker {
+    display: none;
+  }
+}
+
+.studentNote,
+.act {
+  justify-self: end;
+  max-inline-size: 27em;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-align: end;
+}
+
+/* The visitor's own press, said the way the product logs it. */
+.act {
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink);
+}
+
+.quiet {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.divider {
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.row,
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+.savedHere {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.savedHere:empty {
+  display: none;
+}
+
+.ownLine {
+  display: grid;
+  row-gap: var(--s2);
+  max-inline-size: var(--measure);
+}
+
+.ownLabel {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+.field {
+  min-block-size: var(--target);
+  padding-inline: var(--s4);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background-color: var(--color-sunken);
+  font: inherit;
+  font-size: var(--text-ui);
+  color: var(--color-ink);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.end {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--s4);
+}
+
+.restart {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: var(--s5);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+}
+
+.restart:active {
+  translate: 0 1px;
+  background-color: var(--color-wash-strong);
+}
+
+@media (hover: hover) {
+  .restart:hover {
+    background-color: var(--color-wash);
+  }
+}

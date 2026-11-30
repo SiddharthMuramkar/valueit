@@ -1,0 +1,287 @@
+/* One question, four answers. The question is the loudest thing here. */
+.testIntuition {
+  container-type: inline-size;
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Floated, the legend lays out as ordinary content inside the grid. */
+.legend {
+  float: inline-start;
+  display: grid;
+  gap: 0.375rem;
+  inline-size: 100%;
+  padding: 0;
+}
+
+.kicker {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+}
+
+.question {
+  max-inline-size: 30em;
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+/* Narrow: the answers stack. Wide enough: two by two. */
+.answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+@container (min-width: 34rem) {
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+.answer {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-3);
+  color: var(--color-ink);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  min-block-size: 3.5rem;
+  padding: 0.875rem 0.875rem 0.875rem 0.75rem;
+  border-radius: inherit;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The ring goes round the whole answer, its reason included. */
+.pick:focus-visible {
+  outline: none;
+}
+
+.answer:has(.pick:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* One line of the answer tall, so the letter sits on its first line. */
+.keyCell {
+  display: flex;
+  align-items: center;
+  block-size: 1lh;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-wash);
+  font-size: var(--text-ui);
+  line-height: 1;
+  font-weight: var(--font-weight-strong);
+  text-transform: uppercase;
+  color: var(--color-ink-quiet);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.key svg {
+  font-size: 1rem;
+}
+
+.text {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  text-wrap: pretty;
+}
+
+.answer[data-closed] .pick {
+  cursor: default;
+}
+
+/* Done, and not the one picked: quiet, out of the way. */
+.answer[data-closed]:not([data-verdict]) {
+  border-color: var(--color-line);
+  color: var(--color-ink-quiet);
+}
+
+.verdict {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+}
+
+.answer[data-verdict] .pick {
+  padding-block-end: 0.25rem;
+}
+
+.why {
+  padding: 0 0.875rem 0.875rem calc(0.75rem + 1.75rem + 0.75rem);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+/* A wrong pick: a broken edge, a cross and words. Never red. */
+.answer[data-verdict="wrong"] {
+  border-style: dashed;
+  border-color: var(--color-edge);
+}
+
+.answer[data-verdict="wrong"] .pick {
+  color: var(--color-ink-quiet);
+}
+
+.answer[data-verdict="wrong"] .verdict {
+  color: var(--color-ink);
+}
+
+.answer[data-verdict="wrong"] .key {
+  border-style: dashed;
+  border-color: var(--color-edge);
+  background: none;
+  color: var(--color-ink);
+}
+
+/* The right pick: calm green, a tick and the word. */
+.answer[data-verdict="right"] {
+  border-color: var(--color-correct-edge);
+  background: var(--color-correct-wash);
+}
+
+.answer[data-verdict="right"] .key {
+  border-color: var(--color-correct);
+  background: none;
+  color: var(--color-correct);
+}
+
+.answer[data-verdict="right"] .verdict {
+  color: var(--color-correct);
+}
+
+/* An answer still open answers the pointer. */
+.answer:not([data-closed]):has(.pick:hover) {
+  background: var(--color-wash);
+  border-color: var(--color-ink-quiet);
+}
+
+.answer:not([data-closed]):has(.pick:hover) .key {
+  border-color: var(--color-ink-quiet);
+  color: var(--color-ink);
+}
+
+.answer:not([data-closed]):has(.pick:active) {
+  background: var(--color-wash-strong);
+}
+
+.stuck {
+  justify-self: start;
+}
+
+.hint {
+  display: grid;
+  gap: 0.25rem;
+  max-inline-size: 36em;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-inline-start: 2px solid var(--color-edge);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+.hintLabel {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verdict,
+  .why,
+  .hint {
+    animation: arrive var(--t-base) var(--ease-out) both;
+  }
+
+  .answer[data-verdict] .key svg {
+    animation: pop var(--t-move) var(--ease-spring) both;
+  }
+
+  .answer {
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      border-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out),
+      scale var(--t-press) var(--ease-out);
+  }
+
+  .answer:not([data-closed]):has(.pick:active) {
+    scale: 0.985;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Forced colours: the system paints; the edges that carry state stay. */
+@media (forced-colors: active) {
+  .answer[data-verdict] {
+    border-width: 2px;
+  }
+
+  .answer:has(.pick:focus-visible) {
+    outline-color: Highlight;
+  }
+}

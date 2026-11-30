@@ -1,0 +1,148 @@
+/* Sticky and opaque, with no blur. A container of its own, the same width as
+   the page, so it switches at the same 64rem. */
+.header {
+  container: page / inline-size;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  border-block-end: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+}
+
+/* The hairline shows only once content runs under the header: it fades in
+   over the first 1rem of scroll. Without scroll timelines it always shows. */
+@supports (animation-timeline: scroll()) {
+  .header {
+    border-block-end-color: transparent;
+    animation: header-hairline linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 1rem;
+  }
+}
+
+@keyframes header-hairline {
+  to {
+    border-block-end-color: var(--color-line);
+  }
+}
+
+/* Below 64rem: the wordmark, then the button and the menu control. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  block-size: calc(3.5rem - 1px);
+}
+
+.wordmark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-block-size: var(--target);
+  font-size: 1.125rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-1);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.nav,
+.signIn {
+  display: none;
+}
+
+.links {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 14/520 in quiet ink, 44px to press. The page being read is ink, with a
+   2px ink bar on the header's lower edge. */
+.link,
+.signIn {
+  position: relative;
+  align-items: center;
+  min-block-size: var(--target);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-1);
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.link {
+  display: inline-flex;
+}
+
+.link[aria-current="page"],
+.link:active,
+.signIn:active {
+  color: var(--color-ink);
+}
+
+.link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc((var(--target) - 4rem + 1px) / 2);
+  border-block-end: 2px solid currentColor;
+}
+
+@media (hover: hover) {
+  .link:hover,
+  .signIn:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* Two columns: the wordmark on the gutter, the pages from the split line,
+   Sign in and the button ending on the right gutter. */
+@container page (width >= 64rem) {
+  .bar {
+    display: grid;
+    grid-template-columns: var(--split-columns);
+    column-gap: 0;
+    block-size: calc(4rem - 1px);
+  }
+
+  /* 24px apart, closing to 16px near 64rem so the bar fits. */
+  .links {
+    gap: clamp(1rem, 10cqi - 5.5rem, 1.5rem);
+  }
+
+  .wordmark {
+    grid-column: text;
+    justify-self: start;
+  }
+
+  .end {
+    grid-column: second;
+    gap: var(--s4);
+  }
+
+  .nav {
+    display: block;
+    margin-inline-end: auto;
+  }
+
+  .signIn {
+    display: inline-flex;
+  }
+}

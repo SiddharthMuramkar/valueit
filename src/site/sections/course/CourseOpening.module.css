@@ -1,0 +1,25 @@
+.head {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--s5);
+}
+
+.status {
+  margin: 0;
+  max-inline-size: 40em;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: balance;
+}
+
+.date {
+  color: var(--color-ink);
+}
+
+/* The lit object runs gutter to gutter, clear of the words above it. */
+.scale {
+  margin-block-start: var(--s8);
+}

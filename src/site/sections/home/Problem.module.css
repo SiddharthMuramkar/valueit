@@ -1,0 +1,69 @@
+.h2 {
+  margin-block-end: var(--s5);
+}
+
+.rows {
+  display: grid;
+  row-gap: var(--s5);
+}
+
+/* A sentence, then its note under it; from 64rem the note moves to the
+   split line, on the sentence's first baseline. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s2);
+}
+
+/* The headline step at 520: the first sentence in ink, the rest quiet. */
+.sentence {
+  margin: 0;
+  max-inline-size: 22em;
+  font-size: var(--text-headline);
+  line-height: 1.2;
+  letter-spacing: var(--text-headline--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-wrap: pretty;
+}
+
+.sentence[data-first] {
+  color: var(--color-ink);
+}
+
+.note {
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+
+  & > p {
+    margin: 0;
+  }
+
+  & > p + p {
+    margin-block-start: var(--s2);
+  }
+
+  /* The outside-link arrow stays on its line. */
+  & a svg {
+    display: inline;
+  }
+}
+
+@container page (width >= 64rem) {
+  .row {
+    grid-template-columns: var(--split-columns);
+    align-items: baseline;
+  }
+
+  .sentence {
+    grid-column: text;
+  }
+
+  .note {
+    grid-column: second;
+  }
+}

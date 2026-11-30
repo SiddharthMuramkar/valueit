@@ -1,0 +1,129 @@
+.intro {
+  display: grid;
+  row-gap: var(--s4);
+  margin-block-end: var(--s5);
+}
+
+.frame {
+  min-block-size: 0;
+}
+
+/* The words pane: the recorded paragraph, the rule, the button, then room
+   kept for the second paragraph so nothing moves when it arrives. */
+.words {
+  display: grid;
+  align-content: start;
+  row-gap: var(--s4);
+}
+
+.ruleNote {
+  margin: 0;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.after {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--t-base) var(--ease-out),
+    visibility 0s linear var(--t-base);
+}
+
+.after[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--t-base) var(--ease-out);
+}
+
+/* An outline button: the edge at rest, a wash on hover, sinks when pressed. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: var(--s5);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background: transparent;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+
+  &:active {
+    background-color: var(--color-wash-strong);
+    translate: 0 1px;
+  }
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background-color: var(--color-wash);
+  }
+}
+
+.stagePane {
+  display: grid;
+  row-gap: var(--s4);
+}
+
+.stagePane > .widget {
+  padding: 0;
+}
+
+/* The Chatbot's hand: a turn icon and the line, in quiet ink, its room kept. */
+.badge {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  visibility: hidden;
+}
+
+.badge[data-shown] {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badge[data-shown] {
+    transition:
+      opacity var(--t-base) var(--ease-out),
+      translate var(--t-base) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.25rem;
+    }
+  }
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+}

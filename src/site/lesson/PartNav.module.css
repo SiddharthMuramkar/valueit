@@ -1,0 +1,269 @@
+.nav {
+  display: grid;
+  row-gap: var(--s5);
+  min-inline-size: 0;
+}
+
+/* Below 64rem the parts wrap as chips; from there, eight equal columns
+   under the screen. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  min-inline-size: 0;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-block-size: var(--target);
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    color var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--color-edge);
+  color: var(--color-ink);
+}
+
+.tab:active {
+  background-color: var(--color-wash-strong);
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--color-ink);
+    background-color: var(--color-wash);
+  }
+}
+
+/* The selected part: the one place the page spends its accent. A bar, not
+   colour alone; the words turn ink as well. */
+.bar {
+  position: absolute;
+  inset: auto var(--s4) -1px;
+  block-size: 2px;
+  border-radius: 1px;
+}
+
+.bar[data-on] {
+  background-color: var(--color-accent);
+  view-transition-name: sample-part-bar;
+}
+
+.number {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: var(--font-weight-strong);
+}
+
+.name {
+  min-inline-size: 0;
+}
+
+@container page (width >= 64rem) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 0;
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .tab {
+    flex-direction: column;
+    align-items: start;
+    justify-content: start;
+    gap: var(--s1);
+    padding: var(--s4) var(--s4) var(--s4) 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .bar {
+    inset: -1px var(--s4) auto 0;
+  }
+
+  .number {
+    font-size: var(--text-micro);
+    line-height: var(--text-micro--line-height);
+    letter-spacing: var(--text-micro--letter-spacing);
+  }
+
+  @media (hover: hover) {
+    .tab:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.below {
+  display: grid;
+  row-gap: var(--s5);
+  min-inline-size: 0;
+}
+
+@container page (width >= 64rem) {
+  .below {
+    grid-template-columns: var(--split-columns);
+    row-gap: 0;
+  }
+
+  .now {
+    grid-column: text;
+  }
+
+  .list {
+    grid-column: second;
+  }
+}
+
+.now {
+  display: grid;
+  align-content: start;
+  row-gap: var(--s5);
+  min-inline-size: 0;
+}
+
+.nowName {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink-quiet);
+}
+
+.caption {
+  max-inline-size: 26em;
+  margin-block-start: var(--s2);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-block-size: var(--target);
+  padding-inline: var(--s5);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+}
+
+.step:active:not([aria-disabled]) {
+  translate: 0 1px;
+  background-color: var(--color-wash-strong);
+}
+
+/* At either end: still focusable, plainly not in use. */
+.step[aria-disabled] {
+  border-color: var(--color-line);
+  color: var(--color-edge);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .step:not([aria-disabled]):hover {
+    background-color: var(--color-wash);
+  }
+}
+
+.list {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  column-gap: var(--s4);
+  padding: var(--s2) 0 var(--s2) var(--s4);
+  border-inline-start: 2px solid transparent;
+}
+
+.item[aria-current] {
+  border-inline-start-color: var(--color-ink);
+}
+
+.itemNumber {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-ink-quiet);
+  text-align: end;
+}
+
+.itemWords {
+  display: grid;
+  row-gap: var(--s1);
+  min-inline-size: 0;
+}
+
+.itemName {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+.itemCaption {
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink-quiet);
+}
+
+::view-transition-group(sample-part-bar) {
+  animation-duration: var(--t-move);
+  animation-timing-function: var(--ease-out);
+}
+
+@media (forced-colors: active) {
+  .bar[data-on] {
+    background-color: Highlight;
+  }
+
+  .item[aria-current] {
+    border-inline-start-color: CanvasText;
+  }
+
+  .step[aria-disabled] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}

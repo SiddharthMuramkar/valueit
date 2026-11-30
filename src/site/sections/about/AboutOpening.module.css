@@ -1,0 +1,11 @@
+/* The thing to look at: the reason, at the headline step, in ink, at 520. */
+.opening {
+  margin: var(--s5) 0 0;
+  max-inline-size: 22em;
+  font-size: var(--text-headline);
+  line-height: 1.2;
+  letter-spacing: var(--text-headline--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}

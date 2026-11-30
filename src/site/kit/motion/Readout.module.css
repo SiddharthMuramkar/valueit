@@ -1,0 +1,52 @@
+/* The figure that travels with a held block: the amount, then the change. */
+
+.readout {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  line-height: 1;
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+  translate: var(--x, 0) var(--y, 0);
+  pointer-events: none;
+}
+
+.readout b {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-focus);
+}
+
+.readout span {
+  color: var(--color-ink-quiet);
+  font-weight: var(--font-weight-ui);
+}
+
+.readout span:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .readout {
+    transition: opacity var(--t-fast) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .readout {
+    border-color: CanvasText;
+  }
+}

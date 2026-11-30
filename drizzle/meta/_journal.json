@@ -36,6 +36,13 @@
       "when": 1796030607042,
       "tag": "0004_course_material",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796031460765,
+      "tag": "0005_widgets",
+      "breakpoints": true
     }
   ]
 }

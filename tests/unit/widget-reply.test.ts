@@ -20,7 +20,7 @@ ${JSON.stringify([
 </a2ui-json>`;
 
 test("a reply comes apart into the words the Student reads and the Widget it built", () => {
-  const { words, widget } = readReply(
+  const { words, built } = readReply(
     replyWith([
       {
         id: "root",
@@ -41,12 +41,16 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
   );
 
   expect(words).toBe("Here is the stand's day.");
-  expect(widget).toHaveLength(3);
+  expect(built).toMatchObject([
+    { surfaceId: "W1", messages: { length: 3 }, amounts: { cups: 40 } },
+  ]);
 });
 
 test("a reply with no Widget is words alone", () => {
   expect(readReply("Profit is what is left of sales.")).toEqual({
     words: "Profit is what is left of sales.",
+    built: [],
+    amountsSet: [],
   });
 });
 

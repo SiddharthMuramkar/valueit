@@ -228,10 +228,11 @@ test("no passage reaches a Student's screen as a source", async ({
   await expect(conversation).toHaveCount(3);
 
   // What each turn sends back is the exchange alone: what the Student did, how
-  // the turn ended and the Chatbot's words, with no passage and no source
-  // beside them.
+  // the turn ended, the Chatbot's words and the amounts it set, with no passage
+  // and no source beside them.
   for (const response of [await opening, await answer]) {
     expect(Object.keys(await response.json()).sort()).toEqual([
+      "amountsSet",
       "did",
       "ended",
       "idea",

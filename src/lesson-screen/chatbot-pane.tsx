@@ -17,6 +17,8 @@ import {
   type StudentDid,
   type TryAgain,
 } from "@/lesson-attempts/exchange";
+import { writeFigure } from "@/lesson-plans/figures";
+import type { AmountsOnScreen } from "@/widgets/amounts";
 import { useTurns } from "./widget-pane";
 
 type Props = {
@@ -48,7 +50,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
       setFailed(undefined);
       setAnswering(did);
       turns.started(did);
-      const outcome = await sendTurn(turnAddress, did);
+      const outcome = await sendTurn(turnAddress, did, turns.amounts());
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {
@@ -58,7 +60,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
       if ("tryAgain" in outcome) setFailed({ did, because: outcome.tryAgain });
       else setConversation((before) => [...before, outcome]);
       setAnswering(undefined);
-      turns.ended("tryAgain" in outcome ? undefined : outcome.widget);
+      turns.ended("tryAgain" in outcome ? undefined : outcome);
     },
     [turnAddress, turns],
   );
@@ -100,7 +102,7 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, ended, reply }, place) => (
+            {conversation.map(({ did, ended, reply, amountsSet }, place) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
                 {did.kind === "said" && <StudentWords words={did.words} />}
@@ -118,6 +120,14 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
                     {reply}
                   </li>
                 )}
+                {amountsSet.map(({ widget, amount, label, to }) => (
+                  <li
+                    key={`${widget}/${amount}`}
+                    className="text-base text-muted-foreground"
+                  >
+                    The Chatbot set {label} to {writeFigure(to)}.
+                  </li>
+                ))}
               </Fragment>
             ))}
             {answering?.kind === "said" && (
@@ -206,12 +216,14 @@ const tryAgainWording: Record<TryAgain, string> = {
 async function sendTurn(
   turnAddress: string,
   did: StudentDid,
+  amounts: AmountsOnScreen,
 ): Promise<Exchange | { tryAgain: TryAgain } | "moved on"> {
   try {
     const response = await fetch(turnAddress, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ did }),
+      // The Chatbot sees what the Student has set on the Widget.
+      body: JSON.stringify({ did, amounts }),
       redirect: "manual",
     });
     if (response.type === "opaqueredirect" || response.status === 409) {

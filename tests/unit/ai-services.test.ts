@@ -12,6 +12,7 @@ const opening: TeachingTurn = {
   },
   passages: [],
   buildingBlocks: "A labelled slider with its number.",
+  onScreen: [],
   conversation: [],
   did: { kind: "opened" },
 };
@@ -24,6 +25,7 @@ const question: TeachingTurn = {
       did: { kind: "opened" },
       ended: "answered",
       reply: "Welcome to the stand.",
+      amountsSet: [],
     },
   ],
   did: { kind: "said", words: "What is profit?" },
@@ -197,6 +199,25 @@ test("the real path sends the description of the Building blocks with every turn
     );
   }
   expect(sent).toHaveLength(2);
+});
+
+test("the real path sends the Widget on screen, with the amounts the Student left on it", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("Sales are 1,200 now."));
+  const messages = [
+    {
+      version: "1.0" as const,
+      createSurface: { surfaceId: "W1", catalogId: "made-up" },
+    },
+  ];
+
+  await modelPath().teach({
+    ...question,
+    onScreen: [{ surfaceId: "W1", messages, amounts: { sales: 1200 } }],
+  });
+
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain(JSON.stringify(messages));
+  expect(instructions).toContain('{"sales":1200}');
 });
 
 test("on an opening the real path tells the model what the Student did, with no words in the Student's name", async () => {

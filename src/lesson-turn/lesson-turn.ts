@@ -15,6 +15,8 @@ import {
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
+import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
+import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
@@ -26,9 +28,11 @@ import { standingRules } from "./standing-rules";
 export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
 
 /**
- * Takes one turn of the Student's attempt at a Lesson. Returns nothing when
- * what the Student did cannot start a turn now: the Chatbot opens an idea once
- * and speaks first, and two turns at once cannot both end.
+ * Takes one turn of the Student's attempt at a Lesson. `amounts` are the
+ * amounts the Student has left on the Widgets on screen, which the Chatbot is
+ * given. Returns nothing when what the Student did cannot start a turn now:
+ * the Chatbot opens an idea once and speaks first, and two turns at once
+ * cannot both end.
  *
  * Only a turn that has ended is saved. A turn that comes to nothing leaves the
  * conversation as it was, so trying again carries on from the last saved turn.
@@ -37,10 +41,14 @@ export async function takeTurn(
   student: Person,
   lesson: number,
   did: StudentDid,
+  amounts: AmountsOnScreen = {},
 ): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
   if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
 
+  // The amounts the Student left are theirs, whatever the turn comes to.
+  await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
+  const widgets = widgetsOnScreen(attempt.widgets, amounts);
   const taught = await aiServicesFor(student).teach({
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
@@ -52,6 +60,7 @@ export async function takeTurn(
     },
     passages: await passagesForIdea(attempt, attempt.idea.number),
     buildingBlocks: describeBuildingBlocks(),
+    onScreen: widgets,
     conversation: attempt.conversation,
     did,
   });
@@ -59,10 +68,17 @@ export async function takeTurn(
 
   // Read whole before anything is saved: a turn whose Widget cannot be shown
   // has not ended.
-  const { words, widget } = readReply(taught.reply);
-  const saved = await saveExchange(attempt, did, {
+  const { words, built, amountsSet } = readReply(taught.reply, widgets);
+  const saved = await saveExchange(attempt, {
+    did,
     ended: taught.ended,
     reply: words,
+    amountsSet,
+    replyAsWritten: taught.reply,
+    given: amountsOf(widgets),
+    built,
   });
-  return saved && { saved: { ...saved, ...(widget && { widget }) } };
+  return (
+    saved && { saved: { ...saved, ...(built[0] && { widget: built[0] }) } }
+  );
 }

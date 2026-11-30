@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import type { Figure, Passage } from "@/course-material/passage";
 import type { StudentDid, TryAgain } from "@/lesson-attempts/exchange";
+import type { SavedWidget } from "@/widgets/amounts";
 import type { ModelPath, Taught, TeachingTurn, Used } from "./ai-services";
 import { effort, model } from "./model-jobs";
 
@@ -96,6 +97,7 @@ function briefing({
   idea,
   passages,
   buildingBlocks,
+  onScreen,
 }: TeachingTurn) {
   return `${standingRules.trim()}
 
@@ -117,7 +119,29 @@ ValueIt shows the Student your words exactly as you write them, as plain text. A
 
 Build a Widget from the Building blocks below, following its Widget brief. The Student moves its amounts in the browser, without you.
 
-${buildingBlocks.trim()}`;
+${buildingBlocks.trim()}
+
+# The Widget on screen
+
+${describeWidgetsOnScreen(onScreen)}`;
+}
+
+/** Each Widget on screen as it was built, and the amounts on it now. */
+function describeWidgetsOnScreen(onScreen: SavedWidget[]) {
+  if (onScreen.length === 0) return "No Widget is on screen yet.";
+  return onScreen
+    .map(
+      ({
+        surfaceId,
+        messages,
+        amounts,
+      }) => `Widget ${surfaceId} was built with these A2UI messages:
+
+${JSON.stringify(messages)}
+
+The amounts on it now, as the Student has left them: ${JSON.stringify(amounts)}`,
+    )
+    .join("\n\n");
 }
 
 /** The idea's named passages, in the Plan's order, or nothing when it names none. */

@@ -1,13 +1,16 @@
 import type { TryAgain } from "@/lesson-attempts/exchange";
 import type { Call, ModelPath, Taught } from "./ai-services";
+import { amountsGiven, changesAskedFor } from "./scripted-changes";
 import { scriptedWidgets } from "./scripted-widgets";
 
 /**
  * The scripted stand-in for the AI services. Nothing leaves the app, so a test
  * costs nothing, and the same turn gets the same reply every time. Each reply
- * says what the stand-in was given: how far the conversation has come, and
- * what the Student did. Opening an idea builds its Widget, where the stand-in
- * has one scripted for the idea's Widget brief.
+ * says what the stand-in was given: how far the conversation has come, what
+ * the Student did, and the amounts on the Widget on screen. Opening an idea
+ * builds its Widget, where the stand-in has one scripted for the idea's Widget
+ * brief. A typed message can ask it to change the Widget on screen, as
+ * `scripted-changes.ts` lists.
  *
  * A message that starts "Act out" plays one way a turn can end:
  *
@@ -17,7 +20,7 @@ import { scriptedWidgets } from "./scripted-widgets";
  *   taken, and is answered when it is tried again, as after a passing fault.
  */
 export const standIn: ModelPath = {
-  async teach({ idea, conversation, did }) {
+  async teach({ idea, conversation, onScreen, did }) {
     const reply = `Scripted reply ${conversation.length + 1}`;
     if (did.kind === "opened") {
       const words = `${reply}: opening idea ${idea.number}, “${idea.title}”.`;
@@ -46,7 +49,7 @@ export const standIn: ModelPath = {
     }
     return answered({
       ended: "answered",
-      reply: `${reply}: you said “${did.words}”.`,
+      reply: `${reply}: you said “${did.words}”.${amountsGiven(onScreen)}${changesAskedFor(did.words, onScreen)}`,
     });
   },
 };

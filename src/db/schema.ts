@@ -13,6 +13,8 @@ import {
 import type { ModelJob } from "@/ai-services/model-jobs";
 import type { Figure, Place } from "@/course-material/passage";
 import type { StudentDid } from "@/lesson-attempts/exchange";
+import type { AmountSet, Amounts, AmountsOnScreen } from "@/widgets/amounts";
+import type { WidgetMessages } from "@/widgets/building-blocks";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
 
@@ -192,14 +194,50 @@ export const exchanges = pgTable(
     /** The idea the Student was on. */
     idea: integer().notNull(),
     did: jsonb().$type<StudentDid>().notNull(),
+    /** The amounts on each Widget on screen, as the Chatbot was given them. */
+    amounts: jsonb().$type<AmountsOnScreen>().notNull().default({}),
     ended: turnEnded().notNull().default("answered"),
-    /** The Chatbot's words, or the model's refusal when it declined. */
+    /**
+     * The Chatbot's words, as the Student reads them, or the model's refusal
+     * when it declined.
+     */
     reply: text().notNull(),
+    /**
+     * The reply exactly as the model wrote it, Widgets and all, so the same
+     * exchange can be tried again after a fix. Missing on exchanges saved
+     * before replies were kept whole.
+     */
+    replyAsWritten: text("reply_as_written"),
+    /** The amounts the reply set on a Widget on screen. */
+    amountsSet: jsonb("amounts_set").$type<AmountSet[]>().notNull().default([]),
     endedAt: timestamp("ended_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [unique().on(table.attemptId, table.place)],
+);
+
+/**
+ * The Widgets of an attempt: each as the list of A2UI messages that built it,
+ * which names its Building block set, and the amounts the Student has set on
+ * it now. Reopening replays them, with no call to the Chatbot.
+ */
+export const widgets = pgTable(
+  "widgets",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+    /** The Widget's surface id, which the Chatbot gave it. */
+    surfaceId: text("surface_id").notNull(),
+    messages: jsonb().$type<WidgetMessages>().notNull(),
+    amounts: jsonb().$type<Amounts>().notNull(),
+    builtAt: timestamp("built_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [unique().on(table.attemptId, table.surfaceId)],
 );
 
 /**

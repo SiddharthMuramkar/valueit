@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test } from "./made-up-people";
+import { enterAs, test } from "./made-up-people";
 
 test.skip(
   !process.env.DATABASE_URL &&
@@ -443,6 +443,25 @@ test("a saved Widget whose amount is one its slider cannot hold fails the check 
   await expect(saidOn(page)).toHaveCount(1);
   await expect(widgetPaneOn(page).getByRole("heading")).toHaveCount(0);
 });
+
+for (const [who, email] of [
+  ["awaiting approval", "awaiting@example.test"],
+  ["removed", "removed@example.test"],
+]) {
+  test(`a person ${who} is refused when saving the amounts on a Widget`, async ({
+    page,
+  }) => {
+    await enterAs(page, email);
+
+    const left = await page.request.post(amountsAddress, {
+      data: { amounts: { W2: { loan: 1000 } } },
+      maxRedirects: 0,
+    });
+
+    expect(left.status()).toBe(307);
+    expect(left.headers().location).toBe("/waiting");
+  });
+}
 
 test("a second Student cannot open the first Student's saved Widget, nor change its amounts", async ({
   anotherStudent,

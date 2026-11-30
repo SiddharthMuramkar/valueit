@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { accounting101 } from "@/course/accounting-101";
 import { type Attempt, hasOpenedIdea } from "@/lesson-attempts/lesson-attempts";
-import { onScreen } from "@/widgets/saved-widgets";
+import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { WidgetPane, WidgetStage } from "./widget-pane";
 
@@ -35,7 +35,7 @@ export function LessonScreen({
       </header>
       <main className="grid min-h-0 grid-cols-[48%_52%]">
         <WidgetStage
-          saved={onScreen(attempt.widgets)[0]}
+          saved={widgetsOnScreen(attempt.widgets)[0]}
           amountsAddress={`${lessonAddress}/amounts`}
         >
           <section aria-label="Chatbot" className="flex min-h-0 flex-col">

@@ -75,11 +75,11 @@ ${buildingBlocks.trim()}
 
 # The Widget on screen
 
-${widgetsOnScreen(onScreen)}`;
+${describeWidgetsOnScreen(onScreen)}`;
 }
 
 /** Each Widget on screen as it was built, and the amounts on it now. */
-function widgetsOnScreen(onScreen: SavedWidget[]) {
+function describeWidgetsOnScreen(onScreen: SavedWidget[]) {
   if (onScreen.length === 0) return "No Widget is on screen yet.";
   return onScreen
     .map(

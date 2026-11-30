@@ -11,7 +11,7 @@ import {
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
-import { onScreen, saveAmountsLeft } from "@/widgets/saved-widgets";
+import { saveAmountsLeft, widgetsOnScreen } from "@/widgets/saved-widgets";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
@@ -34,7 +34,7 @@ export async function takeTurn(
 
   // The amounts the Student left are theirs, whatever the turn comes to.
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
-  const widgets = onScreen(attempt.widgets, amounts);
+  const widgets = widgetsOnScreen(attempt.widgets, amounts);
   const reply = await aiServices().teach({
     standingRules: standingRules(),
     plan: attempt.planAsWritten,

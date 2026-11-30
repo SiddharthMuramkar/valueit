@@ -14,6 +14,7 @@ import {
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 import {
   type AmountSet,
+  amountAt,
   controlsOf,
   holds,
   keptTo,
@@ -124,7 +125,7 @@ function amountSetBy(
 ): AmountSet | undefined {
   if (!("updateDataModel" in message)) return undefined;
   const { path, value } = message.updateDataModel;
-  const amount = path && /^\/([^/]+)$/.exec(path)?.[1];
+  const amount = amountAt(path);
   const control = amount && controlsOf(widget.messages).get(amount);
   if (!control || !holds(control, value)) return undefined;
   const { label } = control;

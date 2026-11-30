@@ -14,10 +14,10 @@ export default defineConfig({
     VALUEIT_FILE_STORAGE: "stand-in",
   }),
   projects: [
-    // A light device: Paper. A test that needs the other theme asks for it.
-    { name: "Chromium", use: { colorScheme: "light" } },
-    // The live Lesson follows the device's theme. These specs read its colours
-    // or lay it out, so they run on a dark device, Slate, as well.
+    { name: "Chromium" },
+    // The live Lesson follows the device's theme: Paper on the light device the
+    // browser tests use, Slate on a dark one. These specs read its colours or
+    // lay it out, so they run on a dark device as well.
     {
       name: "Chromium, Slate",
       use: { colorScheme: "dark" },

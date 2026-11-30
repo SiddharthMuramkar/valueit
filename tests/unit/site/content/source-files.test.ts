@@ -1,8 +1,9 @@
 // Guard: the public site's source files (src/site/**, src/app/(site)/**, and
 // the top level of src/app) write no raw colour outside the token files, set
 // no colour scheme, and write no emoji and no visitor sentence inline in a
-// component. The live Lesson's (src/lesson-screen/** and the Building blocks
-// in src/widgets/**) write no raw colour and set no colour scheme either.
+// component. The live Lesson's (its page, src/lesson-screen/**, the Building
+// blocks in src/widgets/** and src/notes/save-note.tsx) write no raw colour
+// and set no colour scheme either.
 // A failure reads:
 //   <file>:<line> "<found>"  under a heading that names the rule.
 
@@ -39,8 +40,10 @@ test("the guard finds the site's source", () => {
 });
 
 test("the guard finds the live Lesson's source", () => {
+  expect(lessonFiles).toContain("src/app/accounting-101/[lesson]/page.tsx");
   expect(lessonFiles).toContain("src/lesson-screen/lesson-screen.tsx");
   expect(lessonFiles).toContain("src/lesson-screen/lesson-screen.css");
+  expect(lessonFiles).toContain("src/notes/save-note.tsx");
   expect(lessonFiles).toContain("src/widgets/building-block-views.tsx");
 });
 

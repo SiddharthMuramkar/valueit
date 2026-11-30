@@ -193,7 +193,7 @@
       left: var(--segment-start);
       width: var(--segment-width);
       height: 0.875rem;
-      background: var(--original-tone);
+      background: var(--face);
       box-shadow: inset 0 0 0 1px var(--edge);
     }
   }

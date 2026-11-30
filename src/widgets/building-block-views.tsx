@@ -22,7 +22,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { writeFigure } from "@/lesson-plans/figures";
-import { asControl, type Control } from "./amounts";
+import { asControl, type Control, toneMovedBy } from "./amounts";
 import {
   AmountSliderApi,
   AskChatbotApi,
@@ -32,7 +32,6 @@ import {
   childRows,
   financeRuleApis,
   ItemisedBridgeApi,
-  isTone,
   LedgerStacksApi,
   LinksApi,
   MarkedSwitchApi,
@@ -50,15 +49,20 @@ const asFigure = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
 /**
- * A solid block is flat: its face in its tone, with the tone's 1px edge drawn
- * inside it by `edged`.
+ * A tone's colours, for an element and everything in it: its face, its 1px
+ * edge, and the words written on its face.
  */
-const edged = "shadow-[inset_0_0_0_1px_var(--edge)]";
-const faceOf = (tone: Tone) =>
+const toneColours = (tone: Tone) =>
   ({
-    backgroundColor: `var(--tone-${tone})`,
+    "--face": `var(--tone-${tone})`,
     "--edge": `var(--tone-${tone}-edge)`,
+    "--ink": `var(--tone-${tone}-ink)`,
   }) as CSSProperties;
+
+/** A solid block is flat: its face in its tone, its edge drawn inside it by `edged`. */
+const faceOf = (tone: Tone) =>
+  ({ ...toneColours(tone), backgroundColor: "var(--face)" }) as CSSProperties;
+const edged = "shadow-[inset_0_0_0_1px_var(--edge)]";
 
 const written = (value: unknown) => {
   const figure = asFigure(value);
@@ -275,8 +279,6 @@ function OriginalStackBlock({
         {
           ...place,
           ...faceOf(tone),
-          "--original-tone": `var(--tone-${tone})`,
-          "--original-ink": `var(--tone-${tone}-ink)`,
           "--segment-start": place.bottom,
           "--segment-width": place.height,
         } as CSSProperties
@@ -290,7 +292,7 @@ function OriginalStackBlock({
         </span>
       ) : (
         // A block too short for its words shows only its colour.
-        <span className="block px-3 py-1 text-sm leading-tight text-(--original-ink)">
+        <span className="block px-3 py-1 text-sm leading-tight text-(--ink)">
           {words}
         </span>
       )}
@@ -385,9 +387,7 @@ function StackBlock({
       {...linked}
       style={
         {
-          "--segment-tone": `var(--tone-${tone})`,
-          "--segment-edge": `var(--tone-${tone}-edge)`,
-          "--segment-ink": `var(--tone-${tone}-ink)`,
+          ...toneColours(tone),
           "--legend-order": hangs ? index : -index,
           "--pattern-gap": `${index + 2}px`,
         } as CSSProperties
@@ -551,7 +551,7 @@ function Beside({
       >
         <span className="text-muted-foreground">{label}</span>{" "}
         <span
-          className={`font-semibold tabular-nums ${isLoss ? "text-(--loss)" : ""}`}
+          className={`font-semibold tabular-nums ${isLoss ? "text-loss" : ""}`}
         >
           {isGain ? "+" : ""}
           {written(amount)}
@@ -590,12 +590,10 @@ function ClaimRow({
       <span className="text-sm">{label}</span>{" "}
       <span className="relative h-6">
         <span
-          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed" : edged}`}
+          className={`absolute inset-y-0 left-0 rounded-sm transition-[width] duration-200 motion-reduce:transition-none ${drawn === "put in" ? "border-2 border-dashed border-(--edge)" : edged}`}
           style={{
             width: shareOf(amount, highest),
-            ...(drawn === "put in"
-              ? { borderColor: `var(--tone-${tone}-edge)` }
-              : faceOf(tone)),
+            ...(drawn === "put in" ? toneColours(tone) : faceOf(tone)),
           }}
         />
       </span>
@@ -646,7 +644,7 @@ const PaymentSplit = createComponentImplementation(
                 style={{
                   ...share.place,
                   ...faceOf(share.tone),
-                  color: `var(--tone-${share.tone}-ink)`,
+                  color: "var(--ink)",
                 }}
               >
                 {/* A share too narrow for its name shows only its colour. */}
@@ -814,7 +812,7 @@ function StepLine({
         />
       </span>
       <span
-        className={`text-right tabular-nums ${isCost ? "" : "font-semibold"} ${isLoss ? "text-(--loss)" : ""}`}
+        className={`text-right tabular-nums ${isCost ? "" : "font-semibold"} ${isLoss ? "text-loss" : ""}`}
       >
         {written(amount)}
       </span>
@@ -822,7 +820,7 @@ function StepLine({
         {isLoss && (
           <>
             {" "}
-            <span className="font-semibold text-(--loss)">a loss</span>
+            <span className="font-semibold text-loss">a loss</span>
           </>
         )}
         {unchanged && (
@@ -1232,45 +1230,6 @@ function keptTo(amount: number, min: number, max: number, step: number) {
   return Math.min(max, Number((min + steps * step).toFixed(10)));
 }
 
-/**
- * The tone of what a slider moves: the one tone of the blocks bound to its
- * amount, wherever the Widget draws them. A slider that moves no block, or
- * blocks of several tones, has none.
- */
-function toneMovedBy(
-  bound: unknown,
-  pieces: Iterable<{ properties: Record<string, unknown> }>,
-): Tone | undefined {
-  const path =
-    typeof bound === "object" && bound !== null && "@path" in bound
-      ? bound["@path"]
-      : undefined;
-  if (typeof path !== "string") return undefined;
-  const tones = new Set<Tone>();
-  // A block names its tone, or takes the tone of the claim or step it is in.
-  const look = (value: unknown, tone?: Tone) => {
-    if (Array.isArray(value)) {
-      for (const item of value) look(item, tone);
-      return;
-    }
-    if (typeof value !== "object" || value === null) return;
-    const own = "tone" in value && isTone(value.tone) ? value.tone : tone;
-    const amount = "amount" in value ? value.amount : undefined;
-    if (
-      own &&
-      typeof amount === "object" &&
-      amount !== null &&
-      "@path" in amount &&
-      amount["@path"] === path
-    ) {
-      tones.add(own);
-    }
-    for (const inner of Object.values(value)) look(inner, own);
-  };
-  for (const { properties } of pieces) look(properties);
-  return tones.size === 1 ? [...tones][0] : undefined;
-}
-
 const AmountSlider = createComponentImplementation(
   AmountSliderApi,
   ({ props, context }) => {
@@ -1280,7 +1239,7 @@ const AmountSlider = createComponentImplementation(
     const linked = useLinkedAmount(label);
     const tone = toneMovedBy(
       context.componentModel.properties.value,
-      context.surfaceComponents.values,
+      Array.from(context.surfaceComponents.values, (piece) => piece.properties),
     );
     // What the Student is typing, until they finish with Enter or by leaving
     // the box. A number that already keeps to the range and step counts at once.

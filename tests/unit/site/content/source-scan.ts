@@ -52,12 +52,15 @@ export function siteSourceFiles(): string[] {
 }
 
 /**
- * Every source file of the live Lesson: its screen and the Building blocks it
- * draws. Their words are the live Lesson's own, so only the colour rules read
- * them.
+ * Every source file of the live Lesson: its page, its screen, the Building
+ * blocks it draws and the button that saves a Note from it. Their words are the
+ * live Lesson's own, so only the colour and weight rules read them.
  */
 export function lessonSourceFiles(): string[] {
-  const files: string[] = [];
+  const files = [
+    join(repoRoot, "src/app/accounting-101/[lesson]/page.tsx"),
+    join(repoRoot, "src/notes/save-note.tsx"),
+  ];
   walk(join(repoRoot, "src/lesson-screen"), files);
   walk(join(repoRoot, "src/widgets"), files);
   return files.map((path) => relative(repoRoot, path)).sort();

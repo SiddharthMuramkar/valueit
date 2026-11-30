@@ -210,7 +210,7 @@ export function ChatbotPane({
               aria-label="What to keep"
               className="rounded-xl border border-border bg-card px-6 py-5"
             >
-              <ol className="flex list-decimal flex-col gap-2 pl-6 font-serif font-prose">
+              <ol className="flex list-decimal flex-col gap-2 pl-6">
                 {whatToKeep.map((kept) => (
                   <li key={kept}>{kept}</li>
                 ))}
@@ -332,20 +332,17 @@ function Thinking() {
   }, []);
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-  // One row: the mark, the sentence in quiet ink, and the time it has taken,
-  // in ink and in figures that hold still as they count.
+  // One row: the time it has taken, in ink and in figures that hold still as
+  // they count; the mark; and the sentence in quiet ink.
   return (
     <p className="flex items-center gap-3 text-ui text-muted-foreground">
-      <ThinkingMark />
-      <span>
-        The Chatbot is thinking…{" "}
-        <time
-          dateTime={`PT${seconds}S`}
-          className="font-strong text-foreground tabular-nums"
-        >
-          {clock}
-        </time>
-      </span>
+      <time
+        dateTime={`PT${seconds}S`}
+        className="font-strong text-foreground tabular-nums"
+      >
+        {clock}
+      </time>{" "}
+      <ThinkingMark /> <span>The Chatbot is thinking…</span>
     </p>
   );
 }
@@ -434,10 +431,9 @@ export function WithSources({
   );
 }
 
-/** The Student's own words, in Inter, on the sunken surface Ledger gives them. */
 function StudentWords({ words }: { words: string }) {
   return (
-    <li className="self-end rounded-xl bg-sunken px-4 py-2 whitespace-pre-wrap">
+    <li className="self-end rounded-xl bg-card px-4 py-2 whitespace-pre-wrap">
       <span className="sr-only">You: </span>
       {words}
     </li>

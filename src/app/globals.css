@@ -61,7 +61,7 @@
    least 3:1 off the stage where a light face would not. */
 .stack-plot li {
   order: var(--legend-order);
-  border-inline-start: 3px solid var(--segment-edge);
+  border-inline-start: 3px solid var(--edge);
   padding-inline-start: 0.25rem;
   font-size: 0.8125rem;
   line-height: 1.2;
@@ -73,8 +73,8 @@
   height: var(--segment-width);
   left: 0;
   width: var(--bar-width);
-  background: var(--segment-tone);
-  box-shadow: inset 0 0 0 1px var(--segment-edge);
+  background: var(--face);
+  box-shadow: inset 0 0 0 1px var(--edge);
   transition:
     bottom 200ms,
     top 200ms,
@@ -97,7 +97,7 @@
   background: repeating-linear-gradient(
     0deg,
     transparent 0 var(--pattern-gap),
-    var(--segment-ink) 0 calc(var(--pattern-gap) + 1px)
+    var(--ink) 0 calc(var(--pattern-gap) + 1px)
   );
 }
 .stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
@@ -131,6 +131,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-loss: var(--loss);
 }
 
 /* A2UI wraps each Building block in a host element of its own. It takes no room. */
@@ -190,15 +191,13 @@ article:has(> .widget-pair)
   padding-block: 0.125rem;
 }
 
-/* A loss is a hole: sunken, hatched and dashed in the colour of a loss,
-   never in its line's tone. */
+/* A loss is drawn hatched, in the colour of a loss, never in its line's tone. */
 .loss-bar {
-  border: 1px dashed var(--loss);
-  background-color: var(--color-sunken);
+  border: 1px solid var(--loss);
   background-image: repeating-linear-gradient(
     135deg,
-    color-mix(in oklab, var(--loss) 45%, transparent) 0 1.5px,
-    transparent 1.5px 6px
+    var(--loss) 0 3px,
+    transparent 3px 7px
   );
 }
 
@@ -260,7 +259,7 @@ article:has(> .widget-pair)
   }
 }
 .verdict-arrives {
-  animation: verdict-arrives 140ms ease-out both;
+  animation: verdict-arrives var(--t-fast) var(--ease-out) both;
 }
 
 /* The Chatbot's thinking mark: a small stack being built, as the Chatbot is

@@ -304,6 +304,12 @@ for (const theme of themes) {
           "The Chatbot is thinking",
         );
         await expect(thinking).toBeVisible();
+        // One row: the time in ink, the mark, and the sentence in quiet ink.
+        await expect(thinking).toHaveCSS("color", colourOf("ink-quiet", theme));
+        await expect(chatbotPaneOn(page).locator("time")).toHaveCSS(
+          "color",
+          colourOf("ink", theme),
+        );
         const bars = chatbotPaneOn(page).locator(".thinking-mark > span");
         await expect(bars).toHaveCount(3);
 
@@ -363,8 +369,11 @@ test("with reduced motion the thinking mark's bars stand still, all three shown,
   const release = await holdTheNextTurn(page);
   await page.goto(lessonOne);
   try {
-    const thinking = chatbotPaneOn(page).getByText("The Chatbot is thinking");
-    await expect(thinking).toHaveText("The Chatbot is thinking… 0:01");
+    // The time first, then the mark, then the sentence.
+    const thinking = chatbotPaneOn(page)
+      .locator("p")
+      .filter({ hasText: "The Chatbot is thinking" });
+    await expect(thinking).toHaveText("0:01 The Chatbot is thinking…");
     const bars = chatbotPaneOn(page).locator(".thinking-mark > span");
     await expect(bars).toHaveCount(3);
     for (const bar of await bars.all()) {
@@ -377,21 +386,21 @@ test("with reduced motion the thinking mark's bars stand still, all three shown,
   }
 });
 
-test("what is said on the Lesson screen is set in the serif, what is operated stays in Inter, and nothing is heavier than 680", async ({
+test("the Chatbot's words are set in the serif, the rest of the Lesson screen stays in Inter, and nothing is heavier than 680", async ({
   newStudent,
 }) => {
   const { page } = newStudent;
   await reachTheBalanceSheet(page);
 
-  // The idea's heading, the Chatbot's words and the Plan's question are said;
-  // the Widget's title, its amounts and the Student's words are measured.
-  await expect(
-    chatbotPaneOn(page).getByRole("heading", { level: 2 }),
-  ).toHaveCSS("font-family", serif);
   const said = page
     .getByRole("log", { name: "Conversation" })
     .getByRole("listitem");
   await expect(said.last()).toHaveCSS("font-family", serif);
+  // The idea's heading, the Widget's title, the Plan's question and the
+  // Student's words keep the face they had.
+  await expect(
+    chatbotPaneOn(page).getByRole("heading", { level: 2 }),
+  ).toHaveCSS("font-family", inter);
   const pane = widgetPaneOn(page);
   await expect(pane.getByRole("heading", { level: 2 })).toHaveCSS(
     "font-family",
@@ -401,7 +410,7 @@ test("what is said on the Lesson screen is set in the serif, what is operated st
     pane
       .getByRole("region", { name: "Test intuition" })
       .getByText("What happens to what's left for Maya?"),
-  ).toHaveCSS("font-family", serif);
+  ).toHaveCSS("font-family", inter);
 
   await page.getByLabel("Ask the Chatbot").fill("What is equity?");
   await page.getByRole("button", { name: "Send" }).click();

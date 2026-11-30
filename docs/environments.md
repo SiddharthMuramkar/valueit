@@ -15,19 +15,25 @@ Configure the integration to use this mapping:
 
 The default branch was forked from empty Production before any made-up data was added. Never refresh it from Production. Keeping the test branch below Production also ensures that [Neon Object Storage credentials issued on the test branch](https://neon.com/docs/storage/authentication#how-branch-binding-works) cannot access Production. Protected branches generate fresh database passwords for their children.
 
-The private `course-material` bucket exists on both branches. The test parent contains `tests/fixtures/lesson-material.txt` under its SHA-256 digest; Production does not. The test parent also contains five made-up Managed Better Auth identities with `@example.test` addresses. `pnpm db:seed` gives each one ValueIt's own record: the owner, one person awaiting approval, one removed and two approved Students. It refuses to run outside a test copy, and the browser tests run it before they start. Keep `student@example.test` on the test copy for the connectivity check.
+The private `course-material` bucket exists on both branches. The test parent contains `tests/fixtures/lesson-material.txt` under its SHA-256 digest; Production does not. The test parent also contains five made-up Managed Better Auth identities with `@example.test` addresses. `pnpm db:seed` gives each one ValueIt's own record: the owner, one person awaiting approval, one removed and two approved Students. It also publishes made-up course material for Accounting 101, `tests/fixtures/course-material/accounting-101.json`: a made-up passage under every reference the Lesson Plans name, each taken from `lesson-material.txt`. It refuses to run outside a test copy, and the browser tests run it before they start. Keep `student@example.test` on the test copy for the connectivity check.
+
+A Lesson Plan is not published while its Topic's current material lacks a passage it names. Production holds no material until its first import, so no Lesson opens there before it.
 
 ## Configuration ownership
 
-| Name                      | Source and environment                                            |
-| ------------------------- | ----------------------------------------------------------------- |
-| `DATABASE_URL`            | Neon integration; pooled, branch-specific connection              |
-| `DATABASE_URL_UNPOOLED`   | Neon integration; direct, branch-specific connection              |
-| `NEON_AUTH_BASE_URL`      | Neon integration; Production and each preview, once selected      |
-| `NEON_AUTH_COOKIE_SECRET` | Independent Vercel values for Production, Preview and Development |
-| `VALUEIT_OWNER_EMAIL`     | Set by hand in Vercel: the owner's Google address, for Production |
-| `OPENAI_API_KEY`          | ValueIt's OpenAI project; separate Production and Preview Secrets |
-| `VOYAGE_API_KEY`          | Atlas model API keys; separate Production and Preview Secrets     |
+| Name                             | Source and environment                                               |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL`                   | Neon integration; pooled, branch-specific connection                 |
+| `DATABASE_URL_UNPOOLED`          | Neon integration; direct, branch-specific connection                 |
+| `NEON_AUTH_BASE_URL`             | Neon integration; Production and each preview, once selected         |
+| `NEON_AUTH_COOKIE_SECRET`        | Independent Vercel values for Production, Preview and Development    |
+| `VALUEIT_OWNER_EMAIL`            | Set by hand in Vercel: the owner's Google address, for Production    |
+| `OPENAI_API_KEY`                 | ValueIt's OpenAI project; separate Production and Preview Secrets    |
+| `VOYAGE_API_KEY`                 | Atlas model API keys; separate Production and Preview Secrets        |
+| `NEON_STORAGE_ENDPOINT`          | Set by hand in Vercel: the S3 endpoint of the environment's branch   |
+| `NEON_STORAGE_REGION`            | Set by hand in Vercel: the project's storage region                  |
+| `NEON_STORAGE_ACCESS_KEY_ID`     | A Neon storage credential issued on the environment's branch; Secret |
+| `NEON_STORAGE_SECRET_ACCESS_KEY` | Its secret key, for `storage:read` and `storage:write`; Secret       |
 
 Production credentials must be write-only Secrets scoped to Production. The integration's own names are the exception: it stores them as readable Config values, and [Vercel does not let an integration's variables be changed to Secret](https://vercel.com/docs/environment-variables/sensitive-environment-variables). Use the [Atlas Embedding and Reranking API](https://www.mongodb.com/docs/voyageai/api-reference/overview/) with an Atlas model key, not the legacy Voyage endpoint. Never copy any Production credential into local files, a preview or GitHub Actions.
 
@@ -60,6 +66,16 @@ Every call to OpenAI goes through one boundary in the app. Local work and GitHub
 - `VALUEIT_AI_SERVICES=stand-in` chooses the stand-in. `pnpm dev:test` and the browser tests set it, and the browser tests also empty `OPENAI_API_KEY`.
 - On Production (`VERCEL_ENV=production`) the boundary refuses to choose it, so a Lesson turn fails rather than answer from a script. Any other value is refused too. Unset means OpenAI, with `OPENAI_API_KEY`.
 - `pnpm check` proves the refusal, and checks what the real path sends to OpenAI against a fake in place of OpenAI's servers.
+
+## Source files, and their stand-in
+
+Source files reach the private `course-material` bucket through one boundary in the app, `src/course-material/file-storage.ts`, each under the SHA-256 of its bytes. It talks to Neon's S3-style API with the `NEON_STORAGE_*` settings above. Vercel keeps the `AWS_*` names Neon's guides use for itself, so they cannot be used.
+
+- `VALUEIT_FILE_STORAGE=stand-in` keeps the files in a folder on this computer instead, `valueit-course-material` in the system's temporary folder. `pnpm dev:test` and the browser tests set it: local work and GitHub checks hold no storage credential.
+- On Production the boundary refuses the stand-in. Any other value is refused too. Unset means the private bucket.
+- `pnpm check` checks what the real path sends to the bucket against a fake in its place. The first import checks the real bucket by hand.
+
+Only the owner adds files and starts imports, on `/admin`. An import runs inside the deployment, with its own keys.
 
 ## Local work and GitHub checks
 

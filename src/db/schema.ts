@@ -4,11 +4,13 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Figure, Place } from "@/course-material/passage";
 import type { StudentDid } from "@/lesson-attempts/exchange";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
@@ -27,6 +29,99 @@ export const people = pgTable("people", {
 });
 
 /**
+ * The private list of source files. Each file's bytes sit in the private
+ * bucket under a key made from their SHA-256, so a changed file is a new
+ * entry and the earlier one stays. Nothing here is ever removed.
+ */
+export const sourceFiles = pgTable("source_files", {
+  id: uuid().primaryKey().defaultRandom(),
+  /** The file's name, as the owner added it. */
+  name: text().notNull(),
+  /** Where it came from, in the owner's words: an address or a description. */
+  origin: text().notNull(),
+  addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The SHA-256 of the file's bytes, which they are checked against before use. */
+  digest: text().notNull().unique(),
+  /** Where the bytes sit in the private bucket. */
+  key: text().notNull().unique(),
+});
+
+/**
+ * A version of one Topic's course material: what one import of a passage list
+ * prepared. It is published in one step, and the latest published version is
+ * the Topic's current material. A version is never changed once published,
+ * nor removed, so a Plan can rest on it.
+ */
+export const materialVersions = pgTable("material_versions", {
+  id: uuid().primaryKey().defaultRandom(),
+  /** The passage list it was imported from. Importing it again changes nothing. */
+  listFileId: uuid("list_file_id")
+    .notNull()
+    .unique()
+    .references(() => sourceFiles.id),
+  /** The Topic its passages belong to, once the list has been read. */
+  topic: text(),
+  startedAt: timestamp("started_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  /** Set in one step once the version is prepared and checked in full. */
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  /** Why the import refused to publish it, when it did. */
+  problems: text().array(),
+});
+
+export const passageKind = pgEnum("passage_kind", [
+  "video",
+  "slide",
+  "chart",
+  "workbook",
+]);
+
+/**
+ * Passages of Damodaran's material, as kept. A passage is never changed: one
+ * whose text, place or figures differ is another row. Which Topic and Lessons
+ * it belongs to is kept apart, in `materialPassages`.
+ */
+export const passages = pgTable("passages", {
+  id: uuid().primaryKey().defaultRandom(),
+  /** The stable reference a Lesson Plan names it by. */
+  reference: text().notNull(),
+  kind: passageKind().notNull(),
+  /** Its exact text. */
+  text: text().notNull(),
+  /** The SHA-256 of its text. */
+  textHash: text("text_hash").notNull(),
+  /** The file it was taken from. */
+  sourceFileId: uuid("source_file_id")
+    .notNull()
+    .references(() => sourceFiles.id),
+  /** Where it sits in that file. */
+  place: jsonb().$type<Place>().notNull(),
+  /** For a chart, table or workbook: its figures, with their labels and units. */
+  figures: jsonb().$type<Figure[]>(),
+  /** Damodaran's Class and Session it comes from. */
+  class: text().notNull(),
+  session: text().notNull(),
+  /** The SHA-256 of everything above: what tells one passage from another. */
+  digest: text().notNull().unique(),
+});
+
+/** Which passages a version of the material holds, and the Lessons using each. */
+export const materialPassages = pgTable(
+  "material_passages",
+  {
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => materialVersions.id),
+    passageId: uuid("passage_id")
+      .notNull()
+      .references(() => passages.id),
+    lessons: integer().array().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.versionId, table.passageId] })],
+);
+
+/**
  * Every published version of a Lesson Plan. A version is never changed or
  * removed, so an attempt can stay on the one it started on.
  */
@@ -40,6 +135,13 @@ export const lessonPlanVersions = pgTable(
     digest: text().notNull(),
     /** The Plan as written. */
     markdown: text().notNull(),
+    /**
+     * The version of the course material the Plan rests on: the Topic's current
+     * material when the Plan was published. Its named passages come from here.
+     */
+    materialVersionId: uuid("material_version_id").references(
+      () => materialVersions.id,
+    ),
     publishedAt: timestamp("published_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -10,6 +10,7 @@ import {
   hasOpenedIdea,
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
+import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { standingRules } from "./standing-rules";
 
 /**
@@ -34,6 +35,7 @@ export async function takeTurn(
       of: attempt.plan.ideas.length,
       title: attempt.idea.title,
     },
+    passages: await passagesForIdea(attempt, attempt.idea.number),
     conversation: attempt.conversation,
     did,
   });

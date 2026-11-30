@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import type { Figure, Passage } from "@/course-material/passage";
 import type { StudentDid } from "@/lesson-attempts/exchange";
 import type { AiServices, TeachingTurn } from "./ai-services";
 
@@ -43,7 +44,7 @@ export const openAi: AiServices = {
   },
 };
 
-function briefing({ standingRules, plan, idea }: TeachingTurn) {
+function briefing({ standingRules, plan, idea, passages }: TeachingTurn) {
   return `${standingRules.trim()}
 
 # The Lesson Plan you are teaching
@@ -55,10 +56,45 @@ ${plan.trim()}
 # Where the Student is
 
 The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}.
-
+${namedPassages(passages)}
 # How your words reach the Student
 
 ValueIt shows the Student your reply exactly as you write it, as plain text.`;
+}
+
+/** The idea's named passages, in the Plan's order, or nothing when it names none. */
+function namedPassages(passages: Passage[]) {
+  if (passages.length === 0) return "";
+  const written = passages.map((passage) =>
+    [
+      `<passage reference="${passage.reference}">`,
+      `From ${whereFrom(passage)}.`,
+      passage.text.trim(),
+      ...(passage.figures ?? []).map(figure),
+      "</passage>",
+    ].join("\n"),
+  );
+  return `
+# Damodaran's passages for this idea
+
+The Lesson Plan names these passages of Damodaran's material for this idea, in its order. Teach from them in your own words, where they help. Never show a passage to the Student as a source: do not cite it, link to it or name the file it comes from.
+
+${written.join("\n\n")}
+`;
+}
+
+function whereFrom({ class: className, session, place }: Passage) {
+  const at =
+    "from" in place
+      ? `${place.from}–${place.to}`
+      : "page" in place
+        ? `page ${place.page}`
+        : `sheet ${place.sheet}`;
+  return `${className}, ${session}, ${at}`;
+}
+
+function figure({ label, value, unit, cell }: Figure) {
+  return `- ${label}: ${value}${unit ? ` ${unit}` : ""}${cell ? ` (cell ${cell})` : ""}`;
 }
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */

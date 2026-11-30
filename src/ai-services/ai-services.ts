@@ -1,3 +1,4 @@
+import type { Passage } from "@/course-material/passage";
 import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
 import { openAi } from "./openai";
 import { standIn } from "./stand-in";
@@ -18,6 +19,11 @@ export type TeachingTurn = {
   plan: string;
   /** The idea the Student is on. */
   idea: { number: number; of: number; title: string };
+  /**
+   * The passages of Damodaran's material the Plan names for that idea, in the
+   * Plan's order: for the Chatbot to teach from, never to show as a source.
+   */
+  passages: Passage[];
   /** The exchanges saved so far, oldest first. */
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */

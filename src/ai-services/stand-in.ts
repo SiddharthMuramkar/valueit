@@ -42,7 +42,7 @@ import {
  * the first repair.
  */
 export const standIn: ModelPath = {
-  async writeStudentNote({ previous, conversation }) {
+  async writeStudentNote({ previousTeachingNote, conversation }) {
     if (
       conversation.some(
         ({ did }) =>
@@ -52,7 +52,7 @@ export const standIn: ModelPath = {
       throw new Error("Scripted failure writing the Student's note");
     }
     return {
-      result: previous
+      result: previousTeachingNote
         ? "The Student now links the earlier explanation to the new worked example."
         : "The Student found the figures hard to connect. Working through the example helped.",
       used: { inputTokens: 500, outputTokens: 30 },

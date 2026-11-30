@@ -4,10 +4,10 @@
 // Every function here takes the Student and reads only that Student's records,
 // so no request can reach another Student's conversation.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Person } from "@/access/access";
 import { accounting101 } from "@/course/accounting-101";
-import { database } from "@/db/database";
+import { database, inTransaction } from "@/db/database";
 import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
 import { latestPlanVersion, readPlan } from "@/lesson-plans/published-plans";
 import type {
@@ -146,35 +146,50 @@ export async function goOn(student: Person, lesson: number) {
   if (!attempt || attempt.finished) return false;
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
-  const last = attempt.idea.number === attempt.plan.ideas.length;
-  const moved = await database()
-    .update(lessonAttempts)
-    .set(
-      last
-        ? { finishedAt: new Date() }
-        : { currentIdea: attempt.idea.number + 1 },
-    )
-    .where(
-      and(
-        eq(lessonAttempts.id, attempt.id),
-        // Pressed twice, or in two tabs: the Student goes on once.
-        eq(lessonAttempts.currentIdea, attempt.idea.number),
-        isNull(lessonAttempts.finishedAt),
-      ),
-    )
-    .returning({ finishedAt: lessonAttempts.finishedAt });
-  const finishedAt = moved[0]?.finishedAt;
-  if (finishedAt) {
+  const fromHere = and(
+    eq(lessonAttempts.id, attempt.id),
+    eq(lessonAttempts.currentIdea, attempt.idea.number),
+    isNull(lessonAttempts.finishedAt),
+  );
+  if (attempt.idea.number < attempt.plan.ideas.length) {
+    const moved = await database()
+      .update(lessonAttempts)
+      .set({ currentIdea: attempt.idea.number + 1 })
+      .where(fromHere)
+      .returning({ id: lessonAttempts.id });
+    return moved.length > 0;
+  }
+
+  return inTransaction(async (db) => {
+    // Serialize finishes per Student so concurrent Lessons both build on the
+    // last committed note. Other Students and ordinary turns need no lock.
+    await db.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('student_notes'), hashtext(${student.id}))`,
+    );
+    const [finished] = await db
+      .update(lessonAttempts)
+      .set({ finishedAt: sql`clock_timestamp()` })
+      .where(fromHere)
+      .returning({ at: lessonAttempts.finishedAt });
+    if (!finished?.at) return false;
+    const finishedAt = finished.at;
+    // Neon normally closes an idle transaction after five minutes. Allow
+    // the note call the same window as the Go on route.
+    await db.execute(
+      sql`SET LOCAL idle_in_transaction_session_timeout = '800s'`,
+    );
     try {
-      await updateStudentNote(student, attempt.conversation, finishedAt);
+      // A savepoint keeps a failed note write from rolling back completion.
+      await db.transaction((savepoint) =>
+        updateStudentNote(savepoint, student, attempt.conversation, finishedAt),
+      );
     } catch {
-      // The Lesson is already finished. Leave any earlier note in place.
       console.warn(
         "Could not update the Student's note after finishing the Lesson.",
       );
     }
-  }
-  return moved.length > 0;
+    return true;
+  });
 }
 
 /** A turn that has ended, as it is saved. */

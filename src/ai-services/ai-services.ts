@@ -24,12 +24,12 @@ export type AiServices = {
    * model wrote it, with any Widget it built.
    */
   teach(turn: TeachingTurn): Promise<Taught>;
-  writeStudentNote(lesson: FinishedLesson): Promise<string | null>;
+  writeStudentNote(lesson: TeachingNoteInput): Promise<string | null>;
 };
 
 /** The private inputs for updating one Student's teaching note. */
-export type FinishedLesson = {
-  previous: string | null;
+export type TeachingNoteInput = {
+  previousTeachingNote: string | null;
   conversation: Exchange[];
 };
 
@@ -90,7 +90,7 @@ export type Call<Result> = { result: Result; used?: Used };
 /** A way to the model: OpenAI, or the scripted stand-in for it. */
 export type ModelPath = {
   teach(turn: TeachingTurn): Promise<Call<Taught>>;
-  writeStudentNote(lesson: FinishedLesson): Promise<Call<string | null>>;
+  writeStudentNote(lesson: TeachingNoteInput): Promise<Call<string | null>>;
 };
 
 /**

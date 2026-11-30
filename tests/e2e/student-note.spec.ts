@@ -1,7 +1,8 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { neon } from "@neondatabase/serverless";
-import { expect, type Page } from "@playwright/test";
+import { Client, neon } from "@neondatabase/serverless";
+import { type APIResponse, expect, type Page } from "@playwright/test";
+import type { TurnAsked } from "@/lesson-attempts/exchange";
+import { startOnPlan } from "./made-up-lesson";
 import { test } from "./made-up-people";
 
 test.skip(
@@ -15,24 +16,19 @@ const lesson = "/accounting-101/1";
 const firstNote =
   "The Student found the figures hard to connect. Working through the example helped.";
 
-async function startShortLesson(email: string) {
-  const markdown = readFileSync(
-    "tests/fixtures/lesson-plans/made-up.md",
-    "utf8",
-  );
-  const digest = createHash("sha256").update(markdown).digest("hex");
-  await sql()`
-    INSERT INTO lesson_plan_versions (topic, lesson, digest, markdown)
-    VALUES ('made-up', 1, ${digest}, ${markdown}) ON CONFLICT DO NOTHING
+const shortPlan = readFileSync(
+  "tests/fixtures/lesson-plans/made-up.md",
+  "utf8",
+);
+
+async function savedNote(email: string) {
+  const [saved] = await sql()`
+    SELECT note FROM student_notes JOIN people ON people.id = student_notes.student_id WHERE email = ${email}
   `;
-  await sql()`
-    INSERT INTO lesson_attempts (student_id, topic, lesson, plan_version_id)
-    SELECT p.id, 'accounting-101', 1, v.id FROM people p, lesson_plan_versions v
-    WHERE p.email = ${email} AND v.topic = 'made-up' AND v.lesson = 1 AND v.digest = ${digest}
-  `;
+  return saved?.note;
 }
 
-async function turn(page: Page, did: object) {
+async function turn(page: Page, did: TurnAsked) {
   const response = await page.request.post(`${lesson}/turn`, { data: { did } });
   expect(response.ok()).toBe(true);
   return response.text();
@@ -50,7 +46,7 @@ test("finishing once, even from two tabs, writes a private note and records one 
   newStudent,
 }) => {
   const { email, page } = newStudent;
-  await startShortLesson(email);
+  await startOnPlan(email, shortPlan);
   await turn(page, { kind: "opened" });
   await turn(page, { kind: "picked", answer: "a" });
   const finish = () => page.request.post(`${lesson}/go-on`);
@@ -59,10 +55,7 @@ test("finishing once, even from two tabs, writes a private note and records one 
   expect(await noteCalls(email)).toEqual([
     { model: "gpt-6.2-sol", input_tokens: 500, output_tokens: 30 },
   ]);
-  const notes = await sql()`
-    SELECT note FROM student_notes JOIN people ON people.id = student_notes.student_id WHERE email = ${email}
-  `;
-  expect(notes).toEqual([{ note: firstNote }]);
+  expect(await savedNote(email)).toBe(firstNote);
 });
 
 const earlierNote = "Learns best by moving one figure at a time.";
@@ -80,7 +73,7 @@ test("the next Lesson's first turn uses its Student's earlier note privately and
 }) => {
   const { email, page } = newStudent;
   await saveEarlierNote(email);
-  await startShortLesson(email);
+  await startOnPlan(email, shortPlan);
   const opening = await turn(page, { kind: "opened" });
   expect(JSON.parse(opening).reply).toContain(
     "Let's work through another example.",
@@ -97,14 +90,9 @@ test("the next Lesson's first turn uses its Student's earlier note privately and
 
   await turn(page, { kind: "picked", answer: "a" });
   expect((await page.request.post(`${lesson}/go-on`)).status()).toBe(204);
-  const notes = await sql()`
-    SELECT note FROM student_notes JOIN people ON people.id = student_notes.student_id WHERE email = ${email}
-  `;
-  expect(notes).toEqual([
-    {
-      note: "The Student now links the earlier explanation to the new worked example.",
-    },
-  ]);
+  expect(await savedNote(email)).toBe(
+    "The Student now links the earlier explanation to the new worked example.",
+  );
 });
 
 test("a failed note job leaves the Lesson finished and the earlier note in place without a retry", async ({
@@ -112,7 +100,7 @@ test("a failed note job leaves the Lesson finished and the earlier note in place
 }) => {
   const { page, email } = newStudent;
   await saveEarlierNote(email);
-  await startShortLesson(email);
+  await startOnPlan(email, shortPlan);
   await turn(page, { kind: "opened" });
   await turn(page, { kind: "said", words: "Act out a failed note job" });
   await turn(page, { kind: "picked", answer: "a" });
@@ -120,10 +108,7 @@ test("a failed note job leaves the Lesson finished and the earlier note in place
   await page.goto(lesson);
   await expect(page.getByText("Lesson finished")).toBeVisible();
   expect((await page.request.post(`${lesson}/go-on`)).status()).toBe(409);
-  const [saved] = await sql()`
-    SELECT note FROM student_notes JOIN people ON people.id = student_notes.student_id WHERE email = ${email}
-  `;
-  expect(saved.note).toBe(earlierNote);
+  expect(await savedNote(email)).toBe(earlierNote);
   expect(await noteCalls(email)).toEqual([
     { model: "gpt-6.2-sol", input_tokens: null, output_tokens: null },
   ]);
@@ -188,4 +173,39 @@ test("only the owner sees each Student's note and usage grouped by Student, job 
     expect(body).not.toContain(earlierNote);
     expect(body).not.toContain("Usage per Student");
   }
+});
+
+test("the finish that unlocks the next Lesson is visible only once its teaching note is ready", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await saveEarlierNote(email);
+  await startOnPlan(email, shortPlan);
+  await turn(page, { kind: "opened" });
+  await turn(page, { kind: "picked", answer: "a" });
+
+  // Hold the note write in flight while another tab checks whether the next Lesson can open.
+  const lock = new Client({ connectionString: process.env.DATABASE_URL });
+  await lock.connect();
+  let finishing: Promise<APIResponse>;
+  let visiblyFinished: boolean;
+  try {
+    await lock.query("BEGIN");
+    await lock.query(
+      "SELECT n.note FROM student_notes n JOIN people p ON p.id=n.student_id WHERE p.email=$1 FOR UPDATE OF n",
+      [email],
+    );
+    finishing = page.request.post(`${lesson}/go-on`);
+    await expect.poll(async () => (await noteCalls(email)).length).toBe(1);
+    const [attempt] = await sql()`
+      SELECT finished_at IS NOT NULL AS finished FROM lesson_attempts JOIN people ON people.id=lesson_attempts.student_id WHERE email=${email}
+    `;
+    visiblyFinished = attempt.finished;
+  } finally {
+    await lock.end();
+  }
+  expect((await finishing).status()).toBe(204);
+  expect(visiblyFinished).toBe(false);
+  await page.goto(lesson);
+  await expect(page.getByText("Lesson finished")).toBeVisible();
 });

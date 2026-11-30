@@ -616,7 +616,7 @@ test("the note job updates the earlier note from the finished conversation in a 
     answered("Moving the sales slider helped."),
   );
   const { result } = await modelPath().writeStudentNote({
-    previous: "Sales and profit were hard to distinguish.",
+    previousTeachingNote: "Sales and profit were hard to distinguish.",
     conversation: question.conversation,
   });
   expect(result).toBe("Moving the sales slider helped.");
@@ -634,8 +634,10 @@ test("the note job updates the earlier note from the finished conversation in a 
 });
 
 test("the teaching call receives the private note and withholds a reply that quotes it", async () => {
-  const studentNote = "The stand's costs were hard to follow.";
-  const sent = inPlaceOfOpenAi(() => answered(`Welcome. ${studentNote}`));
+  const studentNote = "Costs were hard to follow. Moving sales helped.";
+  const sent = inPlaceOfOpenAi(() =>
+    answered("Welcome. COSTS were hard to follow.\n\nMoving sales helped."),
+  );
   const { result } = await modelPath().teach({ ...opening, studentNote });
   expect(sent[0].body.instructions).toContain(studentNote);
   expect(result).toEqual({ ended: "try again", because: "failed" });

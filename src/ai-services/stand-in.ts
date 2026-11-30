@@ -72,6 +72,16 @@ export const standIn: ModelPath = {
         reply: `${reply}: you pressed “${did.label}” on ${did.widget}.${amountsGiven(onScreen)}`,
       });
     }
+    const brief = /^Show me (W\d+)\b/.exec(did.words)?.[1];
+    if (brief) {
+      return answered({
+        ended: "answered",
+        reply: withWidget(
+          `${reply}: you said “${did.words}”.`,
+          builtUnlessOnScreen(brief, onScreen),
+        ),
+      });
+    }
     if (did.words.startsWith("Show me another balance sheet")) {
       const widget = theCartsBalanceSheet(
         "Another balance sheet",

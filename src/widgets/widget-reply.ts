@@ -21,6 +21,7 @@ import {
   amountAt,
   controlsOf,
   holds,
+  inputNames,
   keptTo,
   piecesOf,
   type SavedWidget,
@@ -32,6 +33,7 @@ import {
   buildingBlockInstructions,
   buildingBlockSetNames,
   buildingBlocksId,
+  childRows,
   financeRuleApis,
   rowsTakenBy,
   type WidgetMessages,
@@ -169,11 +171,11 @@ export function checkReply(
       );
       continue;
     }
-    const revisedControls = controlsOf([
+    const revisedControls = inputNames([
       ...prior.messages,
       ...messages.filter((message) => surfaceOf(message) === surfaceId),
     ]);
-    for (const old of controlsOf(prior.messages).keys()) {
+    for (const old of inputNames(prior.messages)) {
       if (!revisedControls.has(old)) surface.dataModel.delete(`/${old}`);
     }
     failures.push(...brokenRules(surface));
@@ -401,6 +403,26 @@ function brokenRules(surface: SurfaceModel): string[] {
     }
   }
 
+  for (const { id, type, properties } of components) {
+    if (type !== "TwoWaySwitch") continue;
+    const path = isPath(properties.value)
+      ? pointer(properties.value["@path"])
+      : undefined;
+    const options = properties.sides.map(
+      (side: { option: string }) => side.option,
+    );
+    if (
+      !path ||
+      !amountAt(path) ||
+      !options.includes(dataModel.get(path)) ||
+      new Set(options).size !== 2
+    ) {
+      broken.push(
+        `The TwoWaySwitch "${id}" must bind a data model path to one of its two distinct options.`,
+      );
+    } else changed.add(path);
+  }
+
   // The data model holds only the amounts the Student can change.
   for (const path of amountsIn(dataModel.get("/"))) {
     if (!changed.has(path)) {
@@ -425,7 +447,37 @@ function brokenRules(surface: SurfaceModel): string[] {
   }
 
   // The Widget is not too big for its pane.
-  const rows = components.reduce((sum, { type }) => sum + rowsTakenBy(type), 0);
+  const byId = new Map(components.map((c) => [c.id, c]));
+  const rowsFor = (id: string): number => {
+    const block = byId.get(id);
+    if (!block) return 0;
+    const { type, properties } = block;
+    const sides =
+      type === "SideBySide"
+        ? properties.cases
+        : type === "TwoWaySwitch"
+          ? properties.sides
+          : [];
+    return (
+      rowsTakenBy(type) +
+      Math.max(
+        0,
+        ...sides.map(({ child }: { child: string }) =>
+          rowsTakenBy(byId.get(child)?.type ?? ""),
+        ),
+      )
+    );
+  };
+  const root = components.find((c) => c.type === "Widget");
+  const rows = childRows<string | { id: string }>(
+    root?.properties.children ?? [],
+    root?.properties.pairedWithNext,
+  ).reduce(
+    (sum, row) =>
+      sum +
+      Math.max(...row.map((c) => rowsFor(typeof c === "string" ? c : c.id))),
+    0,
+  );
   if (rows > widgetPaneRows) {
     broken.push(
       `The Widget is too big for the Widget pane: its Building blocks take ${rows} rows, and the pane holds ${widgetPaneRows}. Show fewer amounts or blocks.`,
@@ -435,7 +487,7 @@ function brokenRules(surface: SurfaceModel): string[] {
   // Every amount a block reads is on screen. A slider's own amount is checked
   // above.
   for (const { id, type, properties } of components) {
-    if (type === "AmountSlider") continue;
+    if (type === "AmountSlider" || type === "TwoWaySwitch") continue;
     for (const path of new Set(pathsReadBy(properties))) {
       if (typeof dataModel.get(path) !== "number") {
         broken.push(

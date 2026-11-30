@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { WidgetMessages } from "./building-blocks";
 
 /** A Widget's amounts, by the name each slider is bound to: `{ loan: 600 }`. */
-export type Amounts = Record<string, number>;
+export type Amounts = Record<string, number | string>;
 
 /** The amounts of each Widget on screen, by the Widget's surface id. */
 export type AmountsOnScreen = Record<string, Amounts>;
@@ -19,7 +19,7 @@ export type AmountsOnScreen = Record<string, Amounts>;
  */
 export const amountsOnScreen: z.ZodType<AmountsOnScreen> = z.record(
   z.string(),
-  z.record(z.string(), z.number().finite()),
+  z.record(z.string(), z.union([z.number().finite(), z.string()])),
 );
 
 /** A Widget, as saved: the messages that built it and the amounts on it now. */
@@ -76,6 +76,30 @@ export function controlsOf(widget: WidgetMessages): Map<string, Control> {
   return controls;
 }
 
+/** The choices a two-way switch can hold, by its data model key. */
+export function switchesOf(widget: WidgetMessages) {
+  const choices = new Map<string, string[]>();
+  for (const piece of piecesOf(widget).values()) {
+    if (piece.component !== "TwoWaySwitch" || !Array.isArray(piece.sides))
+      continue;
+    const value = piece.value;
+    const key = amountAt(
+      value && typeof value === "object" && "@path" in value
+        ? value["@path"]
+        : undefined,
+    );
+    if (key)
+      choices.set(
+        key,
+        piece.sides.map((side) => side.option),
+      );
+  }
+  return choices;
+}
+export function inputNames(widget: WidgetMessages) {
+  return new Set([...controlsOf(widget).keys(), ...switchesOf(widget).keys()]);
+}
+
 function asControl(component: Record<string, unknown>): Control | undefined {
   const { component: block, label, value, min, max, step } = component;
   const bound =
@@ -119,10 +143,13 @@ export function holds(control: Control, value: unknown): value is number {
 export function keptTo(widget: WidgetMessages, sent: unknown): Amounts {
   if (typeof sent !== "object" || sent === null) return {};
   const controls = controlsOf(widget);
+  const choices = switchesOf(widget);
   return Object.fromEntries(
     Object.entries(sent).filter(([amount, value]) => {
       const control = controls.get(amount);
-      return control !== undefined && holds(control, value);
+      return control !== undefined
+        ? holds(control, value)
+        : typeof value === "string" && choices.get(amount)?.includes(value);
     }),
   );
 }

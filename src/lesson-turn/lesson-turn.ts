@@ -11,6 +11,7 @@ import {
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
+import { searchesFor } from "./looking-up";
 import { standingRules } from "./standing-rules";
 
 /**
@@ -38,6 +39,7 @@ export async function takeTurn(
     passages: await passagesForIdea(attempt, attempt.idea.number),
     conversation: attempt.conversation,
     did,
+    search: searchesFor(attempt),
   });
   return saveExchange(attempt, did, reply);
 }

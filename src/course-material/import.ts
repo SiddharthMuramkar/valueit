@@ -1,10 +1,22 @@
 // The import: reads a passage list from the private bucket, prepares a new
-// version of the Topic's course material, checks it in full, then publishes it
-// in one step. Until that step, the Topic's previous version stays current.
-// Only the owner starts one, through `src/access/access.ts`.
+// version of the Topic's course material, with a vector for each passage's
+// text, checks it in full, then publishes it in one step. Until that step, the
+// Topic's previous version stays current. Only the owner starts one, through
+// `src/access/access.ts`.
 
 import { isDeepStrictEqual } from "node:util";
-import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
+import { aiServices } from "@/ai-services/ai-services";
+import { passageSetting } from "@/ai-services/embedding-settings";
 import { database } from "@/db/database";
 import {
   materialPassages,
@@ -180,7 +192,25 @@ async function prepare(versionId: string, list: PassageList) {
     await readSourceFile(file);
     const fromFile = list.passages.filter(({ source }) => source === digest);
     const kept = fromFile.map((passage) => keptAs(passage, file));
-    await db.insert(passages).values(kept).onConflictDoNothing();
+    const vectors = await vectorsFor(kept);
+    await db
+      .insert(passages)
+      .values(
+        kept.map((passage) => {
+          const embedding = vectors.get(passage.textHash);
+          return embedding
+            ? { ...passage, embeddingModel: passageSetting.model, embedding }
+            : passage;
+        }),
+      )
+      .onConflictDoUpdate({
+        target: passages.digest,
+        set: {
+          embeddingModel: sql`excluded.embedding_model`,
+          embedding: sql`excluded.embedding`,
+        },
+        setWhere: isNull(passages.embedding),
+      });
     const ids = await db
       .select({ id: passages.id, digest: passages.digest })
       .from(passages)
@@ -204,6 +234,75 @@ async function prepare(versionId: string, list: PassageList) {
   }
 }
 
+type KeptPassage = ReturnType<typeof keptAs>;
+
+/**
+ * A vector for each text, by its hash, among the passages not yet kept with
+ * one. A text already embedded, for any passage, keeps the vector it has:
+ * only text never embedded is sent to Voyage, and only its text.
+ */
+async function vectorsFor(kept: KeptPassage[]): Promise<Map<string, number[]>> {
+  const db = database();
+  const withVectors = await db
+    .select({ digest: passages.digest })
+    .from(passages)
+    .where(
+      and(
+        inArray(
+          passages.digest,
+          kept.map(({ digest }) => digest),
+        ),
+        embeddedBy(passageSetting.model),
+      ),
+    );
+  const needed = kept.filter(
+    ({ digest }) => !withVectors.some((each) => each.digest === digest),
+  );
+  if (needed.length === 0) return new Map();
+
+  const reused = await db
+    .selectDistinctOn([passages.textHash], {
+      textHash: passages.textHash,
+      embedding: passages.embedding,
+    })
+    .from(passages)
+    .where(
+      and(
+        inArray(
+          passages.textHash,
+          needed.map(({ textHash }) => textHash),
+        ),
+        embeddedBy(passageSetting.model),
+      ),
+    );
+  const vectors = new Map(
+    reused.flatMap(({ textHash, embedding }) =>
+      embedding ? [[textHash, embedding] as const] : [],
+    ),
+  );
+  const toEmbed = [
+    ...new Map(
+      needed
+        .filter(({ textHash }) => !vectors.has(textHash))
+        .map(({ textHash, text }) => [textHash, text]),
+    ),
+  ];
+  if (toEmbed.length > 0) {
+    const made = await aiServices().embedPassages(
+      toEmbed.map(([, text]) => text),
+    );
+    toEmbed.forEach(([textHash], index) => {
+      vectors.set(textHash, made[index]);
+    });
+  }
+  return vectors;
+}
+
+/** A passage whose vector the model made. */
+function embeddedBy(model: string) {
+  return and(eq(passages.embeddingModel, model), isNotNull(passages.embedding));
+}
+
 function keptAs(passage: ListedPassage, file: SourceFile) {
   return {
     reference: passage.reference,
@@ -219,7 +318,10 @@ function keptAs(passage: ListedPassage, file: SourceFile) {
   };
 }
 
-/** Reads back everything prepared and compares it with the list, passage by passage. */
+/**
+ * Reads back everything prepared and compares it with the list, passage by
+ * passage, each with its vector.
+ */
 async function checkInFull(versionId: string, list: PassageList) {
   const held = await passagesHeld(versionId);
   const problems = list.passages.flatMap(
@@ -234,8 +336,13 @@ async function checkInFull(versionId: string, list: PassageList) {
         ({ reference }) => reference === listed.reference,
       );
       if (!prepared) return [mismatch];
-      const { kept: _, ...asPrepared } = prepared;
-      return isDeepStrictEqual(asPrepared, expected) ? [] : [mismatch];
+      const { kept, ...asPrepared } = prepared;
+      if (!isDeepStrictEqual(asPrepared, expected)) return [mismatch];
+      return kept.embeddingModel === passageSetting.model
+        ? []
+        : [
+            `Passage ${index + 1} (${listed.reference}): it has no vector from ${passageSetting.model}.`,
+          ];
     },
   );
   if (held.length !== list.passages.length) {

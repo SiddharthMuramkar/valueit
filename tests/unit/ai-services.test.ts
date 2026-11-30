@@ -8,6 +8,7 @@ const opening: TeachingTurn = {
   passages: [],
   conversation: [],
   did: { kind: "opened" },
+  search: async () => ({ outcome: "nothing found" }),
 };
 
 const question: TeachingTurn = {
@@ -51,13 +52,16 @@ test("outside Production the stand-in gives the same scripted reply every time, 
 });
 
 /** Stands where OpenAI's servers would be, and keeps what was sent there. */
-function inPlaceOfOpenAi(answer: () => Response) {
+function inPlaceOfOpenAi(
+  answer: (body: Record<string, unknown>, call: number) => Response,
+) {
   const sent: { url: string; body: Record<string, unknown> }[] = [];
   vi.stubEnv("VALUEIT_AI_SERVICES", "");
   vi.stubEnv("OPENAI_API_KEY", "not-a-key");
   vi.stubGlobal("fetch", async (url: unknown, request?: RequestInit) => {
-    sent.push({ url: String(url), body: JSON.parse(String(request?.body)) });
-    return answer();
+    const body = JSON.parse(String(request?.body));
+    sent.push({ url: String(url), body });
+    return answer(body, sent.length);
   });
   return sent;
 }
@@ -187,4 +191,310 @@ test("a reply with no words is a failure, not an answer", async () => {
   inPlaceOfOpenAi(() => answered(""));
 
   await expect(aiServices().teach(opening)).rejects.toThrow();
+});
+
+/** Stands where Voyage's servers would be, and keeps what was sent there. */
+function inPlaceOfVoyage(answer?: (input: string[]) => Response) {
+  const sent: {
+    url: string;
+    headers: Headers;
+    body: { input: string[] } & Record<string, unknown>;
+  }[] = [];
+  vi.stubEnv("VALUEIT_AI_SERVICES", "");
+  vi.stubEnv("VOYAGE_API_KEY", "not-a-voyage-key");
+  vi.stubGlobal("fetch", async (url: unknown, request?: RequestInit) => {
+    const body = JSON.parse(String(request?.body));
+    sent.push({
+      url: String(url),
+      headers: new Headers(request?.headers),
+      body,
+    });
+    return (answer ?? embedded)(body.input);
+  });
+  return sent;
+}
+
+/** A vector of 1,024 numbers that says which text it was made for. */
+const vectorFor = (place: number) =>
+  Array.from({ length: 1024 }, (_, index) => (index === 0 ? place : 0.5));
+
+/** Vectors, as Voyage sends them back: in any order, each with its index. */
+const embedded = (input: string[]) =>
+  Response.json({
+    object: "list",
+    data: input
+      .map((_, index) => ({
+        object: "embedding",
+        embedding: vectorFor(index),
+        index,
+      }))
+      .toReversed(),
+    model: "voyage-4-large",
+    usage: { total_tokens: 10 * input.length },
+  });
+
+test("at import, the real path sends Voyage only the passages' text, with voyage-4-large, the setting for stored passages and 1,024 dimensions", async () => {
+  const sent = inPlaceOfVoyage();
+
+  const vectors = await aiServices().embedPassages([
+    "Debt is owed.",
+    "Equity is owned.",
+  ]);
+
+  expect(sent).toHaveLength(1);
+  expect(sent[0].url).toBe("https://ai.mongodb.com/v1/embeddings");
+  expect(sent[0].headers.get("authorization")).toBe("Bearer not-a-voyage-key");
+  expect(sent[0].body).toEqual({
+    input: ["Debt is owed.", "Equity is owned."],
+    model: "voyage-4-large",
+    input_type: "document",
+    output_dimension: 1024,
+  });
+  // Each vector goes back to its own text, whatever order Voyage sends them in.
+  expect(vectors).toEqual([vectorFor(0), vectorFor(1)]);
+});
+
+test("a long run of passages is sent to Voyage in parts it accepts, and comes back whole, in order", async () => {
+  const sent = inPlaceOfVoyage();
+  const texts = Array.from({ length: 300 }, (_, index) => `Passage ${index}`);
+
+  const vectors = await aiServices().embedPassages(texts);
+
+  expect(sent.length).toBeGreaterThan(1);
+  expect(sent.flatMap(({ body }) => body.input)).toEqual(texts);
+  expect(vectors).toHaveLength(300);
+});
+
+test("vectors that are missing, the wrong size or not numbers are refused, not kept", async () => {
+  const replies = [
+    () => Response.json({ data: [] }),
+    () => Response.json({ data: [{ embedding: [0.1, 0.2], index: 0 }] }),
+    () =>
+      Response.json({
+        data: [{ embedding: vectorFor(0).with(3, Number.NaN), index: 0 }],
+      }),
+    () => new Response("overloaded", { status: 503 }),
+  ];
+  for (const reply of replies) {
+    inPlaceOfVoyage(reply);
+    await expect(
+      aiServices().embedPassages(["Debt is owed."]),
+    ).rejects.toThrow();
+  }
+});
+
+/** A pass that ends in searches, as the Responses API sends one back. */
+const searching = (...asked: { call: string; name?: string; args: string }[]) =>
+  Response.json({
+    id: "resp_made_up",
+    object: "response",
+    status: "completed",
+    output: [
+      {
+        type: "reasoning",
+        id: "rs_searching",
+        summary: [],
+        encrypted_content: "the model's reasoning, sealed",
+      },
+      ...asked.map(({ call, name, args }) => ({
+        type: "function_call",
+        id: `fc_${call}`,
+        call_id: call,
+        name: name ?? "search_course_material",
+        arguments: args,
+        status: "completed",
+      })),
+    ],
+  });
+
+type Item = Record<string, unknown> & { type?: string };
+
+const ofType = (input: unknown, type: string) =>
+  (input as Item[]).filter((item) => item.type === type);
+
+const madeUpPassage = {
+  reference: "made-up/s3/debt-is-borrowed",
+  kind: "video",
+  class: "Made-up Class (2020)",
+  session: "Session 3",
+  place: { from: "2:00", to: "2:40" },
+  text: "Debt is money the stand borrows and must pay back.",
+  figures: null,
+} as const;
+
+test("the real path offers the model a search of this Lesson or this Topic, runs each search it asks for, and carries its reasoning and the outcome into the next pass", async () => {
+  const sent = inPlaceOfOpenAi((_, call) =>
+    call === 1
+      ? searching({
+          call: "call_debt",
+          args: JSON.stringify({ phrase: "debt", reach: "this Lesson" }),
+        })
+      : answered("Debt is what the stand owes."),
+  );
+  const search = vi.fn(async () => ({
+    outcome: "found" as const,
+    passages: [madeUpPassage],
+  }));
+
+  const reply = await aiServices().teach({ ...question, search });
+
+  expect(reply).toBe("Debt is what the stand owes.");
+  expect(search).toHaveBeenCalledExactlyOnceWith({
+    phrase: "debt",
+    reach: "this Lesson",
+  });
+  expect(sent).toHaveLength(2);
+  expect(sent[0].body).toMatchObject({
+    store: false,
+    include: ["reasoning.encrypted_content"],
+    tool_choice: "auto",
+    tools: [
+      {
+        type: "function",
+        name: "search_course_material",
+        strict: true,
+        parameters: {
+          type: "object",
+          properties: {
+            phrase: { type: "string" },
+            reach: { type: "string", enum: ["this Lesson", "this Topic"] },
+          },
+          required: ["phrase", "reach"],
+          additionalProperties: false,
+        },
+      },
+    ],
+  });
+  // The second pass carries the first one's sealed reasoning, its call, and
+  // what the search found, in that order, after the conversation so far.
+  const next = sent[1].body.input as Item[];
+  expect(next.slice(0, 3)).toEqual((sent[0].body.input as Item[]).slice(0, 3));
+  expect(next.slice(-3)).toMatchObject([
+    { type: "reasoning", encrypted_content: "the model's reasoning, sealed" },
+    { type: "function_call", call_id: "call_debt" },
+    { type: "function_call_output", call_id: "call_debt" },
+  ]);
+  const [{ output }] = ofType(next, "function_call_output");
+  expect(output).toContain("found");
+  expect(output).toContain(
+    "Debt is money the stand borrows and must pay back.",
+  );
+  expect(output).toContain('reference="made-up/s3/debt-is-borrowed"');
+});
+
+test("the model is told how to search, and to keep to the Lesson Plan and claim no match on anything but found", async () => {
+  const outcomes = [
+    "nothing found",
+    "unavailable",
+    "badly asked",
+    "over the limit",
+  ] as const;
+  const sent = inPlaceOfOpenAi((_, call) =>
+    call === 1
+      ? searching(
+          ...outcomes.map((_, index) => ({
+            call: `call_${index}`,
+            args: JSON.stringify({ phrase: "debt", reach: "this Topic" }),
+          })),
+        )
+      : answered("Back to the Lesson Plan."),
+  );
+  const search = vi.fn();
+  for (const outcome of outcomes) search.mockResolvedValueOnce({ outcome });
+
+  await aiServices().teach({ ...question, search });
+
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain("search_course_material");
+  expect(instructions).toContain("up to 3 times in a turn");
+  expect(instructions).toContain(
+    "On anything but found, keep teaching from the Lesson Plan, and never say a search found something.",
+  );
+  const told = ofType(sent[1].body.input, "function_call_output");
+  expect(told.map(({ call_id }) => call_id)).toEqual([
+    "call_0",
+    "call_1",
+    "call_2",
+    "call_3",
+  ]);
+  told.forEach(({ output }, index) => {
+    expect(output).toContain(outcomes[index]);
+    expect(output).toContain(
+      "Keep teaching from the Lesson Plan, and do not say a search found anything.",
+    );
+    expect(output).not.toContain("<passage");
+  });
+});
+
+test("a search the model writes badly, or a tool it does not have, is still put to the search to count, as nothing it can use", async () => {
+  inPlaceOfOpenAi((_, call) =>
+    call === 1
+      ? searching(
+          { call: "call_broken", args: "{phrase: debt" },
+          { call: "call_other", name: "open_lesson_two", args: "{}" },
+        )
+      : answered("Back to the Lesson Plan."),
+  );
+  const search = vi.fn(async () => ({ outcome: "badly asked" as const }));
+
+  await aiServices().teach({ ...question, search });
+
+  expect(search.mock.calls).toEqual([[undefined], [undefined]]);
+});
+
+test("the model gets at most four passes in a turn, and on the last it can only answer", async () => {
+  const sent = inPlaceOfOpenAi((body) =>
+    body.tool_choice === "none"
+      ? answered("Here is what I can say from the Lesson Plan.")
+      : searching({
+          call: "call_again",
+          args: JSON.stringify({ phrase: "debt", reach: "this Topic" }),
+        }),
+  );
+  const search = vi.fn(async () => ({
+    outcome: "found" as const,
+    passages: [madeUpPassage],
+  }));
+
+  const reply = await aiServices().teach({ ...question, search });
+
+  expect(reply).toBe("Here is what I can say from the Lesson Plan.");
+  expect(sent.map(({ body }) => body.tool_choice)).toEqual([
+    "auto",
+    "auto",
+    "auto",
+    "none",
+  ]);
+  expect(search).toHaveBeenCalledTimes(3);
+});
+
+test("a last pass that still asks for a search, with no words, is a failure, not an answer", async () => {
+  const sent = inPlaceOfOpenAi(() =>
+    searching({
+      call: "call_again",
+      args: JSON.stringify({ phrase: "debt", reach: "this Topic" }),
+    }),
+  );
+  const search = vi.fn(async () => ({ outcome: "over the limit" as const }));
+
+  await expect(aiServices().teach({ ...question, search })).rejects.toThrow();
+  expect(sent).toHaveLength(4);
+});
+
+test("a search phrase goes to Voyage alone, with the setting for search phrases", async () => {
+  const sent = inPlaceOfVoyage();
+
+  const vector = await aiServices().embedSearchPhrase(
+    "operating income",
+    new AbortController().signal,
+  );
+
+  expect(sent).toHaveLength(1);
+  expect(sent[0].body).toEqual({
+    input: ["operating income"],
+    model: "voyage-4-large",
+    input_type: "query",
+    output_dimension: 1024,
+  });
+  expect(vector).toEqual(vectorFor(0));
 });

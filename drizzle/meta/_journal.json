@@ -22,6 +22,20 @@
       "when": 1796029294912,
       "tag": "0002_course_material",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796030809044,
+      "tag": "0003_pgvector",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796031122884,
+      "tag": "0004_course_material_search",
+      "breakpoints": true
     }
   ]
 }

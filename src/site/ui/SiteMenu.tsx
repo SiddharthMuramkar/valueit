@@ -14,6 +14,8 @@ const menuId = "site-menu";
 type Props = {
   links: readonly SiteLink[];
   signIn: SiteLink | null;
+  /** The bar's main button, shown here only when the bar has no room for it. */
+  button?: SiteLink;
 };
 
 function shut(menu: HTMLElement | null) {
@@ -28,7 +30,7 @@ function shut(menu: HTMLElement | null) {
  * a press outside close it and focus goes back to the control. Script only
  * closes it when focus leaves it or a page is chosen.
  */
-export function SiteMenu({ links, signIn }: Props) {
+export function SiteMenu({ links, signIn, button }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -89,6 +91,13 @@ export function SiteMenu({ links, signIn }: Props) {
           <p className={styles.signIn}>
             <Link href={signIn.href} className={styles.link} onClick={close}>
               {signIn.label}
+            </Link>
+          </p>
+        )}
+        {button && (
+          <p className={styles.button}>
+            <Link href={button.href} className={styles.link} onClick={close}>
+              {button.label}
             </Link>
           </p>
         )}

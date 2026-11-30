@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { home } from "../../src/site/content/home";
+import { route } from "../../src/site/content/routes";
 
 test("the ValueIt home page opens", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page).toHaveTitle("A guided course in finance · ValueIt");
+  await expect(page).toHaveTitle(`${route("home").title} · ValueIt`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(
     page.getByRole("heading", {

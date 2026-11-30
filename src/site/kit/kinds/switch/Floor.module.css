@@ -217,7 +217,9 @@
   }
 }
 
-@container (height < 1.1rem) or (width < 3.75rem) {
+/* Too thin for a whole name: none, rather than "Left for…". The ledger and
+   the text version carry every name. */
+@container (height < 1.1rem) or (width < 5.5rem) {
   .label {
     display: none;
   }
@@ -355,9 +357,10 @@
   );
   inset-inline: 0 var(--depth);
   display: grid;
-  justify-items: center;
+  justify-items: end;
   row-gap: 0.125rem;
-  text-align: center;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
@@ -506,11 +509,13 @@
     block-size: 55%;
   }
 
+  /* Lying down, names sit at a block's start, where a low price would
+     fall: the tick is a bracket under the bar, clear of every name. */
   .tick {
     inset-block: auto -0.625rem;
     inset-inline: calc((var(--floor) + var(--o)) * 100%) auto;
     inline-size: calc(var(--v) * 100%);
-    block-size: calc(100% + 0.625rem);
+    block-size: 0.875rem;
     border-block-start: 0;
     border-block-end: 2px dashed var(--color-ink-quiet);
     border-inline-start: 0;

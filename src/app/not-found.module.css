@@ -19,23 +19,27 @@
   }
 }
 
-/* The balance sheet fed zeros, on the canvas. One column: two dashed bars
-   lying down, each total on the right edge, "=" between them. */
+/* The balance sheet fed zeros, on the canvas: the two plans stand side by
+   side on one floor at every width, the totals over them and "=" between,
+   level with the totals, as the stacks stand everywhere else on the site. */
 .picture {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--s2);
+  grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  block-size: 13rem;
   margin: 0;
 }
 
 .stack {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-row: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
   grid-template-areas:
-    "name name"
-    "well total";
-  column-gap: var(--s5);
-  align-items: end;
+    "name"
+    "total"
+    "well";
+  align-items: start;
 }
 
 .head {
@@ -63,10 +67,14 @@
 
 .total {
   grid-area: total;
+  margin-block: var(--s2) var(--s4);
 }
 
 .equals {
-  justify-self: end;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
+  margin-block-start: var(--s2);
   color: var(--color-ink-quiet);
 }
 
@@ -74,7 +82,7 @@
 .well {
   grid-area: well;
   position: relative;
-  block-size: calc(3rem + var(--rise));
+  align-self: stretch;
   margin-inline-end: var(--depth);
 }
 
@@ -121,40 +129,14 @@
   border-inline-start: 0;
 }
 
-/* Two columns: the two plans stand side by side on one floor, the totals
-   over them and "=" between, level with the totals. */
+/* Wide: the same picture, taller. */
 @container page (width >= 64rem) {
   .picture {
     grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    row-gap: 0;
     block-size: clamp(16rem, 20cqi, 20rem);
   }
 
-  .stack {
-    grid-row: 1 / -1;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    grid-template-areas:
-      "name"
-      "total"
-      "well";
-    align-items: start;
-  }
-
   .total {
-    margin-block: var(--s2) var(--s5);
-  }
-
-  .equals {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: center;
-    margin-block-start: var(--s2);
-  }
-
-  .well {
-    block-size: auto;
-    align-self: stretch;
+    margin-block-end: var(--s5);
   }
 }

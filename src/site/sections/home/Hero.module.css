@@ -1,9 +1,10 @@
-/* One column below a 64rem page: h1, lead, stage, sentence, facts. */
+/* One column below a 64rem page: h1, lead, the way in, stage, sentence,
+   facts. */
 .grid {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "title" "lead" "stage" "result" "facts";
+  grid-template-areas: "title" "lead" "action" "stage" "result" "facts";
   row-gap: var(--s5);
 }
 
@@ -19,7 +20,53 @@
   line-height: var(--text-lead--line-height);
   letter-spacing: var(--text-lead--letter-spacing);
   color: var(--color-ink-quiet);
-  text-wrap: balance;
+  text-wrap: pretty;
+}
+
+/* How to ask, and the way to the sample Lesson. The header keeps the one
+   filled button; this one is an outline. */
+.action {
+  grid-area: action;
+  display: grid;
+  row-gap: var(--s2);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+}
+
+.sampleLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}
+
+/* On a phone the header's button is one line above: the note explains it
+   and the outline twin stays away, so the Widget keeps the first screen. */
+@container page (width < 40rem) {
+  .action {
+    row-gap: 0;
+  }
+
+  .action > .askNote {
+    order: -1;
+  }
+
+  .actionRow > :first-child {
+    display: none;
+  }
+}
+
+.askNote {
+  margin: 0;
+  font-size: var(--text-note);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
 }
 
 .stageArea {
@@ -33,7 +80,6 @@
   grid-area: result;
   max-inline-size: 24em;
   min-block-size: 2lh;
-  anchor-name: --home-hero-result;
 }
 
 @container page (width < 22rem) {
@@ -52,7 +98,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
@@ -127,6 +173,14 @@
   stroke-linejoin: round;
 }
 
+/* Under 30rem the stacks lie down and the loan's grip moves left and right,
+   so the arrow turns with it. */
+@container stage (width < 30rem) {
+  .icon {
+    rotate: 90deg;
+  }
+}
+
 /* Where anchors work and the stacks stand, the instruction stands over the
    loan's stack, clear of its total, its leader pointing down to it. */
 @supports (anchor-name: --a) {
@@ -157,16 +211,17 @@
 
 /* Two columns: the stage starts on the split line and runs to the right
    edge, square on that side; the h1's cap top is level with the stage
-   title's; the facts sit on the stacks' floor. */
+   title's; the facts follow the result sentence, then the way in. */
 @container page (width >= 64rem) {
   .grid {
     grid-template-columns: var(--split-columns);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
       "title . stage"
       "lead . stage"
       "result . stage"
-      "facts . stage";
+      "facts . stage"
+      "action . stage";
     row-gap: 0;
   }
 
@@ -188,9 +243,24 @@
     margin-block-start: var(--s5);
   }
 
+  /* The hero's second voice: what the visitor's move did, at the title step. */
+  .grid > .result {
+    max-inline-size: 24ch;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    color: var(--color-ink);
+  }
+
+  /* The facts follow the result sentence, one section gap down. */
   .facts {
-    align-self: end;
-    margin-block-start: var(--s5);
+    align-self: start;
+    margin-block-start: var(--s6);
+  }
+
+  /* The way in closes the column, one section gap under the facts. */
+  .action {
+    align-self: start;
+    margin-block-start: var(--s7);
   }
 
   .stageArea {
@@ -201,38 +271,6 @@
     min-block-size: min(100svh - 7rem, 46rem);
     border-start-end-radius: 0;
     border-end-end-radius: 0;
-  }
-}
-
-/* Where anchors work, the facts' last baseline rests on the stacks' floor,
-   unless the words above need the room. */
-@supports (anchor-name: --a) {
-  .stageArea [data-spring="cash"] {
-    anchor-name: --home-hero-floor;
-  }
-
-  @container page (width >= 64rem) {
-    .facts {
-      position: absolute;
-      inset-inline-start: 0;
-      inline-size: calc(var(--split-x) - var(--inset) - var(--split-gap));
-      margin: 0;
-      /* Its lines and the gaps between, less the last line's descent. */
-      --facts-rise: calc(
-        var(--facts-rows) *
-        var(--text-ui--line-height) *
-        1em +
-        (var(--facts-rows) - 1) *
-        var(--s2) -
-        0.31em
-      );
-      top: max(
-        anchor(--home-hero-floor bottom) -
-        var(--facts-rise),
-        anchor(--home-hero-result bottom) +
-        var(--s5)
-      );
-    }
   }
 }
 

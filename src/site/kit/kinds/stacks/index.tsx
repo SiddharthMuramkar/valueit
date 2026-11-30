@@ -314,9 +314,14 @@ function Block({
                 <span className={styles.group}>{amount.group}</span>
               ) : null
             ) : (
-              <span className={styles.blockAmount}>
-                {formatIn(shared.unit, amount.value)}
-              </span>
+              <>
+                <span className={styles.blockAmount}>
+                  {formatIn(shared.unit, amount.value)}
+                </span>
+                <span className={styles.blockFigure} aria-hidden="true">
+                  {formatAmount(amount.value)}
+                </span>
+              </>
             )}
           </span>
         )}

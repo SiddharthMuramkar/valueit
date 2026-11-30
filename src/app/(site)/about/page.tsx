@@ -4,6 +4,9 @@ import { pageMetadata } from "@/site/seo/metadata";
 
 export const metadata = pageMetadata("about");
 
+/** The colophon counts files in docs/ once, at build, from the repo. */
+export const dynamic = "force-static";
+
 export default function AboutPage() {
   return (
     <>

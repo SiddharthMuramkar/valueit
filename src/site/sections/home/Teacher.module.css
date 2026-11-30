@@ -18,7 +18,7 @@
 
 .ruleNote {
   margin: 0;
-  font-size: var(--text-micro);
+  font-size: var(--text-note);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
@@ -43,6 +43,9 @@
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  text-align: start;
   min-block-size: var(--target);
   padding-inline: var(--s5);
   border: 1px solid var(--color-edge);

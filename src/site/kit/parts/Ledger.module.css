@@ -34,7 +34,9 @@
   display: grid;
   grid-template-columns: 0.5rem minmax(0, 1fr) auto;
   column-gap: 0.5rem;
-  align-items: center;
+  /* A name that wraps keeps its swatch and its amount on its first line. */
+  align-content: center;
+  align-items: baseline;
   min-block-size: 1.625rem;
   padding-inline: 0.25rem;
   margin-inline: -0.25rem;
@@ -78,6 +80,8 @@
 }
 
 .swatch {
+  align-self: start;
+  margin-block-start: calc((1lh - 0.5rem) / 2);
   inline-size: 0.5rem;
   block-size: 0.5rem;
   border-radius: 2px;

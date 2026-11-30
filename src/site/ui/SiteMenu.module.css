@@ -75,6 +75,14 @@
   color: var(--color-ink-quiet);
 }
 
+/* The page under the open menu steps back, so the panel reads as on top of
+   it; the header stays clear so the control that closes it stays in sight. */
+.menu::backdrop {
+  inset-block-start: 3.5rem;
+  background-color: var(--color-sunken);
+  opacity: 0.72;
+}
+
 /* It drops in over 220ms; without popovers it simply stays in view. */
 @supports selector(:popover-open) {
   .menu {
@@ -144,8 +152,24 @@
   }
 }
 
-/* Sign in sits under a hairline kept inside the gutters. */
-.signIn .link {
+/* The bar's button moves in here only when large text leaves the bar no
+   room for it (the same 18rem as the header). */
+.button {
+  display: none;
+  margin: var(--s2) var(--inset) 0;
+  padding-block-start: var(--s2);
+  border-block-start: 1px solid var(--color-line);
+}
+
+@container page (width < 18rem) {
+  .button {
+    display: block;
+  }
+}
+
+/* Sign in and the button sit under a hairline kept inside the gutters. */
+.signIn .link,
+.button .link {
   margin-inline: calc(-1 * var(--inset));
 }
 

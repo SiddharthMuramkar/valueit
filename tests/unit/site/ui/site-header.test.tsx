@@ -45,6 +45,8 @@ test("the phone menu holds every page and Sign in, behind a named control", () =
   expect(linksIn(menu)).toEqual([
     ...pages,
     { href: "/sign-in", text: "Sign in" },
+    // The bar's button, shown in the menu only when large text crowds it out.
+    { href: accessButton.href, text: accessButton.label },
   ]);
 });
 

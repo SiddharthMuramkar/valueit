@@ -110,7 +110,10 @@ export function SplitDrawing({
   const totalPaid = picture.shares.reduce((sum, s) => sum + s.putIn.value, 0);
   const [first, ...rest] = picture.shares;
   // Held as a plan (a question still open): slots only, shares not shown.
-  const open = build === "plan";
+  // "first" fills only what is paid first (the bank's slot); the rest stays plan.
+  const bankOnly = build === "first";
+  const open = build === "plan" || bankOnly;
+  const held = (index: number) => open && !(bankOnly && index === 0);
 
   return (
     <div className={styles.picture} data-lay={lay} data-build={build}>
@@ -151,21 +154,23 @@ export function SplitDrawing({
           sale
         >
           {(wellRef) =>
-            laid.shares.map(({ share, slot, fill, hole, short, last }) => (
-              <SalePieces
-                key={share.key}
-                slot={slot}
-                fill={fill}
-                hole={hole}
-                series={share.series}
-                who={share.who}
-                short={short > 0}
-                all={last && share.value === 0}
-                open={open}
-                wellRef={wellRef}
-                shared={shared}
-              />
-            ))
+            laid.shares.map(
+              ({ share, slot, fill, hole, short, last }, index) => (
+                <SalePieces
+                  key={share.key}
+                  slot={slot}
+                  fill={fill}
+                  hole={hole}
+                  series={share.series}
+                  who={share.who}
+                  short={short}
+                  all={last && share.value === 0}
+                  open={held(index)}
+                  wellRef={wellRef}
+                  shared={shared}
+                />
+              ),
+            )
           }
         </Column>
         <ol className={styles.ends}>
@@ -176,6 +181,7 @@ export function SplitDrawing({
               data-spring={`end:${share.key}`}
               data-series={share.series}
               data-lit={lit.has(share.key) || undefined}
+              data-open={held(index) || undefined}
               style={vars({ "--b": slot.o, "--i": index })}
             >
               <span className={styles.order}>{index + 1}</span>
@@ -183,12 +189,12 @@ export function SplitDrawing({
                 <span className={styles.who}>{share.who}</span>
                 <span className={styles.dot}> · </span>
                 <span className={styles.gets}>
-                  {open
+                  {held(index)
                     ? w.hidden
                     : fill(w.gets, { amount: formatAmount(share.value) })}
                 </span>
                 <span className={styles.result}>
-                  {open
+                  {held(index)
                     ? null
                     : endNote(share.value, share.beside.value, short, last)}
                 </span>
@@ -219,15 +225,16 @@ export function SplitDrawing({
 
 /**
  * The line under what a claimant gets: what the bank lost; Maya's result
- * against what she put in, or that she lost it all and no more. Each figure
- * is printed once: a hole carries only a minus, or, when Maya gets nothing,
- * that she lost it all and no more.
+ * against what she put in, or that she lost it all and no more. Lying down
+ * the holes are too small for words, so this line carries them all.
  */
 function endNote(gets: number, result: number, short: number, last: boolean) {
   if (!last) {
     return short > 0 ? fill(w.lost, { amount: formatAmount(short) }) : null;
   }
-  if (gets === 0 && short > 0) return null;
+  if (gets === 0 && short > 0) {
+    return <span className={styles.lyingOnly}>{w.lostAll}</span>;
+  }
   return fill(w.against, {
     change: result === 0 ? w.even : formatSigned(result),
   });
@@ -273,7 +280,7 @@ function Column({
 
 function SalePieces({
   slot,
-  fill,
+  fill: filled,
   hole,
   series,
   who,
@@ -288,8 +295,8 @@ function SalePieces({
   hole: Piece;
   series: Series;
   who: string;
-  /** The price does not reach the top of the slot: the rest is a hole. */
-  short: boolean;
+  /** What the price leaves short of the top of the slot: the hole. */
+  short: number;
   /** The slot is empty: the hole says what was lost, and no more. */
   all: boolean;
   /** A question is open: the slot alone, no fill and no hole. */
@@ -301,14 +308,14 @@ function SalePieces({
     <>
       {open ? null : (
         <Block
-          piece={fill}
+          piece={filled}
           series={series}
           name={who}
           wellRef={wellRef}
           shared={shared}
         />
       )}
-      {short && !open ? (
+      {short > 0 && !open ? (
         <div
           className={styles.hole}
           data-spring={hole.key}
@@ -316,7 +323,7 @@ function SalePieces({
         >
           <span className={styles.plate}>
             <span className={styles.minus}>−</span>
-            {all ? w.lostAll : null}
+            {all ? w.lostAll : fill(w.lost, { amount: formatAmount(short) })}
           </span>
         </div>
       ) : null}
@@ -326,7 +333,13 @@ function SalePieces({
         data-series={series}
         data-empty={slot.v === 0 || undefined}
         style={vars({ "--o": slot.o, "--v": slot.v })}
-      />
+      >
+        {open ? (
+          <span className={styles.label}>
+            <span className={styles.name}>{who}</span>
+          </span>
+        ) : null}
+      </div>
     </>
   );
 }

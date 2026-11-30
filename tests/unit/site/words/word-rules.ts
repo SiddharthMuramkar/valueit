@@ -33,21 +33,6 @@ export const allowedSentences: readonly {
 }[] = [
   {
     rule: "never free",
-    sentence: "His Classes are free on his own site, and they are good.",
-    why: "It is about Damodaran's own Classes, not about ValueIt.",
-  },
-  {
-    rule: "glossary capitals",
-    sentence: "A guided course in finance.",
-    why: "The tagline uses course as an ordinary word, decided by the owner.",
-  },
-  {
-    rule: "glossary capitals",
-    sentence: "A guided course in finance",
-    why: "The home page's title is the tagline without its full stop.",
-  },
-  {
-    rule: "never free",
     sentence:
       "Aswath Damodaran's Accounting Class is good and it is free, but it cannot answer back.",
     why: "About Damodaran's own Class, not ValueIt (home.problem.sentences).",

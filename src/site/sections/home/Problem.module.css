@@ -34,7 +34,7 @@
 .note {
   margin: 0;
   max-inline-size: var(--measure);
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: 1.5;
   letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink-quiet);
@@ -50,6 +50,14 @@
   /* The outside-link arrow stays on its line. */
   & a svg {
     display: inline;
+  }
+
+  /* A link on its own line: a thumb-sized target, with no extra room in
+     the line, so the note still sits on its sentence's baseline. */
+  & a {
+    display: inline-block;
+    padding-block: calc((var(--target) - 1.5em) / 2);
+    margin-block: calc((1.5em - var(--target)) / 2);
   }
 }
 

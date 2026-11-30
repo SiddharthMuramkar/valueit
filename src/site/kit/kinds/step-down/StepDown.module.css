@@ -35,7 +35,7 @@
   --c-side: var(--color-cart-side);
   --c-name: var(--color-on-data);
   display: grid;
-  grid-template-columns: 0.75rem minmax(7.5rem, 12rem) minmax(0, 1fr) 4.5rem 4.25rem;
+  grid-template-columns: 0.75rem minmax(7.5rem, 12rem) minmax(0, 1fr) 4.25rem 4.5rem;
   column-gap: 0.5rem;
   align-items: center;
   min-block-size: 2.25rem;
@@ -197,6 +197,9 @@
 }
 
 .amount {
+  /* Last, so every figure lines up with the control's figure at the edge. */
+  grid-row: 1;
+  grid-column: 5;
   display: grid;
   justify-items: end;
   justify-self: end;
@@ -218,13 +221,16 @@
 }
 
 .amount[data-wide] {
-  grid-column: span 2;
+  grid-column: 4 / span 2;
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   color: var(--color-ink-quiet);
 }
 
 .change {
+  grid-row: 1;
+  grid-column: 4;
+  justify-self: end;
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   font-weight: var(--font-weight-ui);
@@ -311,6 +317,12 @@
     grid-template-rows: auto 2.75rem;
   }
 
+  /* Once a line has moved, every row keeps a column for its change,
+     so the figures still stand on one edge. */
+  .stage:has(.change:not(:empty)) .row {
+    grid-template-columns: 0.875rem minmax(0, 1fr) auto 4rem;
+  }
+
   .track {
     grid-column: 2 / -1;
     grid-row: 2;
@@ -320,12 +332,17 @@
     inset-block: 0;
   }
 
-  .change:empty {
-    display: none;
+  .amount,
+  .amount[data-wide] {
+    grid-column: 3;
   }
 
-  .amount[data-wide] {
-    grid-column: span 1;
+  .change {
+    grid-column: 4;
+  }
+
+  .stage:not(:has(.change:not(:empty))) .change {
+    display: none;
   }
 
   /* No room for a drop between a label and its bar. */

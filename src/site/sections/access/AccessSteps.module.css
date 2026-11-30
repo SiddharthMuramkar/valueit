@@ -14,7 +14,17 @@
   justify-items: start;
   row-gap: var(--s5);
 
-  & > ol {
+  & > ol,
+  & > div {
     justify-self: stretch;
+  }
+}
+
+/* Two columns: the h1 and lead travel beside the questions, so the first
+   column is never a dead area. */
+@container page (width >= 64rem) {
+  .first {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--s5));
   }
 }

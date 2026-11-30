@@ -28,7 +28,7 @@ const test = {
 
 export const sampleLesson = {
   h1: "A sample Lesson, recorded.",
-  lead: "A shortened Lesson, written ahead. Press Next to go on; nothing moves by itself. The Widget works throughout: move it whenever you like.",
+  lead: "Press Next to go on; nothing moves by itself. The Widget works throughout.",
   webNote:
     "In a Lesson, the Chatbot searches the web only when you ask how something applies today, and those answers carry links. This recording leaves that out.",
   device: shared.needsLaptop,
@@ -104,8 +104,8 @@ export const sampleLesson = {
   script: {
     one: {
       chatbot:
-        "Maya's coffee cart is a made-up company. It got its money from two places. [Maya]{equity} put in 6,000 of her own, and [the bank]{owes} lent 5,000. If the company is sold, the bank is paid first, up to what it is owed. Maya gets whatever is left. Drag the sale price on the right.",
-      marker: "On the right: Who gets paid first",
+        "Maya's coffee cart is a made-up company. It got its money from two places. [Maya]{equity} put in 6,000 of her own, and [the bank]{owes} lent 5,000. If the company is sold, the bank is paid first, up to what it is owed. Maya gets whatever is left. Drag the sale price.",
+      marker: "The Widget: Who gets paid first",
     },
     three: {
       student:
@@ -115,7 +115,7 @@ export const sampleLesson = {
     four: {
       chatbot:
         "Only part of it. I built a Widget for this: the cart's balance sheet on day one. [The cart]{cart} cost 4,000, so most of Maya's 6,000 became the cart. The other 2,000 is [Cash]{cash}. [Left for Maya]{equity} is a leftover: what the company owns, less what it owes. It is not a pile of cash.",
-      marker: "On the right: The cart's balance sheet",
+      marker: "The Widget: The cart's balance sheet",
     },
     five: {
       chatbot:
@@ -123,7 +123,7 @@ export const sampleLesson = {
     },
     six: {
       chatbot:
-        "Not this one, and it is an easy slip. 6,000 is what Maya put in, not what she gets. I've drawn the split: [the bank]{owes} is paid first, up to the 5,000 it is owed. [Maya]{equity} gets only what comes after. Have another go.",
+        "Not this one, and it is an easy slip. On the Widget I've drawn the first slot, filled to the 5,000 [the bank]{owes} is owed. The slot after it is for [Maya]{equity}. How much of the 8,000 reaches it? Have another go.",
     },
     seven: {
       chatbot:

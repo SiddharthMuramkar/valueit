@@ -71,6 +71,12 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* A second line across the whole row, under the label and the value. */
+.below {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
 .quietValues .value {
   color: var(--color-ink-quiet);
 }

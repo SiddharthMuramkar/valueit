@@ -125,6 +125,17 @@
     grid-column: text;
   }
 
+  /* Previous and Next sit straight under the parts row, so the screen and
+     the way on fit one view; the caption follows. Nothing after them takes
+     focus, so the order of focus is unchanged. */
+  .steps {
+    order: -1;
+  }
+
+  .nav {
+    row-gap: var(--s3);
+  }
+
   .list {
     grid-column: second;
   }
@@ -241,7 +252,7 @@
 }
 
 .itemCaption {
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: 1.5;
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-text);

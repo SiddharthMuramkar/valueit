@@ -4,11 +4,11 @@
   min-inline-size: 0;
 }
 
-/* Said above the screen only where the screen stacks. */
+/* Said after the parts, only where the screen stacks. */
 .device {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink);
 }
@@ -117,6 +117,16 @@
   min-inline-size: 0;
 }
 
+/* While a question is open on a wide pane, the split and the question sit
+   side by side, so the picture the Chatbot draws stays in view beside it. */
+@container stage (width >= 40rem) {
+  .panel:has(> .test) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s5);
+    align-items: start;
+  }
+}
+
 .drawn,
 .note {
   font-size: var(--text-micro);
@@ -139,7 +149,9 @@
 }
 
 /* The real screen: a top bar across, the conversation on canvas to the
-   split line, the Widget raised from it. Each pane scrolls inside itself. */
+   split line, the Widget raised from it. The Widget pane sets the height and
+   grows to its content (a taller screen beats an inner scrollbar); the
+   conversation adds no height of its own and scrolls inside itself. */
 @container page (width >= 64rem) {
   .device {
     display: none;
@@ -148,7 +160,11 @@
   .frame {
     grid-template-columns: calc(var(--split-x) - var(--inset)) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
-    block-size: min(100svh - 15rem, 46rem);
+    min-block-size: min(100svh - 15rem, 46rem);
+  }
+
+  .chat {
+    contain: size;
   }
 
   .strip,
@@ -183,10 +199,7 @@
   }
 
   .pane {
-    overflow-y: auto;
     border-end-start-radius: 0;
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-edge) transparent;
   }
 }
 

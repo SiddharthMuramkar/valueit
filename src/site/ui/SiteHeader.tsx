@@ -53,10 +53,14 @@ export function SiteHeader({
               {signIn.label}
             </Link>
           )}
-          <ButtonLink href={button.href} size="compact">
+          <ButtonLink
+            href={button.href}
+            size="compact"
+            className={styles.button}
+          >
             {button.label}
           </ButtonLink>
-          <SiteMenu links={pages} signIn={signIn} />
+          <SiteMenu links={pages} signIn={signIn} button={button} />
         </div>
       </Container>
     </header>

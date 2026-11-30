@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import WidgetsPage from "@/app/(site)/widgets/page";
+import { shared } from "@/site/content/shared";
 import { widgetsPage } from "@/site/content/widgets";
 import { registry } from "@/site/kit/registry";
 import { startingValues } from "@/site/kit/state";
 import { fill } from "@/site/sections/widgets/fill";
 import { sampleOrder, samples } from "@/site/sections/widgets/samples";
+import { recordingNoteId, sampleNoteId } from "@/site/ui/Tag";
 
 const html = renderToStaticMarkup(<WidgetsPage />);
 
@@ -76,9 +78,164 @@ test("the page says the cart is a made-up company and has every sample name", ()
   }
 });
 
-test("every sample is labelled, and the full label is said once", () => {
-  const text = textOf(html);
-  const rest = widgetsPage.sampleLabel.split(". ").slice(1).join(". ");
-  expect(text.split(rest)).toHaveLength(2);
-  expect(html.match(/<strong>Sample\.<\/strong>/g)).toHaveLength(7);
+/** Every id the markup gives an element, in order. */
+function idsOf(markup: string): string[] {
+  return [...markup.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+}
+
+/** Every id the markup points at with aria-describedby or aria-labelledby. */
+function referencesOf(markup: string): string[] {
+  return [
+    ...markup.matchAll(/\saria-(?:describedby|labelledby)="([^"]+)"/g),
+  ].flatMap((match) => match[1].split(/\s+/));
+}
+
+/** The opening tag of the sample section whose id is `anchor`. */
+function sectionTag(anchor: string): string {
+  const tag = new RegExp(`<section [^>]*id="${anchor}"[^>]*>`).exec(html);
+  if (!tag) throw new Error(`no section for ${anchor}`);
+  return tag[0];
+}
+
+test("the page says the Sample sentence once, in its opening, and every sample points at it", () => {
+  const ids = idsOf(html);
+  expect(ids.filter((id) => id === sampleNoteId)).toHaveLength(1);
+  const note = new RegExp(`<p [^>]*id="${sampleNoteId}"[^>]*>([^<]*)</p>`).exec(
+    html,
+  );
+  expect(note?.[1]).toBe(widgetsPage.runsHere);
+  expect(note?.[0]).not.toContain("aria-hidden");
+  const firstSample = html.indexOf(sectionTag(sampleOrder[0].anchor));
+  expect(html.indexOf(note?.[0] ?? "")).toBeLessThan(firstSample);
+
+  for (const { anchor } of sampleOrder) {
+    expect(sectionTag(anchor)).toContain(`aria-describedby="${sampleNoteId}"`);
+  }
+  // The longer sentence the Home page prints is not said here as well.
+  const rest = shared.sampleLabel.split(". ").slice(1).join(". ");
+  expect(textOf(html)).not.toContain(rest);
+});
+
+/** The text of the element with this id. */
+function textById(markup: string, id: string): string {
+  const element = new RegExp(`<(\\w+) [^>]*id="${id}"[^>]*>(.*?)</\\1>`).exec(
+    markup,
+  );
+  return element ? textOf(element[2]).trim() : "";
+}
+
+/** Each nav on the page, with its name as a screen reader would hear it. */
+function navsOf(markup: string) {
+  return [...markup.matchAll(/<nav ([^>]*)>(.*?)<\/nav>/g)].map(
+    ([, attributes, inner]) => {
+      const label = /aria-label="([^"]*)"/.exec(attributes)?.[1];
+      const by = /aria-labelledby="([^"]*)"/.exec(attributes)?.[1];
+      return {
+        name: label ?? (by ? textById(markup, by) : ""),
+        attributes,
+        inner,
+      };
+    },
+  );
+}
+
+test("the opening lists the seven samples as ruled rows, each a link", () => {
+  const nav = navsOf(html).find(
+    (each) => each.name === widgetsPage.anchorsName,
+  );
+  if (!nav) throw new Error("no list of the seven samples");
+  expect(nav.inner).toMatch(/^.*?<ol class="[^"]*_rows_/);
+  const rows = [
+    ...nav.inner.matchAll(/<li class="[^"]*_row_[^"]*">(.*?)<\/li>/g),
+  ].map((match) => match[1]);
+  expect(rows).toHaveLength(7);
+  sampleOrder.forEach(({ key, anchor }, index) => {
+    const link = /<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/.exec(rows[index]);
+    expect(link?.[1]).toBe(`#${anchor}`);
+    expect(textOf(link?.[2] ?? "")).toBe(widgetsPage[key].name);
+  });
+  // It is the opening's, ahead of every sample.
+  expect(html.indexOf(nav.inner)).toBeLessThan(
+    html.indexOf(sectionTag(sampleOrder[0].anchor)),
+  );
+});
+
+test("an index bar of the seven samples is a nav with a label of its own, and marks none current until the browser sees one", () => {
+  const bars = navsOf(html).filter((each) =>
+    each.attributes.includes("data-index-bar"),
+  );
+  expect(bars).toHaveLength(1);
+  const [bar] = bars;
+  expect(bar.name).toBe(widgetsPage.h1);
+  expect(bar.attributes).not.toContain("data-shown");
+  const links = [
+    ...bar.inner.matchAll(/<a ([^>]*)href="([^"]*)"([^>]*)>(.*?)<\/a>/g),
+  ];
+  expect(links.map((link) => link[2])).toEqual(
+    sampleOrder.map(({ anchor }) => `#${anchor}`),
+  );
+  expect(links.map((link) => textOf(link[4]))).toEqual(
+    sampleOrder.map(({ key }) => widgetsPage[key].name),
+  );
+  expect(bar.inner).not.toContain("aria-current");
+  // It sits after the opening, ahead of the samples it names.
+  expect(html.indexOf(bar.inner)).toBeLessThan(
+    html.indexOf(sectionTag(sampleOrder[0].anchor)),
+  );
+});
+
+/** The markup of the sample section whose id is `anchor`. */
+function sectionOf(anchor: string): string {
+  const start = html.indexOf(sectionTag(anchor));
+  return html.slice(start, html.indexOf("</section>", start));
+}
+
+test("each stage carries the tag alone and Reset", () => {
+  for (const { anchor } of sampleOrder) {
+    const section = sectionOf(anchor);
+    const stage = section.slice(section.indexOf("data-stage"));
+    const tags = [
+      ...stage.matchAll(/<span class="([^"]*)"[^>]*>([^<]*)<\/span>/g),
+    ]
+      .filter(([, classes]) => /(^|\s)_tag_/.test(classes))
+      .map(([, classes, words]) => ({
+        dashed: /(^|\s)_dashed_/.test(classes),
+        words,
+      }));
+    expect(tags, anchor).toEqual([{ dashed: true, words: "Sample" }]);
+    expect(stage).not.toContain(shared.sampleLabel.split(". ")[1]);
+    expect(
+      stage.match(
+        new RegExp(`<button [^>]*>${widgetsPage.reset}</button>`, "g"),
+      ),
+      anchor,
+    ).toHaveLength(1);
+  }
+});
+
+test("the line that answers is inside each Widget", () => {
+  for (const { anchor } of sampleOrder) {
+    const section = sectionOf(anchor);
+    const figure = section.slice(
+      section.indexOf("<figure"),
+      section.indexOf("</figure>"),
+    );
+    expect(section.match(/role="status"/g), anchor).toHaveLength(1);
+    expect(figure, anchor).toContain('role="status"');
+  }
+});
+
+test("the one recording says the Recording sentence once, under its id", () => {
+  const sentence = textById(html, recordingNoteId);
+  expect(sentence).toBe(shared.recordingLabel);
+  expect(textOf(html).split(textOf(sentence))).toHaveLength(2);
+  expect(sectionOf(sampleOrder[6].anchor)).toContain(`id="${recordingNoteId}"`);
+});
+
+test("every id the page points at is on the page, once", () => {
+  const ids = idsOf(html);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const reference of referencesOf(html)) {
+    expect(ids).toContain(reference);
+  }
 });

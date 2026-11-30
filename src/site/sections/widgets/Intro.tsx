@@ -1,11 +1,17 @@
 import { widgetsPage } from "@/site/content/widgets";
 import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
+import { RuledRows } from "@/site/ui/RuledRows";
 import { Split } from "@/site/ui/Split";
+import { sampleNoteId } from "@/site/ui/Tag";
 import styles from "./Intro.module.css";
 import { sampleOrder } from "./samples";
 
-/** The page's opening: h1 and lead, and from the split line a link to each sample. */
+/**
+ * The page's opening: the h1, the lead and the line that says once what
+ * every Sample tag on the page means; on the split line, the seven samples
+ * as ruled rows, each row one link to its sample.
+ */
 export function Intro() {
   return (
     <Split
@@ -14,18 +20,20 @@ export function Intro() {
           <p id="widgets-index" className={styles.label}>
             {widgetsPage.anchorsName}
           </p>
-          <ol className={styles.anchors}>
-            {sampleOrder.map(({ key, anchor }, index) => (
-              <li key={key} className={styles.item}>
-                <span className={`${styles.number} amount`} aria-hidden="true">
-                  {index + 1}
-                </span>
+          <RuledRows
+            as="ol"
+            size="body"
+            className={styles.anchors}
+            rows={sampleOrder.map(({ key, anchor }, index) => ({
+              key,
+              number: <span aria-hidden="true">{index + 1}</span>,
+              label: (
                 <a href={`#${anchor}`} className={styles.anchor}>
                   {widgetsPage[key].name}
                 </a>
-              </li>
-            ))}
-          </ol>
+              ),
+            }))}
+          />
         </nav>
       }
     >
@@ -36,7 +44,9 @@ export function Intro() {
         <Prose size="lead" quiet>
           <p>{widgetsPage.lead}</p>
         </Prose>
-        <p className={styles.runsHere}>{widgetsPage.runsHere}</p>
+        <p id={sampleNoteId} className={styles.runsHere}>
+          {widgetsPage.runsHere}
+        </p>
       </div>
     </Split>
   );

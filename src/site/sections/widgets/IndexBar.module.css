@@ -1,0 +1,79 @@
+/* In one column nothing sticks, so there is no bar below a 64rem page. */
+.room {
+  display: none;
+}
+
+/* The bar's room after the opening: it sticks under the header once the
+   opening has scrolled away, which is when the bar shows in it. */
+@container page (width >= 64rem) {
+  .room {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    z-index: 4;
+    display: block;
+    block-size: var(--index-bar-height);
+  }
+}
+
+/* A slim bar on the canvas with a hairline under it. Until it sticks it is
+   not drawn at all, so it is out of the page's outline too; it shows and
+   goes at once, never fading on the scroll. */
+.bar {
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-inline: var(--inset);
+  border-block-end: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+}
+
+.bar:not([data-shown]) {
+  display: none;
+}
+
+.list {
+  display: flex;
+  column-gap: 1.5rem;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The names in quiet ink at the ui size; ink under the pointer. */
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 100%;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-decoration-line: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* The sample in view: ink, with the 2px bar on the lower edge, over the
+   hairline, as the header marks the page. */
+.link[aria-current="location"] {
+  color: var(--color-ink);
+}
+
+.link[aria-current="location"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  border-block-end: 2px solid currentColor;
+}
+
+.link:focus-visible {
+  outline-offset: -2px;
+}

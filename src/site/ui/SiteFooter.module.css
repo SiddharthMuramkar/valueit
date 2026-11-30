@@ -1,0 +1,100 @@
+.footer {
+  border-block-start: 1px solid var(--color-line);
+  font-size: var(--text-ui);
+  line-height: 1.55;
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+/* Phone first: status, small print, links, one under the other. */
+.grid {
+  display: grid;
+  grid-template-areas:
+    "status"
+    "small"
+    "nav";
+  row-gap: 1.25rem;
+  padding-block: 2.5rem 2rem;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.status {
+  grid-area: status;
+}
+
+.line {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.small {
+  grid-area: small;
+  display: grid;
+  row-gap: 0.75rem;
+  max-inline-size: 36em;
+}
+
+.advice {
+  color: var(--color-ink);
+}
+
+.nav {
+  grid-area: nav;
+}
+
+/* The first link's words line up with the text above, not its padding. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  margin-inline-start: -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-2);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--color-edge);
+  transition: text-decoration-color var(--t-fast) var(--ease-out);
+
+  &:hover {
+    text-decoration-color: var(--color-ink);
+  }
+}
+
+/* Wide: the status and small print on the left, the links on the right. */
+@media (width >= 48rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "status nav"
+      "small nav";
+    column-gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  .nav {
+    align-self: start;
+    margin-block-start: -0.75rem;
+  }
+
+  .links {
+    margin-inline: 0 -0.5rem;
+  }
+}

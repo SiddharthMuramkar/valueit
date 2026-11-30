@@ -1,0 +1,128 @@
+/* Not sticky: on a phone the two rows would hold a seventh of the screen for
+   good, and nothing in the header is needed mid-page. */
+.header {
+  border-block-end: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+}
+
+/* Phone first: wordmark and the two actions on one row, the pages below. */
+.bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "mark actions"
+    "nav nav";
+  align-items: center;
+  column-gap: 1rem;
+  padding-block: 0.5rem 0.25rem;
+}
+
+.wordmark {
+  grid-area: mark;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--target);
+  /* Room for the focus ring, taken back so the letters keep the left edge. */
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
+  font-size: 1.1875rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-1);
+}
+
+.nav {
+  grid-area: nav;
+}
+
+/* The first page's words line up with the wordmark, not its padding. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  margin-inline-start: -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease-out);
+
+  &:hover {
+    color: var(--color-ink);
+  }
+
+  /* The page being read: brighter, and underlined, so not by colour alone. */
+  &[aria-current="page"] {
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45em;
+  }
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.5rem;
+}
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+
+  &:hover {
+    color: var(--color-ink);
+    background-color: var(--color-wash);
+  }
+
+  &:active {
+    background-color: var(--color-wash-strong);
+  }
+}
+
+/* Wide enough for one row: wordmark, pages, then the actions at the end. */
+@media (width >= 60rem) {
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "mark nav actions";
+    column-gap: 2rem;
+    padding-block: 0.75rem;
+  }
+
+  .links {
+    margin-inline-start: 0;
+    gap: 0.25rem;
+  }
+}

@@ -1,0 +1,31 @@
+.prose {
+  max-inline-size: var(--measure);
+
+  & > * {
+    margin-block: 0;
+  }
+
+  & > * + * {
+    margin-block-start: 1em;
+  }
+
+  & strong {
+    font-weight: var(--font-weight-strong);
+  }
+}
+
+.body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+}
+
+.lead {
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  letter-spacing: var(--text-lead--letter-spacing);
+}
+
+.quiet {
+  color: var(--color-ink-quiet);
+}

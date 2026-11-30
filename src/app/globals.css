@@ -1,6 +1,6 @@
 @import "tailwindcss" source("../");
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "../styles/fonts.css";
 @import "../styles/royal.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -17,7 +17,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "Inter Variable", "Inter Variable Fallback", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -25,4 +25,88 @@
   --color-primary: var(--primary);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+}
+
+/* Amounts: digits the same width and on the line, so they hold still. */
+@utility amount {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: var(--color-edge) var(--color-canvas);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+    font-weight: var(--font-weight-text);
+    font-optical-sizing: auto;
+    font-synthesis-style: none;
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-wrap: break-word;
+    accent-color: var(--color-accent);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  :where(p, li, dd) {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  /* One focus ring everywhere: royal blue, two pixels, standing off. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* A heading or main that takes focus from a skip link shows no ring. */
+  :where([tabindex="-1"]):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* With reduced motion every state shows finished at once. This is the floor
+   under every component's own rule; the tiny time still fires transitionend. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-delay: 0s !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      transition-delay: 0s !important;
+      /* biome-ignore lint/complexity/noImportantStyles: a floor no component may undercut */
+      scroll-behavior: auto !important;
+    }
+  }
 }

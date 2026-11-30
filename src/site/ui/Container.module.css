@@ -1,0 +1,13 @@
+.container {
+  box-sizing: content-box;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.page {
+  max-inline-size: 80rem;
+}
+
+.text {
+  max-inline-size: 44rem;
+}

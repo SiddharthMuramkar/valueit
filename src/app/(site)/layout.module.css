@@ -1,0 +1,11 @@
+/* Header, page, footer: the footer stays at the foot of a short page. */
+.frame {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100svh;
+}
+
+/* The skip link moves focus here; the page itself needs no ring. */
+.main:focus {
+  outline: none;
+}

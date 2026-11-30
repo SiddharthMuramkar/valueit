@@ -1,0 +1,29 @@
+.link {
+  color: var(--color-accent-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--color-accent-text) 55%,
+    transparent
+  );
+  border-radius: var(--radius-1);
+  transition: text-decoration-color var(--t-fast) var(--ease-out);
+
+  &:hover {
+    text-decoration-color: var(--color-accent-text);
+    text-decoration-thickness: 0.1em;
+  }
+
+  &:active {
+    color: var(--color-ink);
+  }
+}
+
+.outside {
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  margin-inline-start: 0.15em;
+  vertical-align: -0.1em;
+}

@@ -1,6 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { home } from "../../../src/site/content/home";
 import { sampleLesson } from "../../../src/site/content/sample-lesson";
+import { fill } from "../../../src/site/lesson/fill";
 import { lessonWords } from "../../../src/site/lesson/parts/words";
 import { settle } from "./visit";
 
@@ -185,5 +187,116 @@ test.describe("the Test intuition", () => {
     const picked = await answer(home.wrong.answers.b).boundingBox();
     const open = await answer(home.wrong.answers.c).boundingBox();
     expect(picked?.width ?? 0).toBeGreaterThan((open?.width ?? 0) * 1.8);
+  });
+});
+
+// Axe at every state of the Lesson parts the sample Lesson reaches: each
+// part, the hint, and a press of "Save as Note". Only the parts are checked:
+// the conversation with its message box, the Widget tabs and the Test
+// intuition. The Widgets inside the pane have tests of their own.
+
+const wcag22 = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22a",
+  "wcag22aa",
+];
+
+const partsAreas = [
+  `section[aria-label="${sampleLesson.a11y.chatPane}"]`,
+  `[role="tablist"][aria-label="${lessonWords.widgets}"]`,
+  `section[aria-label="${sampleLesson.a11y.widgetPane}"] fieldset`,
+];
+
+/** Axe's findings on the parts showing now, one line each. */
+async function partsViolations(
+  page: Page,
+  disable: string[],
+): Promise<string[]> {
+  const axe = new AxeBuilder({ page }).withTags(wcag22).disableRules(disable);
+  for (const area of partsAreas) {
+    // Axe refuses an area that is not on the page, such as the Test
+    // intuition before part 5.
+    if ((await page.locator(area).count()) > 0) axe.include(area);
+  }
+  const results = await axe.analyze();
+  return results.violations.flatMap((violation) =>
+    violation.nodes.map(
+      (node) => `${violation.id}: ${node.target.join(" ")} (${violation.help})`,
+    ),
+  );
+}
+
+/** Steps through the whole recording, gathering axe's findings at each state. */
+async function walkTheRecording(
+  page: Page,
+  disable: string[] = [],
+): Promise<string[]> {
+  const found: string[] = [];
+  async function check(where: string) {
+    for (const line of await partsViolations(page, disable)) {
+      found.push(`${where}: ${line}`);
+    }
+  }
+  const press = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+
+  await page.goto("/sample-lesson");
+  await settle(page);
+  for (let part = 1; part <= 8; part += 1) {
+    if (part > 1) await press(sampleLesson.controls.next);
+    await expect(
+      page.getByText(fill(sampleLesson.strip.counter, { n: part }), {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await check(`part ${part}`);
+    if (part === 4 || part === 8) {
+      await press(lessonWords.saveNote);
+      await expect(page.getByText(sampleLesson.savedHere)).toBeVisible();
+      await check(`part ${part}, after Save as Note`);
+    }
+    if (part === 5) {
+      await press(lessonWords.stuck);
+      await expect(page.getByText(sampleLesson.test.hint)).toBeVisible();
+      await check("part 5, with the hint");
+    }
+  }
+  return found;
+}
+
+test.describe("axe, at every state of the Lesson parts in the recording", () => {
+  // Every state is checked once it has arrived: with motion, a verdict's
+  // fade or the move between parts could be measured half drawn.
+  test.use({ reducedMotion: "reduce" });
+
+  const widths = [
+    { name: "1180 wide", width: 1180, height: 820 },
+    { name: "390 wide", width: 390, height: 844 },
+  ];
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test.describe(`on a ${colorScheme} device`, () => {
+      test.use({ colorScheme });
+
+      for (const { name, width, height } of widths) {
+        test(`passes at ${name}`, async ({ page }) => {
+          await page.setViewportSize({ width, height });
+          expect(await walkTheRecording(page)).toEqual([]);
+        });
+      }
+    });
+  }
+
+  test.describe("with forced colours", () => {
+    test.use({ forcedColors: "active" });
+
+    test("passes at 1180 wide", async ({ page }) => {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      // The system picks every colour, so the page's own contrast is moot.
+      expect(await walkTheRecording(page, ["color-contrast"])).toEqual([]);
+    });
   });
 });

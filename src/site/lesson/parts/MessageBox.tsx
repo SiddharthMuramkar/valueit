@@ -3,7 +3,7 @@
 import { type FormEvent, type KeyboardEvent, useId, useState } from "react";
 import { LessonButton } from "./LessonButton";
 import styles from "./MessageBox.module.css";
-import { enterSends } from "./message-box";
+import { keyEffect } from "./message-box";
 
 /**
  * Where the Student writes to the Chatbot. Send is primary while there is
@@ -39,17 +39,15 @@ export function MessageBox({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Shift and Enter make a new line; a plain Enter never does, even when
-    // there is nothing to send.
-    if (event.key !== "Enter" || event.shiftKey) return;
-    event.preventDefault();
-    const press = {
+    const effect = keyEffect({
       key: event.key,
       shiftKey: event.shiftKey,
       isComposing: event.nativeEvent.isComposing,
       keyCode: event.keyCode,
-    };
-    if (enterSends(press)) send();
+    });
+    if (effect === "type") return;
+    event.preventDefault();
+    if (effect === "send") send();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {

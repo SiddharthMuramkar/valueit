@@ -20,7 +20,7 @@ import {
   WidgetTabs,
 } from "@/site/lesson/parts";
 import { clockOf } from "@/site/lesson/parts/clock";
-import { enterSends } from "@/site/lesson/parts/message-box";
+import { keyEffect } from "@/site/lesson/parts/message-box";
 
 // Made-up words, about Maya's coffee cart; none is one of the Plan's questions.
 const question = "Maya puts in 500 more of her own money. What happens?";
@@ -129,6 +129,24 @@ describe("FailedWidget and FailedReply", () => {
     expect(html.indexOf("This Widget could not be built.")).toBeLessThan(
       html.indexOf("Try again"),
     );
+  });
+
+  test("the plan the pane showed while building stays in place of the stand-in outline", () => {
+    const plan = '<figure data-build="plan">Who gets paid first</figure>';
+    const kept = renderToStaticMarkup(
+      <FailedWidget>
+        <figure data-build="plan">Who gets paid first</figure>
+      </FailedWidget>,
+    );
+    const outline = renderToStaticMarkup(<FailedWidget />);
+    expect(kept).toContain(plan);
+    expect(kept.indexOf("data-plan")).toBeLessThan(kept.indexOf(plan));
+    expect(kept.indexOf(plan)).toBeLessThan(
+      kept.indexOf("This Widget could not be built."),
+    );
+    // only the stand-in outline is hidden from the ear; the kept plan is not
+    expect(kept).not.toContain('aria-hidden="true"');
+    expect(outline).toContain('aria-hidden="true"');
   });
 
   test("a reply that did not arrive says so where it would be, and offers Ask again", () => {
@@ -330,12 +348,12 @@ describe("MessageBox", () => {
   });
 });
 
-describe("enterSends", () => {
+describe("keyEffect", () => {
   const press = (
     key: string,
-    more: Partial<Parameters<typeof enterSends>[0]> = {},
+    more: Partial<Parameters<typeof keyEffect>[0]> = {},
   ) =>
-    enterSends({
+    keyEffect({
       key,
       shiftKey: false,
       isComposing: false,
@@ -343,15 +361,15 @@ describe("enterSends", () => {
       ...more,
     });
 
-  test("Enter sends; Shift and Enter make a new line", () => {
-    expect(press("Enter", { keyCode: 13 })).toBe(true);
-    expect(press("Enter", { keyCode: 13, shiftKey: true })).toBe(false);
-    expect(press("a", { keyCode: 65 })).toBe(false);
+  test("Enter sends; Shift and Enter, like any other key, are typing", () => {
+    expect(press("Enter", { keyCode: 13 })).toBe("send");
+    expect(press("Enter", { keyCode: 13, shiftKey: true })).toBe("type");
+    expect(press("a", { keyCode: 65 })).toBe("type");
   });
 
-  test("an Enter that picks a word in an input method never sends", () => {
-    expect(press("Enter", { isComposing: true, keyCode: 13 })).toBe(false);
-    expect(press("Enter", { keyCode: 229 })).toBe(false);
+  test("an Enter that picks a word in an input method neither sends nor makes a new line", () => {
+    expect(press("Enter", { isComposing: true, keyCode: 13 })).toBe("nothing");
+    expect(press("Enter", { keyCode: 229 })).toBe("nothing");
   });
 });
 
@@ -436,10 +454,11 @@ describe("LessonButton", () => {
     expect(html).toContain('aria-describedby="why-not"');
   });
 
-  test("a busy button keeps its words, is unavailable, and shows the thinking mark before them", () => {
+  test("a busy button keeps its words, is unavailable, and shows the thinking mark, building, before them", () => {
     const html = renderToStaticMarkup(<LessonButton kind="send" busy />);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain("data-thinking");
+    expect(html).toContain("data-moving");
     expect(html.indexOf("data-thinking")).toBeLessThan(html.indexOf("Send"));
   });
 

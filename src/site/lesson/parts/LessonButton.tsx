@@ -129,7 +129,8 @@ export function LessonButton({
   // An arrow follows the words, since it moves the Lesson forward; any other
   // icon leads them.
   const iconAfter = icon === "go";
-  const out = unavailable === true || busy === true || isSaved;
+  // Busy and saved take the unavailable look and do nothing when pressed.
+  const isUnavailable = unavailable === true || busy === true || isSaved;
   return (
     <button
       type={type}
@@ -137,19 +138,19 @@ export function LessonButton({
       data-look={spec.look}
       data-size={spec.size}
       data-saved={isSaved || undefined}
-      aria-disabled={out || undefined}
+      aria-disabled={isUnavailable || undefined}
       aria-expanded={expanded}
       aria-describedby={describedBy}
       onClick={(event) => {
         // Still focusable, so still pressable: a press does nothing.
-        if (out) {
+        if (isUnavailable) {
           event.preventDefault();
           return;
         }
         onClick?.();
       }}
     >
-      {busy ? <ThinkingBars /> : null}
+      {busy ? <ThinkingBars moving /> : null}
       {icon && !iconAfter ? <Icon name={icon} className={styles.icon} /> : null}
       <span className={styles.label}>
         {detail ? `${label}: ${detail}` : label}

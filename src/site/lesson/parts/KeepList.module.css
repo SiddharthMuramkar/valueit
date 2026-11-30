@@ -23,7 +23,7 @@
   padding: 0;
 }
 
-/* Ruled rows: a hairline above each line, each at least 44px tall. */
+/* Ruled rows: each at least 44px tall, with a hairline between them. */
 .item {
   display: grid;
   grid-template-columns: 1.125rem minmax(0, 1fr);
@@ -32,7 +32,6 @@
   min-block-size: var(--target);
   max-inline-size: 38em;
   padding-block: var(--s3);
-  border-block-start: 1px solid var(--color-line);
   font-family: var(--font-serif);
   font-size: var(--text-prose);
   line-height: var(--text-prose--line-height);
@@ -40,6 +39,10 @@
   font-weight: var(--font-weight-prose);
   color: var(--color-ink);
   text-wrap: pretty;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--color-line);
 }
 
 /* As tall as one line of the sentence, so the tick sits on its first line. */

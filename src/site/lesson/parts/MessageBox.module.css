@@ -1,7 +1,8 @@
 /* The message box: 44px tall, growing to five lines and then scrolling. In a
    recording it is sunken and closed, with the sentence that says why under
-   it. Where a browser cannot size a field to its words, it stays one line
-   tall and scrolls. */
+   it. The growing is field-sizing (Chrome 123, Safari 26.2, Firefox 152); an
+   older browser keeps the box one line tall and scrolls it, on purpose,
+   rather than copying the words into a hidden twin to measure them. */
 .messageBox {
   display: grid;
   row-gap: var(--s2);

@@ -7,10 +7,15 @@
   min-inline-size: 0;
 }
 
-/* The plan that stays: a dashed outline, which means not real yet, holding
-   the Widget's place. */
+/* The plan that stays keeps the pane's full width. */
 .plan {
   justify-self: stretch;
+  min-inline-size: 0;
+}
+
+/* With no plan to keep: one dashed outline, which means not real yet,
+   holding the Widget's place. */
+.outline {
   min-block-size: 12rem;
   border: 1px dashed var(--color-edge);
   border-radius: var(--radius-3);

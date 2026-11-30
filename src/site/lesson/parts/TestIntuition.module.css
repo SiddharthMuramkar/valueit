@@ -168,15 +168,21 @@
   padding-block-end: var(--s1);
 }
 
-/* The reason is the Chatbot speaking: the serif, under the answer's words. */
-.why {
-  padding: 0 0.875rem 0.875rem calc(0.875rem + 1.625rem + var(--s3));
+/* A verdict's reason and the hint are the Chatbot speaking: the serif at
+   16px. */
+.why,
+.hintWords {
   font-family: var(--font-serif);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: var(--font-weight-prose);
-  color: var(--color-ink);
   text-wrap: pretty;
+}
+
+/* The reason sits under the answer's words. */
+.why {
+  padding: 0 0.875rem 0.875rem calc(0.875rem + 1.625rem + var(--s3));
+  color: var(--color-ink);
 }
 
 /* A wrong pick: a broken edge, no fill, a cross and words. Never red. */
@@ -219,6 +225,8 @@
   }
 }
 
+/* The deeper fill is one colour laid over the raised fill as an image, so
+   the wash darkens what is under it. A layer, not a gradient. */
 .answer:not([data-closed]):has(.pick:active) {
   translate: 0 1px;
   background-image: linear-gradient(
@@ -247,14 +255,6 @@
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-strong);
   color: var(--color-ink-quiet);
-}
-
-.hintWords {
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  line-height: 1.5;
-  font-weight: var(--font-weight-prose);
-  text-wrap: pretty;
 }
 
 /* A verdict, its mark, its reason and the hint arrive in one short fade.

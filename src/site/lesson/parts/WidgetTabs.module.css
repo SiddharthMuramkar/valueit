@@ -19,8 +19,9 @@
 }
 
 /* Its lower line runs under the tabs; the current tab's bar sits on it. The
-   line is a background, so it stays put while the tabs scroll, and it starts
-   and ends with the tabs, inside the room kept for the focus ring. */
+   line is a background of one colour (a layer, not a gradient), so it stays
+   put while the tabs scroll, and it starts and ends with the tabs, inside
+   the room kept for the focus ring. */
 .strip {
   --fade-size: 2.5rem;
   display: flex;
@@ -98,7 +99,7 @@
   position: relative;
 }
 
-/* Hover and press light a soft patch a little wider than the words. */
+/* A press lights a deeper patch a little wider than the words. */
 .tab::before {
   content: "";
   position: absolute;
@@ -110,10 +111,6 @@
 @media (hover: hover) {
   .tab:hover {
     color: var(--color-ink);
-  }
-
-  .tab:hover::before {
-    background-color: var(--color-wash);
   }
 }
 

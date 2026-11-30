@@ -12,7 +12,7 @@ The constraint that ended Neon's managed sign-in still holds: some home networks
 
 ## Consequences
 
-- Production uses Clerk's production instance, whose keys start `pk_live_` and `sk_live_`. Its domain is `value-it.xyz`, its proxy is `https://www.value-it.xyz/__clerk`, and Google is its only way in.
+- Production uses Clerk's production instance, whose keys start `pk_live_` and `sk_live_`. Its domain is `www.value-it.xyz`, its proxy is `https://www.value-it.xyz/__clerk`, and Google is its only way in.
 - Production needs ValueIt's own Google OAuth client, with one callback: `https://www.value-it.xyz/__clerk/v1/oauth_callback`.
 - Clerk gives every person a new id (`user_…`). The people Neon's sign-in and Better Auth knew were dropped with Better Auth's tables. The owner is marked again from `VALUEIT_OWNER_EMAIL` on their first sign-in.
 - Clerk's protections that need the browser to reach Clerk's own or Cloudflare's addresses stay off, because approval by the owner already keeps strangers out. These are bot sign-up challenges and required Device Intelligence checks.

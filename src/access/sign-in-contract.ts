@@ -9,13 +9,24 @@ export type Identity = {
   emailVerified: boolean;
 };
 
+/** Someone the sign-in service says is signed in. */
+export type SignedIn = {
+  /** The id the sign-in service gives them, known without asking it anything. */
+  id: string;
+  /**
+   * Who they are. This asks the sign-in service, whose allowance of requests
+   * every visitor shares, so it is asked only when ValueIt has to know.
+   */
+  identity(): Promise<Identity | null>;
+};
+
 /**
  * A way of signing in. `sign-in.tsx` is Google sign-in through Clerk, and the
  * only one a deployed build has. `sign-in.standin.tsx` replaces it for tests
  * and local work.
  */
 export type SignIn = {
-  signedInIdentity(): Promise<Identity | null>;
+  signedIn(): Promise<SignedIn | null>;
   /** What a person uses on the sign-in page. */
   Form(): ReactNode | Promise<ReactNode>;
   /** Where a person comes back to from Google, to finish signing in. */

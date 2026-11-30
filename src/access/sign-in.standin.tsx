@@ -5,7 +5,12 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { database } from "@/db/database";
 import { people } from "@/db/schema";
-import { firstPage, type Identity, type SignIn } from "./sign-in-contract";
+import {
+  firstPage,
+  type Identity,
+  type SignedIn,
+  type SignIn,
+} from "./sign-in-contract";
 import { standInCookie } from "./stand-in-cookie";
 
 if (process.env.VERCEL || process.env.VERCEL_ENV) {
@@ -20,11 +25,12 @@ const madeUpIdentity = z.object({
   emailVerified: z.boolean(),
 });
 
-async function signedInIdentity(): Promise<Identity | null> {
+async function signedIn(): Promise<SignedIn | null> {
   const cookie = (await cookies()).get(standInCookie)?.value;
   if (!cookie) return null;
   try {
-    return madeUpIdentity.parse(JSON.parse(cookie));
+    const identity = madeUpIdentity.parse(JSON.parse(cookie));
+    return { id: identity.id, identity: async () => identity };
   } catch {
     return null;
   }
@@ -122,4 +128,4 @@ function Finish(): never {
   redirect("/sign-in");
 }
 
-export const signIn: SignIn = { signedInIdentity, Form, Finish, SignOut };
+export const signIn: SignIn = { signedIn, Form, Finish, SignOut };

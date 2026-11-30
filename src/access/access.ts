@@ -5,7 +5,7 @@ import { cache } from "react";
 import { database } from "@/db/database";
 import { people } from "@/db/schema";
 import { signIn } from "./sign-in";
-import type { Identity } from "./sign-in-contract";
+import type { Identity, SignedIn } from "./sign-in-contract";
 
 /**
  * The one place that answers, on the server, before anything private is served
@@ -21,8 +21,8 @@ export type Person = typeof people.$inferSelect;
 export const whoIsThis = cache(async (): Promise<Person | null> => {
   // Answered for a request, never ahead of one while building.
   await connection();
-  const identity = await signIn.signedInIdentity();
-  return identity ? personFor(identity) : null;
+  const signedIn = await signIn.signedIn();
+  return signedIn ? personFor(signedIn) : null;
 });
 
 /** An approved person. Anyone else is sent to the one page they may see. */
@@ -65,13 +65,21 @@ async function setAccess(personId: string, access: Person["access"]) {
     .where(and(eq(people.id, personId), eq(people.isOwner, false)));
 }
 
-/** The person's record, made on their first sign-in. */
-async function personFor(identity: Identity): Promise<Person> {
+/**
+ * The person's record, made on their first sign-in. A known person is found
+ * by their id alone: the sign-in service is asked who they are only on their
+ * first sign-in, or while their address is the owner's and not yet marked.
+ */
+async function personFor(signedIn: SignedIn): Promise<Person | null> {
   const db = database();
   const [found] = await db
     .select()
     .from(people)
-    .where(eq(people.id, identity.id));
+    .where(eq(people.id, signedIn.id));
+  if (found && !mayBeNamedOwner(found)) return found;
+
+  const identity = await signedIn.identity();
+  if (!identity) return found ?? null;
   const person = found ?? (await firstSignIn(identity));
   if (person.isOwner || !isNamedOwner(identity)) return person;
 
@@ -83,13 +91,17 @@ async function personFor(identity: Identity): Promise<Person> {
 /** Signing in lets nobody in by itself: a new person is awaiting. */
 async function firstSignIn(identity: Identity): Promise<Person> {
   const { id, email, name } = identity;
-  const [created] = await database()
+  const db = database();
+  const [created] = await db
     .insert(people)
     .values({ id, email, name })
     .onConflictDoNothing()
     .returning();
+  if (created) return created;
   // Two first requests at once: the other one made the record.
-  return created ?? personFor(identity);
+  const [made] = await db.select().from(people).where(eq(people.id, id));
+  if (!made) throw new Error("A first sign-in left no record");
+  return made;
 }
 
 /**
@@ -98,10 +110,15 @@ async function firstSignIn(identity: Identity): Promise<Person> {
  * record is marked the first time they are seen. Nothing in the app marks one.
  */
 function isNamedOwner(identity: Identity): boolean {
+  return identity.emailVerified && isOwnerEmail(identity.email);
+}
+
+/** A record with the owner's address, not yet marked: only a verified address marks it. */
+function mayBeNamedOwner(person: Person): boolean {
+  return !person.isOwner && isOwnerEmail(person.email);
+}
+
+function isOwnerEmail(email: string): boolean {
   const ownerEmail = process.env.VALUEIT_OWNER_EMAIL;
-  return (
-    !!ownerEmail &&
-    identity.emailVerified &&
-    identity.email.toLowerCase() === ownerEmail.toLowerCase()
-  );
+  return !!ownerEmail && email.toLowerCase() === ownerEmail.toLowerCase();
 }

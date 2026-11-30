@@ -5,14 +5,20 @@ import { Button } from "@/components/ui/button";
 import { clerkPath, signInPath } from "./clerk-addresses";
 import { FinishGoogleSignIn, SignInWithGoogle } from "./clerk-buttons";
 import { identityOf } from "./clerk-identity";
-import type { Identity, SignIn } from "./sign-in-contract";
+import type { Identity, SignedIn, SignIn } from "./sign-in-contract";
 
-async function signedInIdentity(): Promise<Identity | null> {
+async function signedIn(): Promise<SignedIn | null> {
   // Answered from the signed session cookie, without asking Clerk.
   const { userId } = await auth();
   if (!userId) return null;
-  const user = await currentUser();
-  return user ? identityOf(user) : null;
+  return {
+    id: userId,
+    // One request to Clerk's Backend API, whose allowance is shared.
+    identity: async (): Promise<Identity | null> => {
+      const user = await currentUser();
+      return user ? identityOf(user) : null;
+    },
+  };
 }
 
 /**
@@ -64,4 +70,4 @@ function SignOut() {
   );
 }
 
-export const signIn: SignIn = { signedInIdentity, Form, Finish, SignOut };
+export const signIn: SignIn = { signedIn, Form, Finish, SignOut };

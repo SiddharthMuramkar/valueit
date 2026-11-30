@@ -42,7 +42,7 @@ The owner is named in `VALUEIT_OWNER_EMAIL`. The person for whom the sign-in ser
 
 Clerk's production instance is set up like this. Change it only together with this page:
 
-- Domain `value-it.xyz`, with the proxy URL `https://www.value-it.xyz/__clerk`. No `clerk.` or `accounts.` DNS records: the proxy takes their place.
+- Domain `www.value-it.xyz`, with the proxy URL `https://www.value-it.xyz/__clerk`. No `clerk.www` or `accounts.www` DNS records: the proxy takes their place. (`value-it.xyz` itself already belongs to an older Clerk application, which ValueIt does not use; its `clerk.` and `accounts.` records on `value-it.xyz` are that application's.)
 - Google is the only way in, for signing up and signing in. Email, password and username sign-in are off.
 - The Google connection uses ValueIt's own Google OAuth client, from the owner's Google Cloud project. Its one authorised redirect URI is `https://www.value-it.xyz/__clerk/v1/oauth_callback`.
 - Bot sign-up challenges and required Device Intelligence checks are off. Both need the browser to reach Clerk's or Cloudflare's own addresses. The owner's approval already keeps strangers out.
@@ -61,13 +61,13 @@ Local work and GitHub checks do not sign in with Google. They need no Clerk keys
 - Its sign-in page lists the made-up identities and can invent a new `@example.test` person. It trusts whoever asks, so it must never be reachable from another machine: `pnpm dev:test` and the browser tests serve it on this computer only.
 - A build on Vercel that asks for it fails, and no other build contains it. `pnpm check` proves both: it tries the Production build with the stand-in, then runs a Production build and shows that the stand-in's cookie lets nobody in.
 
-`pnpm check` also runs a Production build with the keys of a Clerk instance that does not exist. It shows that the sign-in page offers one Google button, that the browser asks for nothing but the build's own address, and that `/__clerk` is relayed rather than sent to sign-in. The build is served as `localhost`, not `127.0.0.1`: Clerk hands each request on to the same address, and Next.js writes `127.0.0.1` as `localhost` when it does.
+`pnpm check` also runs a Production build with the keys of a Clerk instance that does not exist, so Clerk never loads in it. It shows that the sign-in page offers one Google button, that Clerk's script is asked for only through `/__clerk`, that the browser asks for nothing outside the build's own address, and that `/__clerk` is relayed rather than sent to sign-in. It cannot show what a working Clerk asks for: the check by hand below does. The build is served as `localhost`, not `127.0.0.1`: Clerk hands each request on to the same address, and Next.js writes `127.0.0.1` as `localhost` when it does.
 
-On Production, after each change to sign-in, check by hand: the owner signs in with Google, lands on Accounting 101 and sees the Admin link, and an approved Student is still approved.
+On Production, after each change to sign-in, check by hand with the browser's network panel open: the owner signs in with Google, lands on Accounting 101 and sees the Admin link, and an approved Student is still approved. Every request from ValueIt's pages goes to `www.value-it.xyz`; the only other address visited is `accounts.google.com`. A request to any `clerk`, `clerk.com`, `clerk.services`, `clerk.accounts.dev` or `cloudflare.com` address is a fault.
 
 ### Moving to Clerk
 
-Sign-in moved from Better Auth to Clerk on 30 November 2026. The table changes `0003_forget_people_better_auth_knew` and `0004_drop_better_auth_tables` forget the records under the old ids and drop Better Auth's tables. Production then held only the owner, who is marked again on their first Clerk sign-in. Neon's own sign-in (`neon_auth`) was switched off on the project at the same time, and `NEON_AUTH_*`, `BETTER_AUTH_SECRET` and `GOOGLE_CLIENT_*` were removed from Vercel.
+Sign-in moved from Better Auth to Clerk on 30 November 2026. The table changes `0003_forget_people_better_auth_knew` and `0004_drop_better_auth_tables` forget the records under the old ids and drop Better Auth's tables. Production then held only the owner, who is marked again on their first Clerk sign-in. Once Clerk sign-in works on Production, Neon's own sign-in (`neon_auth`) is switched off on the project, and `NEON_AUTH_*`, `BETTER_AUTH_SECRET` and `GOOGLE_CLIENT_*` are removed from Vercel: nothing reads them any more.
 
 Object Storage credentials for the later import must be scoped to the correct branch. Do not pull or reuse a credential anchored on Production while working with the test branch.
 
@@ -90,7 +90,7 @@ Each environment's tables are changed by `pnpm db:migrate`, with that environmen
 
 - Production: the Vercel build runs it before `next build` (`vercel.json`).
 - Development: `vercel env run --environment development -- pnpm db:migrate`.
-- The test parent, `main`: the GitHub login can read and write rows but cannot change tables. A coding agent applies the committed migration there as the database owner, through the Neon tools, when the migration is ready to merge. GitHub checks run against `main`, so they fail until this is done.
+- The test parent, `main`: the GitHub login can read and write rows but cannot change tables. A coding agent applies the committed migration there as the database owner, through the Neon tools, when the migration is ready to merge. GitHub checks run against `main`, so they fail until this is done. A migration that drops or deletes is applied right after the merge instead, so other branches' checks keep passing until then. Run `pnpm db:seed` against a test copy after migrating it.
 
 GitHub Actions has one separately issued test-only database login (`valueit_ci`) stored in the Actions secret `VALUEIT_CI_DATABASE_URL`. The role was created only on the default test branch, after Production was separated. This is a CI credential, not a duplicate of an app key or a Neon/Vercel management token. The workflow requires the pooled test connection for trusted runs, and keeps external pull requests and Dependabot checks credential-free.
 

@@ -71,7 +71,7 @@ export const privacy = {
     },
     {
       key: "account",
-      what: "Your name and email from Google, your sign-ins, whether you are approved, and your usage",
+      what: "Your name and email from Google, when you first signed in, whether you are approved, and your usage",
       who: "The owner.",
       where: storedHere,
       long: notDecided,

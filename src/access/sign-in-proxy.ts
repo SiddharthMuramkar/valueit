@@ -1,5 +1,5 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { publicPaths } from "@/site/content/routes";
 import { clerkPath, signInPath } from "./clerk-addresses";
 import type { SignInProxy } from "./sign-in-contract";
@@ -36,8 +36,27 @@ const withClerk = clerkMiddleware(
   },
 );
 
+/**
+ * ValueIt signs people in with cookies, never with an `Authorization` header.
+ * Clerk checks any such header with its Backend API, whose allowance every
+ * visitor shares, so a made-up one from a stranger could use it up. Clerk's
+ * own requests, through `/__clerk`, keep theirs: the relay answers them
+ * before Clerk checks anything.
+ */
+function withoutAuthorization(request: NextRequest): NextRequest {
+  if (
+    !request.headers.has("authorization") ||
+    isAtOrBelow(request.nextUrl.pathname, clerkPath)
+  ) {
+    return request;
+  }
+  const headers = new Headers(request.headers);
+  headers.delete("authorization");
+  return new NextRequest(request, { headers });
+}
+
 /** The public site is served as it is, to anyone. Everything else goes through Clerk. */
 export const signInProxy: SignInProxy = (request, event) => {
   if (isPublicSite(request.nextUrl.pathname)) return NextResponse.next();
-  return withClerk(request, event);
+  return withClerk(withoutAuthorization(request), event);
 };

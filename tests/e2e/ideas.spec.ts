@@ -13,7 +13,10 @@ import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
 import { publishPlans } from "../../src/lesson-plans/publish-plans";
 import { publishPlan } from "../../src/lesson-plans/published-plans";
-import { putMadeUpMaterialInPlace } from "../made-up-material";
+import {
+  putMadeUpMaterialInPlace,
+  removeMadeUpTopic,
+} from "../made-up-material";
 import { startOnPlan } from "./made-up-lesson";
 import { test } from "./made-up-people";
 
@@ -650,7 +653,7 @@ async function onEarlierPlan(
   } finally {
     await sql()`delete from lesson_attempts where plan_version_id in (select id from lesson_plan_versions where topic = ${topic})`;
     await sql()`delete from lesson_plan_versions where topic = ${topic}`;
-    await sql()`delete from material_versions where topic = ${topic}`;
+    await removeMadeUpTopic(process.env.DATABASE_URL ?? "", topic);
     rmSync(folder, { recursive: true, force: true });
   }
 }

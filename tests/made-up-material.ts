@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { neon } from "@neondatabase/serverless";
 import { passageSetting } from "../src/ai-services/embedding-settings.ts";
 import { madeUpVector } from "../src/ai-services/stand-in-vectors.ts";
 import { passageDigest, sha256 } from "../src/course-material/passage.ts";
 import type { WrittenPassageList } from "../src/course-material/passage-list.ts";
+import { testCopy } from "./made-up-accounts.ts";
 
 /**
  * The made-up course material every test copy holds for Accounting 101: one
@@ -31,16 +31,7 @@ export async function putMadeUpMaterialInPlace(
   databaseUrl: string,
   topic?: string,
 ) {
-  const sql = neon(databaseUrl);
-  const [database] = await sql`
-    SELECT EXISTS (
-      SELECT 1 FROM pg_roles WHERE rolname = 'valueit_ci'
-    ) AS is_test_copy
-  `;
-  if (database?.is_test_copy !== true) {
-    throw new Error("Refusing to write made-up material outside a test copy");
-  }
-
+  const sql = await testCopy(databaseUrl);
   const list = madeUpMaterial();
   if (topic) list.topic = topic;
   const files = [
@@ -117,6 +108,20 @@ export async function putMadeUpMaterialInPlace(
         AND list.digest = ${listed.digest}
         AND material_versions.published_at IS NULL
     `,
+  ]);
+}
+
+/** Remove a test's Topic-specific list while keeping the shared passage bodies. */
+export async function removeMadeUpTopic(databaseUrl: string, topic: string) {
+  const sql = await testCopy(databaseUrl);
+  const digest = sha256(JSON.stringify({ ...madeUpMaterial(), topic }));
+  await sql.transaction([
+    sql`DELETE FROM material_passages WHERE version_id IN
+      (SELECT v.id FROM material_versions v JOIN source_files f ON f.id=v.list_file_id
+       WHERE v.topic=${topic} AND f.digest=${digest})`,
+    sql`DELETE FROM material_versions WHERE topic=${topic} AND list_file_id IN
+      (SELECT id FROM source_files WHERE digest=${digest})`,
+    sql`DELETE FROM source_files WHERE digest=${digest}`,
   ]);
 }
 

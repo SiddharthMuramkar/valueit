@@ -7,7 +7,10 @@ import { SkipLink } from "./SkipLink";
 
 type Props = {
   children: ReactNode;
-  /** The pages the header links: the public pages unless a page names its own. */
+  /**
+   * The pages the header links: the public pages, unless a signed-in page
+   * names its own (the Topic page's header links Notes, §9.9).
+   */
   links?: readonly SiteLink[];
   /**
    * Sign out, on a signed-in page. It takes the place of Sign in and the
@@ -17,9 +20,10 @@ type Props = {
 };
 
 /**
- * The frame every page sits in: the skip link first, the header, the page in
- * <main>, the footer. The public pages get it from their layout; a signed-in
- * page draws it itself, with its Sign out.
+ * The site's frame: the skip link first, the header, the page in <main>, the
+ * footer. The public pages get it from their layout; a signed-in page draws
+ * it itself, with its Sign out. Its rules stay in the public layout's
+ * stylesheet, which Not found and the error page also draw from.
  */
 export function SiteFrame({ children, links, signOut }: Props) {
   return (

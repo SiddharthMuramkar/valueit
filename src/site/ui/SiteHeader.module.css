@@ -26,8 +26,10 @@
   }
 }
 
-/* 56px with the hairline (the --header-height of royal.css). Below 64rem:
-   the mark and the wordmark, then the button, the theme button and Menu. */
+/* 56px with the hairline. Below 64rem: the mark and the wordmark, then the
+   button, the theme button and Menu. The heights match --header-height in
+   royal.css but are written out: the bar switches with its own container,
+   and the token with the window, which is wider by any scrollbar. */
 .bar {
   display: flex;
   align-items: center;
@@ -36,20 +38,13 @@
   block-size: calc(3.5rem - 1px);
 }
 
-/* The mark, then 10px, then the wordmark: Inter 18px at 680, -0.02em. One
-   link home, named by the word, as the mark is hidden from assistive
-   technology. */
+/* The mark and the wordmark (Mark.module.css), one link home, named by the
+   word, as the mark is hidden from assistive technology. */
 .home {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.625rem;
   min-block-size: var(--target);
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-weight: var(--font-weight-focus);
-  color: var(--color-ink);
   text-decoration: none;
   border-radius: var(--radius-1);
 }
@@ -78,7 +73,7 @@
    in view. Under 18rem (only with large text) the theme button goes too, to
    the menu's theme group. Measured in rem, so they follow the text size. */
 @container page (width < 22.5rem) {
-  .way {
+  .mainAction {
     display: none;
   }
 }

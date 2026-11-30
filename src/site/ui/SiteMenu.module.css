@@ -166,7 +166,7 @@
 
 /* After a hairline kept inside the gutters: Sign in, then the theme group.
    A row there still runs the width of the sheet. */
-.after {
+.belowRule {
   margin: var(--s2) var(--inset) 0;
   padding-block-start: var(--s2);
   border-block-start: 1px solid var(--color-line);
@@ -182,13 +182,13 @@
 
 /* The bar's button, or Sign out, moves in here only when the bar has no
    room for it (the same 22.5rem as the header). */
-.crowded {
+.whenCrowded {
   display: none;
   margin: 0;
 }
 
 @container page (width < 22.5rem) {
-  .crowded {
+  .whenCrowded {
     display: block;
   }
 }

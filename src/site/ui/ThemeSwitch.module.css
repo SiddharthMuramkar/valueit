@@ -161,15 +161,29 @@
   }
 }
 
-/* The choice in force is filled ink, its words in paper. */
-.option:has(input:checked) {
+/* The choice in force is filled ink, its words in paper. It is read off
+   <html> by the same states that choose the theme (src/styles/theme.css): a
+   theme named there, or else Match the device. So the server's HTML, the
+   same for every visitor, draws a kept choice from the first paint, before
+   the radios learn it. The outline is unseen until the system's colours
+   take the fill away; then it marks the choice. */
+:root[data-theme="light"] .option[data-choice="light"],
+:root[data-theme="dark"] .option[data-choice="dark"],
+:root:not([data-theme="light"], [data-theme="dark"])
+  .option[data-choice="device"] {
   background-color: var(--color-accent);
   color: var(--color-on-accent);
+  outline: 2px solid transparent;
+  outline-offset: -4px;
 }
 
 @media (hover: hover) {
-  .option:hover:not(:has(input:checked)) {
+  .option:hover {
     background-color: var(--color-wash);
+  }
+
+  .option:active {
+    background-color: var(--color-wash-strong);
   }
 }
 
@@ -183,14 +197,6 @@
   .option + .option {
     border-inline-start: 0;
     border-block-start: 1px solid var(--color-edge);
-  }
-}
-
-/* With the system's colours the fill goes, so an outline marks the choice. */
-@media (forced-colors: active) {
-  .option:has(input:checked) {
-    outline: 2px solid CanvasText;
-    outline-offset: -4px;
   }
 }
 

@@ -36,7 +36,8 @@ function listen(onChange: () => void) {
   return () => window.removeEventListener(changed, onChange);
 }
 
-const choiceShown = () => shownChoice(document.documentElement);
+/** Reads the choice this page shows, off its <html>. */
+const readShownChoice = () => shownChoice(document.documentElement);
 
 /** The server cannot know the choice: it draws Match the device. */
 const serverChoice = (): ThemeChoice => "device";
@@ -157,9 +158,11 @@ const options: readonly {
 
 /**
  * Light, Dark and Match the device, as radio buttons drawn as one switch;
- * the choice in force is filled ink. The server draws Match the device, and
- * the page shows a kept choice once it runs. `name` keeps the footer's group
- * and the menu's apart.
+ * the choice in force is filled ink. The fill is read off <html> by CSS, as
+ * the theme is, so the server's HTML draws every visitor's choice from the
+ * first paint. The radios' checked state comes once the page runs: the
+ * server checks Match the device. `name` keeps the footer's group and the
+ * menu's apart.
  */
 export function ThemeGroup({
   name,
@@ -168,13 +171,17 @@ export function ThemeGroup({
   name: string;
   className?: string;
 }) {
-  const shown = useSyncExternalStore(listen, choiceShown, serverChoice);
+  const shown = useSyncExternalStore(listen, readShownChoice, serverChoice);
   return (
     <fieldset className={cn(styles.group, className)}>
       <legend className={styles.legend}>{chrome.theme.groupLabel}</legend>
       <div className={styles.options}>
         {options.map((option) => (
-          <label key={option.choice} className={styles.option}>
+          <label
+            key={option.choice}
+            className={styles.option}
+            data-choice={option.choice}
+          >
             <input
               type="radio"
               name={name}

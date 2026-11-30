@@ -40,7 +40,9 @@ test("the signed-in frame is the same, with Sign out in the place of Sign in and
   const header = html.slice(parts[1], parts[2]);
 
   expect(parts.every((at) => at >= 0)).toBe(true);
-  expect(header).toContain(">ValueIt</span></a>");
+  expect(header).toMatch(
+    /<a [^>]*href="\/"[^>]*>.*?ValueIt<\/span><\/span><\/a>/s,
+  );
   expect(header).toContain(chrome.theme.toDark);
   expect(header).toContain('<button type="submit">Sign out</button>');
   expect(header).not.toContain("Sign in");

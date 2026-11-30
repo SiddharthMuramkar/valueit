@@ -98,7 +98,7 @@ export function SiteMenu({ links, signIn, button, signOut }: Props) {
             ))}
           </ul>
         </nav>
-        <div className={styles.after}>
+        <div className={styles.belowRule}>
           {signIn && (
             <p className={styles.row}>
               <Link href={signIn.href} className={styles.link} onClick={close}>
@@ -107,13 +107,13 @@ export function SiteMenu({ links, signIn, button, signOut }: Props) {
             </p>
           )}
           {button && (
-            <p className={styles.crowded}>
+            <p className={styles.whenCrowded}>
               <Link href={button.href} className={styles.link} onClick={close}>
                 {button.label}
               </Link>
             </p>
           )}
-          {signOut && <div className={styles.crowded}>{signOut}</div>}
+          {signOut && <div className={styles.whenCrowded}>{signOut}</div>}
           <ThemeGroup name="menu-theme" className={styles.theme} />
         </div>
       </div>

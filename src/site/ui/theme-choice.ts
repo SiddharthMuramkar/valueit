@@ -19,6 +19,17 @@ function isTheme(value: unknown): value is Theme {
   return value === "light" || value === "dark";
 }
 
+/**
+ * The theme a choice shows where the colour scheme is dark or light: the
+ * chosen theme, or for Match the device, that scheme's own.
+ */
+function themeOf(choice: ThemeChoice, schemeIsDark: boolean): Theme {
+  if (choice !== "device") {
+    return choice;
+  }
+  return schemeIsDark ? "dark" : "light";
+}
+
 /** The browser's storage, or none where reaching it throws. */
 function browserStorage(): Storage | undefined {
   try {
@@ -91,13 +102,7 @@ export function showChoice(choice: ThemeChoice, page: ThemedPage): void {
     page.root.dataset.theme = choice;
   }
   for (const tag of page.themeColors) {
-    const theme =
-      choice === "device"
-        ? tag.media.includes("dark")
-          ? "dark"
-          : "light"
-        : choice;
-    const canvas = palette[theme].canvas;
+    const canvas = palette[themeOf(choice, tag.media.includes("dark"))].canvas;
     if (tag.content !== canvas) tag.content = canvas;
   }
 }
@@ -116,7 +121,5 @@ export function otherTheme(
   root: { dataset: DOMStringMap },
   prefersDark: boolean,
 ): Theme {
-  const choice = shownChoice(root);
-  const shown = choice === "device" ? (prefersDark ? "dark" : "light") : choice;
-  return shown === "dark" ? "light" : "dark";
+  return themeOf(shownChoice(root), prefersDark) === "dark" ? "light" : "dark";
 }

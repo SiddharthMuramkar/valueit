@@ -5,7 +5,7 @@ import { navRoutes } from "@/site/content/routes";
 import { accessButton, type SiteLink, signInLink } from "@/site/content/status";
 import { ButtonLink } from "./ButtonLink";
 import { Container } from "./Container";
-import { Mark } from "./Mark";
+import { MarkAndWordmark } from "./Mark";
 import { NavLink } from "./NavLink";
 import styles from "./SiteHeader.module.css";
 import { SiteMenu } from "./SiteMenu";
@@ -46,13 +46,12 @@ export function SiteHeader({
   button = accessButton,
   signOut,
 }: Props) {
-  const quiet = signOut ? null : signIn;
+  const shownSignIn = signOut ? null : signIn;
   return (
     <header className={styles.header}>
       <Container className={styles.bar}>
         <Link href="/" className={styles.home}>
-          <Mark />
-          <span>{chrome.wordmark}</span>
+          <MarkAndWordmark />
         </Link>
         <nav aria-label={chrome.mainNavLabel} className={styles.nav}>
           <ul className={styles.links}>
@@ -67,18 +66,18 @@ export function SiteHeader({
         </nav>
         <div className={styles.end}>
           <ThemeButton className={styles.themeWide} />
-          {quiet && (
-            <Link href={quiet.href} className={styles.signIn}>
-              {quiet.label}
+          {shownSignIn && (
+            <Link href={shownSignIn.href} className={styles.signIn}>
+              {shownSignIn.label}
             </Link>
           )}
           {signOut ? (
-            <div className={styles.way}>{signOut}</div>
+            <div className={styles.mainAction}>{signOut}</div>
           ) : (
             <ButtonLink
               href={button.href}
               size="compact"
-              className={styles.way}
+              className={styles.mainAction}
             >
               {button.label}
             </ButtonLink>
@@ -86,7 +85,7 @@ export function SiteHeader({
           <ThemeButton className={styles.themeNarrow} />
           <SiteMenu
             links={links}
-            signIn={quiet}
+            signIn={shownSignIn}
             button={signOut ? undefined : button}
             signOut={signOut}
           />

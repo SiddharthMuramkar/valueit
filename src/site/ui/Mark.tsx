@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { chrome } from "@/site/content/chrome";
 import styles from "./Mark.module.css";
 
 /**
@@ -27,5 +28,18 @@ export function Mark({ className }: { className?: string }) {
         rx="1"
       />
     </svg>
+  );
+}
+
+/**
+ * The mark, then the wordmark, as the header's link home and the footer's
+ * left column both draw them. The word is what assistive technology hears.
+ */
+export function MarkAndWordmark() {
+  return (
+    <span className={styles.withWordmark}>
+      <Mark />
+      <span>{chrome.wordmark}</span>
+    </span>
   );
 }

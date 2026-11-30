@@ -139,6 +139,21 @@ test("with the page's scripts blocked, a kept theme still shows from the first p
     theme: "dark",
     canvas: computed(palette.dark.canvas),
   });
+
+  // The footer's group fills the kept choice too, with no script to tell it:
+  // the server's HTML suits every visitor.
+  const choice = (name: string) =>
+    page.getByRole("contentinfo").locator(`label[data-choice="${name}"]`);
+  await expect(choice("dark")).toHaveCSS(
+    "background-color",
+    computed(palette.dark.ink),
+  );
+  for (const name of ["light", "device"]) {
+    await expect(choice(name), name).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+  }
 });
 
 test("the script that names the theme is in <head>, before <body>, and runs as the page is read", async ({

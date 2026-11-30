@@ -54,13 +54,15 @@ test("the bar links the wordmark home, then every page, then the two ways in", (
 });
 
 test("the mark and the wordmark are one link home, and the mark is hidden from assistive technology", () => {
-  const home = /<a [^>]*href="\/"[^>]*>(.*?)<\/a>/s.exec(
-    renderToStaticMarkup(<SiteHeader />),
-  )?.[1];
+  const home =
+    /<a [^>]*href="\/"[^>]*>(.*?)<\/a>/s.exec(
+      renderToStaticMarkup(<SiteHeader />),
+    )?.[1] ?? "";
 
-  expect(home).toMatch(/^<svg [^>]*aria-hidden="true"/);
-  expect(home?.replace(/<svg.*<\/svg>/s, "")).toMatch(
-    /^<span[^>]*>ValueIt<\/span>$/,
+  // The mark comes first and is hidden, so the word alone names the link.
+  expect(home).toMatch(/^(?:<span[^>]*>)?<svg [^>]*aria-hidden="true"/);
+  expect(home.replace(/<svg.*<\/svg>/s, "").replace(/<[^>]+>/g, "")).toBe(
+    "ValueIt",
   );
 });
 

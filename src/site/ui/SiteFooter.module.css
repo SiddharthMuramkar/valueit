@@ -28,17 +28,11 @@
   }
 }
 
-/* The mark and the wordmark, drawn as in the header. */
+/* The mark and the wordmark (Mark.module.css), as tall as the header's. */
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
   min-block-size: var(--target);
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-weight: var(--font-weight-focus);
-  color: var(--color-ink);
 }
 
 .date {
@@ -52,7 +46,7 @@
 
 /* The pages, Access and Privacy, then the theme group, side by side where
    they fit; the group moves under the links where they do not. */
-.ways {
+.fromSplit {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -108,7 +102,7 @@
     max-inline-size: none;
   }
 
-  .ways {
+  .fromSplit {
     grid-column: second;
   }
 }

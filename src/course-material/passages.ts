@@ -24,6 +24,17 @@ export type HeldPassage = Passage & {
   kept: { id: string; textHash: string; embeddingModel: string | null };
 };
 
+/** What a passage keeps, as the Chatbot is given it, column by column. */
+export const passageColumns = {
+  reference: passages.reference,
+  kind: passages.kind,
+  class: passages.class,
+  session: passages.session,
+  place: passages.place,
+  text: passages.text,
+  figures: passages.figures,
+};
+
 /** A Topic's current material: its latest published version, if it has one. */
 export async function currentMaterial(
   topic: string,
@@ -96,15 +107,7 @@ export async function namedPassages(
 ): Promise<Passage[]> {
   if (references.length === 0) return [];
   const found = await database()
-    .select({
-      reference: passages.reference,
-      kind: passages.kind,
-      class: passages.class,
-      session: passages.session,
-      place: passages.place,
-      text: passages.text,
-      figures: passages.figures,
-    })
+    .select(passageColumns)
     .from(materialPassages)
     .innerJoin(passages, eq(passages.id, materialPassages.passageId))
     .where(

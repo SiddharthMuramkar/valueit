@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { aiServices, type TeachingTurn } from "@/ai-services/ai-services";
+import type { Search } from "@/ai-services/searching";
 
 const opening: TeachingTurn = {
   standingRules: "Speak first.",
@@ -426,8 +427,8 @@ test("the model is told how to search, and to keep to the Lesson Plan and claim 
   });
 });
 
-test("a search the model writes badly, or a tool it does not have, is still put to the search to count, as nothing it can use", async () => {
-  inPlaceOfOpenAi((_, call) =>
+test("a search the model writes badly, or a tool it does not have, still counts against the turn, with no phrase to search for", async () => {
+  const sent = inPlaceOfOpenAi((_, call) =>
     call === 1
       ? searching(
           { call: "call_broken", args: "{phrase: debt" },
@@ -435,11 +436,20 @@ test("a search the model writes badly, or a tool it does not have, is still put 
         )
       : answered("Back to the Lesson Plan."),
   );
-  const search = vi.fn(async () => ({ outcome: "badly asked" as const }));
+  const search = vi.fn<Search>(async () => ({ outcome: "badly asked" }));
 
   await aiServices().teach({ ...question, search });
 
-  expect(search.mock.calls).toEqual([[undefined], [undefined]]);
+  expect(search).toHaveBeenCalledTimes(2);
+  for (const [asked] of search.mock.calls) {
+    expect((asked as { phrase?: unknown } | undefined)?.phrase).toBeUndefined();
+  }
+  const told = ofType(sent[1].body.input, "function_call_output");
+  expect(told.map(({ call_id }) => call_id)).toEqual([
+    "call_broken",
+    "call_other",
+  ]);
+  for (const { output } of told) expect(output).toContain("badly asked");
 });
 
 test("the model gets at most four passes in a turn, and on the last it can only answer", async () => {

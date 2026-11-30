@@ -11,9 +11,6 @@ import type { Passage } from "@/course-material/passage";
 export const reaches = ["this Lesson", "this Topic"] as const;
 export type Reach = (typeof reaches)[number];
 
-/** What the Chatbot asks for: a short finance phrase, and a reach. */
-export type SearchAsked = { phrase: string; reach: Reach };
-
 /** The ways a search comes back. Only "found" brings passages. */
 export const searchOutcomes = [
   "found",

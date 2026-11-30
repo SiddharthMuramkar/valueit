@@ -25,7 +25,7 @@ function client() {
 /** The real path to the model: OpenAI's own SDK and the Responses API. */
 export const openAi: Pick<AiServices, "teach"> = {
   async teach(turn) {
-    const response = await passes(turn);
+    const response = await finalResponse(turn);
     const reply = response.output_text.trim();
     if (response.status !== "completed" || !reply) {
       throw new Error(`The model gave no finished reply (${response.status})`);
@@ -35,12 +35,14 @@ export const openAi: Pick<AiServices, "teach"> = {
 };
 
 /**
- * Asks the model for the turn's reply, pass by pass. A pass that ends in
- * searches is followed by another, which carries the pass's reasoning and
- * calls, and how each search came back. On the last pass the model can only
- * answer.
+ * The model's final response in a turn, which may take several passes. A
+ * pass that ends in searches is followed by another, which carries the pass's
+ * reasoning and calls, and how each search came back. On the last pass the
+ * turn allows, the model can only answer.
  */
-async function passes(turn: TeachingTurn): Promise<OpenAI.Responses.Response> {
+async function finalResponse(
+  turn: TeachingTurn,
+): Promise<OpenAI.Responses.Response> {
   const input: OpenAI.Responses.ResponseInputItem[] = [
     ...turn.conversation.flatMap(({ did, reply }) => [
       whatTheStudentDid(did),

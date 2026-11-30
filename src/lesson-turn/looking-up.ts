@@ -23,7 +23,7 @@ import type { Attempt } from "@/lesson-attempts/lesson-attempts";
  * What the Chatbot may ask: a phrase and a reach, and nothing else. A Lesson
  * or Topic of its own choosing is not something it can ask for.
  */
-const asking = z
+const wellAsked = z
   .object({
     phrase: z.string().trim().min(1).max(longestSearchPhrase),
     reach: z.enum(reaches),
@@ -75,7 +75,7 @@ async function search(
   attempt: Pick<Attempt, "topic" | "lesson">,
   askedFor: unknown,
 ): Promise<{ outcome: SearchOutcome; searched?: Searched }> {
-  const reading = asking.safeParse(askedFor);
+  const reading = wellAsked.safeParse(askedFor);
   if (!reading.success) return { outcome: { outcome: "badly asked" } };
   const { phrase, reach } = reading.data;
   const searched = {

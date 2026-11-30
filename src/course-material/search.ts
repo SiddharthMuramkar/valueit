@@ -7,10 +7,10 @@ import { passageSetting } from "@/ai-services/embedding-settings";
 import { database } from "@/db/database";
 import { materialPassages, passages } from "@/db/schema";
 import type { Passage } from "./passage";
-import { currentMaterial } from "./passages";
+import { currentMaterial, passageColumns } from "./passages";
 
 /** The most passages one search brings back. */
-export const mostFound = 6;
+const mostFound = 6;
 
 /**
  * The passages of a Topic's current material closest to a search phrase's
@@ -30,15 +30,7 @@ export async function searchMaterial({
   const versionId = await currentMaterial(topic);
   if (!versionId) return [];
   return database()
-    .select({
-      reference: passages.reference,
-      kind: passages.kind,
-      class: passages.class,
-      session: passages.session,
-      place: passages.place,
-      text: passages.text,
-      figures: passages.figures,
-    })
+    .select(passageColumns)
     .from(materialPassages)
     .innerJoin(passages, eq(passages.id, materialPassages.passageId))
     .where(

@@ -47,6 +47,9 @@ import { LabelledBarsView } from "./labelled-bars/view";
 import { LineChartApi } from "./line-chart/api";
 import { lineChartSample } from "./line-chart/sample";
 import { LineChartView } from "./line-chart/view";
+import { OutcomeTreeApi } from "./outcome-tree/api";
+import { outcomeTreeSample } from "./outcome-tree/sample";
+import { OutcomeTreeView } from "./outcome-tree/view";
 import { ScatterPlotApi } from "./scatter-plot/api";
 import { scatterPlotSample } from "./scatter-plot/sample";
 import { ScatterPlotView } from "./scatter-plot/view";
@@ -69,4 +72,5 @@ export const registeredBlocks: RegisteredBlock[] = [
   { api: LineChartApi, view: LineChartView, sample: lineChartSample },
   { api: HistogramApi, view: HistogramView, sample: histogramSample },
   { api: ScatterPlotApi, view: ScatterPlotView, sample: scatterPlotSample },
+  { api: OutcomeTreeApi, view: OutcomeTreeView, sample: outcomeTreeSample },
 ];

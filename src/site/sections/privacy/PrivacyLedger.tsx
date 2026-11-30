@@ -4,6 +4,8 @@ import {
   type PrivacyRow,
   privacy,
 } from "@/site/content/privacy";
+import { Table } from "@/site/ui/Table";
+import { Tag } from "@/site/ui/Tag";
 import styles from "./PrivacyLedger.module.css";
 
 const columns: readonly PrivacyColumn[] = ["what", "who", "where", "long"];
@@ -13,11 +15,17 @@ export function isUndecided(sentence: string): boolean {
   return /\bnot (decided|checked)\b/i.test(sentence);
 }
 
+/** A tag is a label: the undecided cell's words without their full stop. */
+const notDecidedTag = privacy.notDecided.replace(/\.$/, "");
+
 /**
- * A cell, sentence by sentence: what is not decided is set in ink, so it
- * reads as the open question it is, apart from what is settled.
+ * A cell. One that says only that it is not decided yet is a dashed tag, as
+ * everything not real yet is. In a longer cell, a sentence that says what is
+ * not decided is set apart by weight, so it reads as the open question it
+ * is, apart from what is settled.
  */
 function Cell({ text }: { text: string }) {
+  if (text === privacy.notDecided) return <Tag dashed>{notDecidedTag}</Tag>;
   const sentences = text.split(/(?<=\.)\s+/);
   return sentences.map((sentence, index) => (
     <span
@@ -32,13 +40,14 @@ function Cell({ text }: { text: string }) {
 
 /**
  * The privacy ledger: what is kept, who sees it, where it goes, how long.
- * A table where the page is wide enough; on a phone each row is a small
- * list of its four answers.
+ * The site's table where the page is wide enough, its header row in view
+ * from a 64rem page; on a phone each row is a small ruled block with the
+ * column names as labels.
  */
 export function PrivacyLedger({ rows }: { rows: readonly PrivacyRow[] }) {
   return (
-    <div className={styles.ledger}>
-      <table className={styles.table}>
+    <div>
+      <Table stickyHead className={styles.table}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -51,9 +60,7 @@ export function PrivacyLedger({ rows }: { rows: readonly PrivacyRow[] }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>
-              <th scope="row" className={styles.what}>
-                {row.what}
-              </th>
+              <th scope="row">{row.what}</th>
               <td>
                 <Cell text={row.who} />
               </td>
@@ -66,7 +73,7 @@ export function PrivacyLedger({ rows }: { rows: readonly PrivacyRow[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       <ul className={styles.cards}>
         {rows.map((row) => (

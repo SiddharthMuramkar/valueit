@@ -10,10 +10,14 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ModelJob } from "@/ai-services/model-jobs";
 import type { Figure, Place } from "@/course-material/passage";
 import type { StudentDid } from "@/lesson-attempts/exchange";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
+
+/** How a saved turn ended: the Chatbot answered, or the model declined. */
+export const turnEnded = pgEnum("turn_ended", ["answered", "declined"]);
 
 /** ValueIt's own record of each person who has signed in. */
 export const people = pgTable("people", {
@@ -188,6 +192,8 @@ export const exchanges = pgTable(
     /** The idea the Student was on. */
     idea: integer().notNull(),
     did: jsonb().$type<StudentDid>().notNull(),
+    ended: turnEnded().notNull().default("answered"),
+    /** The Chatbot's words, or the model's refusal when it declined. */
     reply: text().notNull(),
     endedAt: timestamp("ended_at", { withTimezone: true })
       .notNull()
@@ -195,3 +201,25 @@ export const exchanges = pgTable(
   },
   (table) => [unique().on(table.attemptId, table.place)],
 );
+
+/**
+ * One row for every call to a model, made at the AI services boundary: whom
+ * it was for, which model job, which model, and how much it used.
+ */
+export const usageRecords = pgTable("usage_records", {
+  id: uuid().primaryKey().defaultRandom(),
+  studentId: text("student_id")
+    .notNull()
+    .references(() => people.id, { onDelete: "cascade" }),
+  job: text().$type<ModelJob>().notNull(),
+  model: text().notNull(),
+  /**
+   * Tokens in and out, as the service reported them. Empty when no reply came
+   * back to say.
+   */
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  calledAt: timestamp("called_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

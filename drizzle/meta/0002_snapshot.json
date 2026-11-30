@@ -1,5 +1,5 @@
 {
-  "id": "ea9756b8-c061-4e5b-b312-46a19fcd7050",
+  "id": "13a47743-2085-4117-9177-c2a02087f88f",
   "prevId": "6b53e933-84b9-4b13-a167-2d3a033cb3c5",
   "version": "7",
   "dialect": "postgresql",
@@ -38,6 +38,14 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "ended": {
+          "name": "ended",
+          "type": "turn_ended",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'answered'"
         },
         "reply": {
           "name": "reply",
@@ -214,12 +222,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "material_version_id": {
-          "name": "material_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "published_at": {
           "name": "published_at",
           "type": "timestamp with time zone",
@@ -229,21 +231,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "lesson_plan_versions_material_version_id_material_versions_id_fk": {
-          "name": "lesson_plan_versions_material_version_id_material_versions_id_fk",
-          "tableFrom": "lesson_plan_versions",
-          "tableTo": "material_versions",
-          "columnsFrom": [
-            "material_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lesson_plan_versions_topic_lesson_digest_unique": {
@@ -252,248 +240,6 @@
           "columns": [
             "topic",
             "lesson",
-            "digest"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.material_passages": {
-      "name": "material_passages",
-      "schema": "",
-      "columns": {
-        "version_id": {
-          "name": "version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "passage_id": {
-          "name": "passage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lessons": {
-          "name": "lessons",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "material_passages_version_id_material_versions_id_fk": {
-          "name": "material_passages_version_id_material_versions_id_fk",
-          "tableFrom": "material_passages",
-          "tableTo": "material_versions",
-          "columnsFrom": [
-            "version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "material_passages_passage_id_passages_id_fk": {
-          "name": "material_passages_passage_id_passages_id_fk",
-          "tableFrom": "material_passages",
-          "tableTo": "passages",
-          "columnsFrom": [
-            "passage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "material_passages_version_id_passage_id_pk": {
-          "name": "material_passages_version_id_passage_id_pk",
-          "columns": [
-            "version_id",
-            "passage_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.material_versions": {
-      "name": "material_versions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "list_file_id": {
-          "name": "list_file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "topic": {
-          "name": "topic",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "published_at": {
-          "name": "published_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "problems": {
-          "name": "problems",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "material_versions_list_file_id_source_files_id_fk": {
-          "name": "material_versions_list_file_id_source_files_id_fk",
-          "tableFrom": "material_versions",
-          "tableTo": "source_files",
-          "columnsFrom": [
-            "list_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "material_versions_list_file_id_unique": {
-          "name": "material_versions_list_file_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "list_file_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.passages": {
-      "name": "passages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "passage_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text_hash": {
-          "name": "text_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_file_id": {
-          "name": "source_file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "place": {
-          "name": "place",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "figures": {
-          "name": "figures",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "class": {
-          "name": "class",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "session": {
-          "name": "session",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "digest": {
-          "name": "digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "passages_source_file_id_source_files_id_fk": {
-          "name": "passages_source_file_id_source_files_id_fk",
-          "tableFrom": "passages",
-          "tableTo": "source_files",
-          "columnsFrom": [
-            "source_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "passages_digest_unique": {
-          "name": "passages_digest_unique",
-          "nullsNotDistinct": false,
-          "columns": [
             "digest"
           ]
         }
@@ -554,72 +300,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.source_files": {
-      "name": "source_files",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origin": {
-          "name": "origin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "digest": {
-          "name": "digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "source_files_digest_unique": {
-          "name": "source_files_digest_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "digest"
-          ]
-        },
-        "source_files_key_unique": {
-          "name": "source_files_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -632,14 +312,12 @@
         "removed"
       ]
     },
-    "public.passage_kind": {
-      "name": "passage_kind",
+    "public.turn_ended": {
+      "name": "turn_ended",
       "schema": "public",
       "values": [
-        "video",
-        "slide",
-        "chart",
-        "workbook"
+        "answered",
+        "declined"
       ]
     }
   },

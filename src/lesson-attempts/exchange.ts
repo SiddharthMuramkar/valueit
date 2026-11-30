@@ -1,3 +1,5 @@
+import type { WidgetMessages } from "@/widgets/building-blocks";
+
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
   /** Opened the Lesson, on its first idea. */
@@ -10,8 +12,21 @@ export type Exchange = {
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;
+  /** Answered, or declined: the model refused, and the reply is its refusal. */
+  ended: "answered" | "declined";
   reply: string;
+  /**
+   * The Widget the reply built, if any. It goes to the page that took the
+   * turn, and is not saved with the exchange.
+   */
+  widget?: WidgetMessages;
 };
+
+/**
+ * Why a turn ended in Try again, with nothing saved: the call failed, was cut
+ * short, came back empty, or OpenAI stopped it.
+ */
+export type TryAgain = "failed" | "cut short" | "empty" | "stopped";
 
 /** The longest message a Student can send, in characters. */
 export const longestMessage = 2000;

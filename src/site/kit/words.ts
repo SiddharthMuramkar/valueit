@@ -88,21 +88,32 @@ export const words = {
 
   "sale-split": {
     title: "Who paid for the cart",
-    price: "Price the company sells for",
-    bank: "Bank",
+    price: "Sale price",
+    bank: "The bank",
     maya: "Maya",
-    bankPutIn: "Bank loan",
-    mayaPutIn: "Maya's money",
+    bankPutIn: sheet.owes,
+    mayaPutIn: sheet.equity,
     bankGets: "Bank gets",
     mayaGets: "Maya gets",
     bankLoss: "Bank's loss",
     mayaGainOrLoss: "Maya's gain or loss",
+    paidIn: "Paid in",
+    soldFor: "Sold for",
+    // Templates: the split kind fills each {name}.
+    gets: "gets {amount}",
+    against: "{change} against the 6,000 she put in",
+    even: "±0",
+    lost: "lost {amount}",
+    lostAll: "lost 6,000, and no more",
+    /** Before a pick, held as a plan: the shares are not shown. */
+    hidden: "gets ?",
+    /** The drawing in one sentence, for a screen reader. */
+    told: "Sold for {price}. First the bank, {bank} of the {loan} it is owed. Then Maya, {maya}.",
+    toldOpen:
+      "Sold for {price}. The bank is paid first, up to the {loan} it is owed; then Maya. Shares hidden until you pick.",
     controls: {
       loan: control("Bank loan", "the bank loan"),
-      price: control(
-        "Price the company sells for",
-        "the price the company sells for",
-      ),
+      price: control("Sale price", "the sale price"),
     },
   },
 
@@ -110,6 +121,18 @@ export const words = {
     title: "The cart's year, line by line",
     date: "Over the year",
     ...year,
+    tax: "Tax at 25%",
+    notes: {
+      grossProfit: "Is making the coffee profitable?",
+      operatingProfit: "Is the business profitable?",
+      taxableIncome: "After the cost of borrowing",
+      netIncome: "What is left for Maya",
+    },
+    loss: "Loss",
+    noTax: "0, no tax on a loss",
+    /** Filled by the step-down kind: "↓ 500". */
+    changed: "{arrow} {change}",
+    columns: { line: "Line", amount: "Amount", change: "Change" },
     controls: {
       sales: control("Sales", "sales"),
       costOfSales: control(

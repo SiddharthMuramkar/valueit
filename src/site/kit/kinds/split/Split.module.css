@@ -1,3 +1,515 @@
+/* The payment-order split. Every size is a fraction of the scale carried by
+   custom properties: --floor on the stage, --o and --v on each piece, --top
+   on each head, --b on each end-label. Lying down (bars) is the base; the
+   columns stand up where the Widget has room and is not laid flat. */
+
 .picture {
+  display: flex;
+  flex-direction: column;
   block-size: 100%;
+}
+
+.stage {
+  --bar: 3rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  row-gap: 1.25rem;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.column {
+  position: relative;
+  display: grid;
+  row-gap: calc(var(--rise) + 0.375rem);
+  min-inline-size: 0;
+}
+
+.head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.headName {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.total {
+  font-size: var(--text-lead);
+  line-height: 1;
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.well {
+  --drag-axis: inline;
+  position: relative;
+  block-size: var(--bar);
+  min-inline-size: 0;
+}
+
+/* The floor: zero, where every claim starts. */
+.well::after {
+  content: "";
+  position: absolute;
+  inset-block: -0.375rem;
+  inset-inline-start: calc(var(--floor) * 100%);
+  border-inline-start: 2px dotted var(--color-edge);
+  pointer-events: none;
+}
+
+/* Pieces lying down: from the floor along the bar. */
+.block,
+.slot,
+.hole {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc((var(--floor) + var(--o)) * 100%);
+  inline-size: calc(var(--v) * 100%);
+}
+
+.block,
+.slot,
+.end {
+  --c: var(--color-cart);
+  --c-top: var(--color-cart-top);
+  --c-side: var(--color-cart-side);
+  --c-text: var(--color-cart-text);
+}
+
+.block[data-series="owes"],
+.slot[data-series="owes"],
+.end[data-series="owes"] {
+  --c: var(--color-owes);
+  --c-top: var(--color-owes-top);
+  --c-side: var(--color-owes-side);
+  --c-text: var(--color-owes-text);
+}
+
+.block[data-series="equity"],
+.slot[data-series="equity"],
+.end[data-series="equity"] {
+  --c: var(--color-equity);
+  --c-top: var(--color-equity-top);
+  --c-side: var(--color-equity-side);
+  --c-text: var(--color-equity-text);
+}
+
+.block {
+  z-index: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Lying down: the lit top is a cap at the value end, the side a shade under. */
+.block::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 2px;
+  background: var(--c-top);
+  z-index: 1;
+}
+
+.block::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: var(--c-side);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--color-on-data);
+}
+
+/* Faces carry names, never amounts: the end-labels print the figures. */
+.label {
+  display: flex;
+  align-items: center;
+  block-size: 100%;
+  padding-inline: 0.5rem;
+  font-size: var(--text-micro);
+  line-height: 1.15;
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-strong);
+}
+
+.name {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: break-word;
+}
+
+@container (height < 1.05rem) or (width < 2.75rem) {
+  .label {
+    display: none;
+  }
+}
+
+/* At zero a block is a dashed line in its lit-top colour. */
+.block[data-empty] .face,
+.block[data-empty]::before,
+.block[data-empty]::after {
+  display: none;
+}
+
+.block[data-empty] {
+  border-inline-start: 2px dashed var(--c-top);
+}
+
+/* A slot is what a claimant is owed or put in: a dashed outline, drawn over
+   the fill so where it ends always shows. */
+.slot {
+  z-index: 2;
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+  pointer-events: none;
+}
+
+.slot[data-empty] {
+  outline: 0;
+  border-inline-start: 2px dashed var(--c-top);
+}
+
+/* A hole: what a claimant put in and does not get back. Never a data colour. */
+.hole {
+  z-index: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--color-sunken);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-ink-quiet) 45%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
+  outline: 1.5px dashed var(--color-ink-quiet);
+  outline-offset: -1.5px;
+}
+
+.plate {
+  max-inline-size: calc(100% - 0.5rem);
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-1);
+  background: var(--color-sunken);
+  color: var(--color-ink-quiet);
+  font-size: var(--text-micro);
+  line-height: 1.2;
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.minus {
+  margin-inline-end: 0.25em;
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
+}
+
+@container (height < 1.1rem) or (width < 1.5rem) {
+  .plate {
+    display: none;
+  }
+}
+
+.block[data-grip] {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+
+.block[data-held] {
+  cursor: grabbing;
+}
+
+.block[data-held] .face,
+.block[data-lit] .face {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+/* A Term lights its blocks; the rest falls into shade. */
+.stage[data-lit] :where(.block:not([data-lit])) {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    transition: filter var(--t-base) var(--ease-out);
+  }
+}
+
+/* The end-labels, in payment order: who, what they get, and Maya's result. */
+.ends {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+}
+
+.end {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-items: start;
+  border-radius: var(--radius-1);
+}
+
+.end[data-lit] {
+  background: var(--color-wash-strong);
+}
+
+.order {
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-1);
+  background: var(--c);
+  color: var(--color-on-data);
+  font-size: var(--text-micro);
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.endWords {
+  min-inline-size: 0;
+  padding-block-start: 0.0625rem;
+}
+
+.who {
+  font-weight: var(--font-weight-ui);
+}
+
+.dot {
+  color: var(--color-ink-quiet);
+}
+
+.gets {
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.result {
+  display: block;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  color: var(--color-ink-quiet);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Being built: dashed outlines only, nothing solid and no holes yet. */
+.picture[data-build="plan"] .face,
+.picture[data-build="plan"] .hole {
+  background: none;
+  box-shadow: none;
+  color: var(--color-ink-quiet);
+}
+
+.picture[data-build="plan"] .block {
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+}
+
+.picture[data-build="plan"] .block::before,
+.picture[data-build="plan"] .block::after {
+  visibility: hidden;
+}
+
+.picture[data-build="plan"] .order {
+  background: none;
+  outline: 1.5px dashed var(--c-top);
+  outline-offset: -1.5px;
+  color: var(--color-ink-quiet);
+}
+
+/* Standing: two columns on one floor, the end-labels beside them, each on
+   the floor of its slot. */
+@container widget (width >= 30rem) {
+  .picture[data-lay="stand"] .stage {
+    --head-room: calc(var(--text-total) + 2.25rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(9rem, 1.15fr);
+    align-content: stretch;
+    column-gap: 1.75rem;
+  }
+
+  .picture[data-lay="stand"] .column {
+    display: block;
+    padding-block-start: var(--head-room);
+  }
+
+  .picture[data-lay="stand"] .head {
+    position: absolute;
+    inset-block-end: calc(
+      (var(--floor) + var(--top)) *
+      (100% - var(--head-room)) +
+      var(--rise) +
+      0.5rem
+    );
+    inset-inline: 0 var(--depth);
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .picture[data-lay="stand"] .head > * {
+    padding-inline: 0.25rem;
+    border-radius: var(--radius-1);
+    background: var(--color-raised);
+  }
+
+  .picture[data-lay="stand"] .total {
+    font-size: var(--text-total);
+    line-height: var(--text-total--line-height);
+    letter-spacing: var(--text-total--letter-spacing);
+  }
+
+  .picture[data-lay="stand"] .well {
+    --drag-axis: block;
+    block-size: 100%;
+    margin-inline-end: var(--depth);
+  }
+
+  /* One row of dots a step of the control, from the floor up. */
+  .picture[data-lay="stand"] .well::before {
+    content: "";
+    position: absolute;
+    inset-block: 0 calc(var(--floor) * 100%);
+    inset-inline: 0 calc(var(--depth) * -1);
+    background-image: radial-gradient(
+      circle at 50% 1.5px,
+      var(--color-dot) 1px,
+      transparent 1.5px
+    );
+    background-size: 0.75rem calc(var(--pitch) * 100%);
+    background-position: left bottom;
+    pointer-events: none;
+  }
+
+  .picture[data-lay="stand"] .well::after {
+    inset-block: auto calc(var(--floor) * 100%);
+    inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
+    border-inline-start: 0;
+    border-block-end: 2px dotted var(--color-edge);
+  }
+
+  .picture[data-lay="stand"] .block,
+  .picture[data-lay="stand"] .slot,
+  .picture[data-lay="stand"] .hole {
+    inset-inline: 0;
+    inset-block: auto calc((var(--floor) + var(--o)) * 100%);
+    inline-size: auto;
+    block-size: calc(var(--v) * 100%);
+  }
+
+  /* The lit top and the shaded side: one lamp, up and to the left. */
+  .picture[data-lay="stand"] .block::before {
+    inset-block: auto 100%;
+    inset-inline: 0 auto;
+    inline-size: 100%;
+    block-size: var(--rise);
+    transform-origin: 0 100%;
+    transform: skewX(-60deg);
+  }
+
+  .picture[data-lay="stand"] .block::after {
+    inset-block: auto 0;
+    inset-inline: 100% auto;
+    inline-size: var(--depth);
+    block-size: 100%;
+    transform-origin: 0 100%;
+    transform: skewY(-30deg);
+  }
+
+  .picture[data-lay="stand"] .block[data-empty],
+  .picture[data-lay="stand"] .slot[data-empty] {
+    border-inline-start: 0;
+    border-block-end: 2px dashed var(--c-top);
+  }
+
+  .picture[data-lay="stand"] .block[data-grip] {
+    touch-action: none;
+  }
+
+  .picture[data-lay="stand"] .ends {
+    position: relative;
+    display: block;
+    margin-block-start: var(--head-room);
+  }
+
+  .picture[data-lay="stand"] .end {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: max(
+      calc((var(--floor) + var(--b)) * 100%),
+      calc(var(--i) * 4rem)
+    );
+  }
+}
+
+/* Read once, by a screen reader: the drawing in one sentence. */
+.told {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .face {
+    border: 1px solid CanvasText;
+  }
+  .block::before,
+  .block::after {
+    display: none;
+  }
+  .slot,
+  .hole {
+    outline-color: CanvasText;
+  }
+  .hole {
+    background-image: none;
+  }
+  .plate {
+    border: 1px solid CanvasText;
+  }
+  .order {
+    border: 1px solid CanvasText;
+  }
+  .block[data-lit] .face {
+    outline: 3px solid Highlight;
+  }
 }

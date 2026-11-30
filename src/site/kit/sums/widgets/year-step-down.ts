@@ -1,6 +1,6 @@
 // W3 · The cart's year, line by line.
 
-import type { StepDownPicture, Values } from "../../types";
+import type { Series, StepDownPicture, StepLine, Values } from "../../types";
 import { words } from "../../words";
 import { theYear, yearFigures, yearLines } from "./income";
 
@@ -35,10 +35,20 @@ export function yearStepDownFigures(values: Values) {
   };
 }
 
+/** Sales, every cost (interest and tax too) and every profit line in its own colour. */
+const seriesOf: Record<StepLine["role"], Series> = {
+  start: "sales",
+  cost: "costs",
+  result: "profit",
+};
+
 export function yearStepDown(values: Values): StepDownPicture {
   return {
     kind: "step-down",
     date: words["year-step-down"].date,
-    lines: yearLines(yearStepDownFigures(values).figures),
+    lines: yearLines(yearStepDownFigures(values).figures).map((line) => ({
+      ...line,
+      series: seriesOf[line.role],
+    })),
   };
 }

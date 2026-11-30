@@ -15,9 +15,9 @@ import { standingRules } from "./standing-rules";
 
 /**
  * Takes one turn of the Student's attempt at a Lesson, and returns the saved
- * exchange with the Widget the reply built. Returns nothing when what the Student did cannot start a turn now:
- * the Chatbot opens an idea once and speaks first, and two turns at once
- * cannot both end.
+ * exchange with the Widget the reply built. Returns nothing when what the
+ * Student did cannot start a turn now: the Chatbot opens an idea once and
+ * speaks first, and two turns at once cannot both end.
  */
 export async function takeTurn(
   student: Person,

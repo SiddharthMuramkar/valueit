@@ -69,9 +69,9 @@
   --color-on-profit: #0a0f1c;
 
   /* Colour: a right answer. A wrong one gets a broken edge and words, never red. */
-  --color-right: #8fd98f;
-  --color-right-wash: rgb(143 217 143 / 0.1);
-  --color-right-edge: #4f9a5a;
+  --color-correct: #8fd98f;
+  --color-correct-wash: rgb(143 217 143 / 0.1);
+  --color-correct-edge: #4f9a5a;
 
   /* Type: size follows width, never height. The first seven steps are the Lesson's. */
   --text-micro: 0.78125rem;

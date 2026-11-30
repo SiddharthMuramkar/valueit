@@ -91,6 +91,9 @@ button.term:focus-visible {
   button.term {
     color: ButtonText;
   }
+  button.term[data-lit] {
+    outline: 1px solid Highlight;
+  }
   button.term[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }

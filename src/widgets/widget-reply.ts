@@ -36,6 +36,8 @@ import {
   buildingBlocksId,
   childRows,
   financeRuleApis,
+  isStackBlock,
+  isSwitchBlock,
   rowsTakenBy,
   type WidgetMessages,
   widgetPaneRows,
@@ -273,9 +275,9 @@ function changesExistingFigures(
 ) {
   const original = piecesOf(prior.messages);
   for (const piece of pieces) {
-    if (piece.component !== "BlockStacks") continue;
+    if (!isStackBlock(piece.component)) continue;
     const old = original.get(String(piece.id));
-    if (old?.component !== "BlockStacks") continue;
+    if (!old || !isStackBlock(old.component)) continue;
     const before = old.stacks as BlockStacks["stacks"];
     for (const stack of piece.stacks as BlockStacks["stacks"]) {
       const priorStack = before.find((s) => s.label === stack.label);
@@ -430,7 +432,7 @@ function brokenRules(surface: SurfaceModel): string[] {
   }
 
   for (const { id, type, properties } of components) {
-    if (type !== "TwoWaySwitch") continue;
+    if (!isSwitchBlock(type)) continue;
     const path = isPath(properties.value)
       ? pointer(properties.value["@path"])
       : undefined;
@@ -461,12 +463,12 @@ function brokenRules(surface: SurfaceModel): string[] {
   // No worked-out figure is fixed in place: a total beside blocks that move
   // would be wrong as soon as the Student moved one.
   for (const { id, type, properties } of components) {
-    if (type !== "BlockStacks") continue;
+    if (!isStackBlock(type)) continue;
     for (const { label, total, blocks } of (properties as BlockStacks).stacks) {
       const moves = blocks.some(({ amount }) => typeof amount !== "number");
       if (typeof total === "number" && moves) {
         broken.push(
-          `The stack "${label}" in the BlockStacks "${id}" has its total fixed at ${total}, though its blocks move: work the total out by calling the add finance rule.`,
+          `The stack "${label}" in the ${type} "${id}" has its total fixed at ${total}, though its blocks move: work the total out by calling the add finance rule.`,
         );
       }
     }
@@ -481,7 +483,7 @@ function brokenRules(surface: SurfaceModel): string[] {
     const sides =
       type === "SideBySide"
         ? properties.cases
-        : type === "TwoWaySwitch"
+        : isSwitchBlock(type)
           ? properties.sides
           : [];
     return (
@@ -513,7 +515,7 @@ function brokenRules(surface: SurfaceModel): string[] {
   // Every amount a block reads is on screen. A slider's own amount is checked
   // above.
   for (const { id, type, properties } of components) {
-    if (type === "AmountSlider" || type === "TwoWaySwitch") continue;
+    if (type === "AmountSlider" || isSwitchBlock(type)) continue;
     for (const path of new Set(pathsReadBy(properties))) {
       if (typeof dataModel.get(path) !== "number") {
         broken.push(

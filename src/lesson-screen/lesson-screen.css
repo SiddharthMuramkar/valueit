@@ -42,8 +42,10 @@
 }
 
 /* A dense statement and four full answers each need room to read. At these
-   heights the Student can switch between them in the same pane. */
-@container lesson (min-height: 32rem) and (max-height: 60rem) {
+   heights an open question sits beside the chart, below the conversation. */
+@container lesson (min-height: 32rem) and (max-height: 60rem) and (
+  not style(--keyboard: open)
+) {
   .lesson-widget:has(a2ui-react-stepdown, a2ui-react-sidebyside) {
     .lesson-question-label,
     .lesson-question:not([data-expanded]) .lesson-choices {
@@ -52,22 +54,41 @@
     .lesson-question-toggle {
       display: block;
     }
-    &:has(.lesson-question[data-expanded]) > :not(.lesson-question) {
-      display: none;
+  }
+  main:has(.lesson-widget :is(a2ui-react-stepdown, a2ui-react-sidebyside)):has(
+    .lesson-question[data-expanded]
+  ) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    .lesson-widget {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      overflow: visible;
     }
-    .lesson-question[data-expanded] {
-      margin-block: auto;
+    .lesson-drawing {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    .lesson-question {
+      grid-area: 2 / 1;
+      justify-self: start;
+      width: calc(100% * 48 / 52);
+      transform: translateX(-100%);
     }
   }
 }
 
-.lesson-widget a2ui-react-blockstacks > figure {
+.lesson-widget :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks) > figure {
   min-height: 10rem;
 }
 .lesson-widget a2ui-react-sidebyside > figure {
   min-height: 11rem;
 }
-.lesson-widget a2ui-react-sidebyside a2ui-react-blockstacks > figure {
+.lesson-widget
+  a2ui-react-sidebyside
+  :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks)
+  > figure {
   min-height: 8rem;
 }
 .lesson-widget a2ui-react-links li {
@@ -77,13 +98,16 @@
 .lesson-widget a2ui-react-links ul {
   gap: 0.25rem;
 }
-.lesson-widget a2ui-react-bridge li {
+.lesson-widget :is(a2ui-react-bridge, a2ui-react-itemisedbridge) li {
   line-height: 1.2;
 }
 .lesson-widget a2ui-react-amountslider input[type="number"] {
   padding-block: 0.125rem;
 }
-.lesson-widget article:has(> a2ui-react-bridge):has(> a2ui-react-links) {
+.lesson-widget
+  article:has(> :is(a2ui-react-bridge, a2ui-react-itemisedbridge)):has(
+    > a2ui-react-links
+  ) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: auto minmax(11rem, 1fr) auto auto auto;
@@ -92,7 +116,7 @@
   a2ui-react-sidebyside > figure {
     grid-column: 1 / -1;
   }
-  a2ui-react-bridge li {
+  :is(a2ui-react-bridge, a2ui-react-itemisedbridge) li {
     grid-template-columns: minmax(0, 1fr) minmax(1.5rem, 0.6fr) auto;
   }
   a2ui-react-amountslider > div {
@@ -106,23 +130,76 @@
     width: 4.75rem;
   }
 }
-@container lesson (max-height: 32rem) {
+@container lesson (max-height: 32rem) or style(--keyboard: open) {
+  .lesson-widget .lesson-drawing {
+    flex: none;
+  }
+  .stack-plot li {
+    order: 0;
+  }
   .lesson-widget .lamp-room {
     flex: none;
   }
-  .lesson-widget a2ui-react-blockstacks > figure {
+  .lesson-widget :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks) > figure {
     min-height: auto;
   }
-  .lesson-widget a2ui-react-blockstacks > figure > div {
+  .lesson-widget
+    :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks)
+    > figure
+    > div {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: 0;
   }
+  .original-stack {
+    > p {
+      text-align: start;
+    }
+    > div {
+      margin: 0;
+      padding-top: 1.25rem;
+    }
+    hr {
+      display: none;
+    }
+    p[data-amount] {
+      position: static;
+      text-align: start;
+      font-size: 1rem;
+    }
+    li {
+      position: static;
+      height: auto !important;
+      container-type: normal;
+      background: none !important;
+      overflow: visible;
+      box-shadow: none;
+      > span {
+        position: static;
+        display: block;
+        color: inherit;
+        width: auto;
+        height: auto;
+        clip-path: none;
+        white-space: normal;
+      }
+    }
+    li::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: var(--segment-start);
+      width: var(--segment-width);
+      height: 0.875rem;
+      background: var(--original-tone);
+    }
+  }
   .stack-group {
     display: block;
   }
   .stack-plot {
+    --horizontal: 1;
     padding-block-start: 1.25rem;
     min-height: 0;
     hr {

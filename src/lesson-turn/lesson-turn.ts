@@ -78,7 +78,11 @@ export async function takeTurn(
   }
   // The amounts the Student left are theirs, whatever the turn comes to.
 
-  const widgets = widgetsOnScreen(attempt.widgets, amounts).sort(
+  const widgets = widgetsOnScreen(
+    attempt.widgets,
+    amounts,
+    attempt.finished ? activeWidget : undefined,
+  ).sort(
     (a, b) =>
       Number(b.surfaceId === activeWidget) -
       Number(a.surfaceId === activeWidget),
@@ -88,7 +92,7 @@ export async function takeTurn(
     if (!source || !hasChatbotControl(source.messages, did.label))
       return undefined;
   }
-  await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
+  await saveAmountsLeft(attempt.id, widgets, amounts);
   const aiServices = aiServicesFor(student);
   let aboutToday: AboutToday | undefined;
   if (did.kind === "said") {

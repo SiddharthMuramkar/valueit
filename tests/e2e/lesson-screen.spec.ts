@@ -38,12 +38,16 @@ async function fits(page: Page) {
               pageOverflow: document.documentElement.scrollHeight - innerHeight,
               verticalOverflow: pane.scrollHeight - pane.clientHeight,
               horizontalOverflow: pane.scrollWidth - pane.clientWidth,
-              overlap: question
-                ? Math.max(
-                    0,
-                    Math.floor(bottom - question.getBoundingClientRect().top),
-                  )
-                : 0,
+              overlap:
+                question &&
+                bottom &&
+                question.getBoundingClientRect().left >=
+                  pane.getBoundingClientRect().left
+                  ? Math.max(
+                      0,
+                      Math.floor(bottom - question.getBoundingClientRect().top),
+                    )
+                  : 0,
             };
           }),
         { message: JSON.stringify(size) },
@@ -111,7 +115,10 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
     name: "Test intuition",
     exact: true,
   });
-  const back = question.getByRole("button", { name: "Back to Widget" });
+  const openChoices = async () => {
+    if (await show.isVisible()) await show.click();
+  };
+  const back = question.getByRole("button", { name: "Close answers" });
   for (const [i, idea] of ideas.entries()) {
     await expect(page.getByText(`Idea ${i + 1} of 5`)).toBeVisible();
     await expect(pane.getByRole("heading", { name: idea.title })).toBeVisible({
@@ -128,22 +135,22 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
     if (idea.right !== undefined) {
       await fits(page);
       if (idea.wrong !== undefined) {
-        if (await show.isVisible()) await show.click();
+        await openChoices();
         const wrong = question
           .getByRole("list")
           .getByRole("button")
           .nth(idea.wrong);
         await wrong.click();
         await expect(page.getByRole("log")).toContainText("which is wrong");
-        if (await show.isVisible()) await show.click();
+        await openChoices();
         await expect(wrong).toHaveText(/✗ Wrong/);
-        if (await back.isVisible()) await back.click();
         await expect(
           pane.getByRole("heading", { name: idea.explanation }),
         ).toBeVisible();
         await fits(page);
+        if (await back.isVisible()) await back.click();
       }
-      if (await show.isVisible()) await show.click();
+      await openChoices();
       const answer = question
         .getByRole("list")
         .getByRole("button")
@@ -165,6 +172,21 @@ test("walk through Lesson 1 on the supported landscape screens", async ({
   await expect(
     pane.getByRole("heading", { name: "Who paid for the cart" }),
   ).toBeVisible();
+  const price = pane.getByRole("slider").first();
+  const next = await price.getAttribute("max");
+  if (!next) throw new Error("Expected a price slider");
+  await price.fill(next);
+  await earlier.selectOption("");
+  await earlier.selectOption({ label: "Earlier Widget 1" });
+  await expect(price).toHaveValue(next);
+  await page.getByLabel("Ask the Chatbot").fill("Explain this Widget");
+  const asked = page.waitForRequest("**/accounting-101/1/turn");
+  await page.getByRole("button", { name: "Send" }).click();
+  const body = (await asked).postDataJSON();
+  expect(body.activeWidget).toBe("W1");
+  await expect(page.getByRole("log")).toContainText(
+    "It was given W1’s amounts",
+  );
   await fits(page);
 });
 
@@ -191,6 +213,26 @@ test("the keyboard leaves two horizontal balance-sheet bars, a reachable message
   await pane
     .getByRole("slider", { name: "Bank loan", exact: true })
     .fill("5000");
+  await expect(
+    owns.locator("[data-amount]").filter({ hasText: "Total" }),
+  ).toHaveCount(1);
+  const debt = pane
+    .getByRole("listitem")
+    .filter({ hasText: "Owes the bank" })
+    .locator("[data-bar]");
+  const rect = await debt.boundingBox();
+  if (!rect) throw new Error("Missing bank loan segment");
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    rect.x + rect.width / 2,
+    rect.y + rect.height / 2 - rect.height / 4,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+  await expect(
+    pane.getByRole("slider", { name: "Bank loan", exact: true }),
+  ).not.toHaveValue("5000");
   await page.getByLabel("Ask the Chatbot").focus();
   // Safari shrinks the visual viewport while keeping the layout viewport.
   await page.evaluate(() => {
@@ -198,7 +240,7 @@ test("the keyboard leaves two horizontal balance-sheet bars, a reachable message
     if (!viewport) throw new Error("Missing visual viewport");
     Object.defineProperty(viewport, "height", {
       configurable: true,
-      value: 348,
+      value: 550,
     });
     viewport.dispatchEvent(new Event("resize"));
   });
@@ -208,7 +250,7 @@ test("the keyboard leaves two horizontal balance-sheet bars, a reachable message
       const box = await message.boundingBox();
       return box ? box.y + box.height : Infinity;
     })
-    .toBeLessThanOrEqual(348);
+    .toBeLessThanOrEqual(550);
   await expect
     .poll(() => pane.evaluate((el) => el.scrollHeight - el.clientHeight))
     .toBeGreaterThan(0);
@@ -234,6 +276,19 @@ test("the keyboard leaves two horizontal balance-sheet bars, a reachable message
       expect(bar.x).toBeCloseTo(group[i].right, 0);
     }
   }
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, "height", {
+      configurable: true,
+      value: 348,
+    });
+    window.visualViewport?.dispatchEvent(new Event("resize"));
+  });
+  await expect
+    .poll(async () => {
+      const box = await message.boundingBox();
+      return box ? box.y + box.height : Infinity;
+    })
+    .toBeLessThanOrEqual(348);
   await pane.getByRole("button").last().scrollIntoViewIfNeeded();
   await expect(pane.getByRole("button").last()).toBeInViewport({ ratio: 1 });
   await page.evaluate(() => {

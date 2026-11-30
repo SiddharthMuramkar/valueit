@@ -17,10 +17,12 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
 import { writeFigure } from "@/lesson-plans/figures";
+import { asControl, type Control } from "./amounts";
 import {
   AmountSliderApi,
   AskChatbotApi,
@@ -29,7 +31,10 @@ import {
   buildingBlocksId,
   childRows,
   financeRuleApis,
+  ItemisedBridgeApi,
+  LedgerStacksApi,
   LinksApi,
+  MarkedSwitchApi,
   PaymentSplitApi,
   SideBySideApi,
   StepDownApi,
@@ -156,7 +161,7 @@ function onTheScale(blocks: Block[], lowest: number, highest: number) {
     if (!hangs) above += length;
     return { ...block, start, length, hangs };
   });
-  return { floor, placed };
+  return { floor, top: floor + above, placed };
 }
 
 /** How far stacks of blocks reach: up from the floor, and down below it. */
@@ -177,7 +182,7 @@ function reachOf(stacks: { blocks: Block[] }[]): Scale {
   return { lowest, highest };
 }
 
-function Stack({
+function OriginalStack({
   label,
   total,
   blocks,
@@ -191,13 +196,122 @@ function Stack({
   highest: number;
 }) {
   const labelId = useId();
+  const linkedTotal = useLinkedAmount(label);
+  const { floor, top, placed } = onTheScale(blocks, lowest, highest);
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a stack is a named group of blocks, not of form fields
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className="original-stack flex min-h-0 flex-col gap-2"
+    >
+      <p id={labelId} className="text-center text-sm font-semibold">
+        {label}
+      </p>
+      <div className="relative mt-10 min-h-0 flex-1">
+        <hr
+          className="absolute -inset-x-3 m-0 border-0 border-t-2 border-dotted border-muted-foreground/60"
+          style={{ bottom: `${floor}%` }}
+        />
+        <p
+          {...linkedTotal}
+          className="absolute inset-x-0 pb-1 text-center text-3xl leading-none font-extrabold tracking-tight tabular-nums transition-[bottom] duration-200 motion-reduce:transition-none"
+          style={{ bottom: `${top}%` }}
+        >
+          <span className="sr-only">Total </span>
+          {written(total)}
+        </p>
+        {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
+        <ol role="list">
+          {placed.map((block) => (
+            <OriginalStackBlock
+              key={block.label}
+              {...block}
+              place={{ bottom: `${block.start}%`, height: `${block.length}%` }}
+            />
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function OriginalStackBlock({
+  label,
+  group,
+  amount,
+  belowZero,
+  tone,
+  place,
+  hangs,
+}: Block & { place: CSSProperties; hangs: boolean }) {
+  const sharedScale = useContext(OneScale);
+  const linked = useLinkedAmount(label, tone);
+  const words = (
+    <span className="flex items-start justify-between gap-2">
+      <span className="min-w-0 truncate">
+        <span className="font-semibold">{label}</span>{" "}
+        {group && <span className="text-xs opacity-80">{group}</span>}
+      </span>{" "}
+      <span className="shrink-0 font-semibold tabular-nums">
+        {written(amount)}
+      </span>
+    </span>
+  );
+  return (
+    <li
+      {...linked}
+      className={`absolute inset-x-0 rounded-sm ${litTop} transition-[bottom,top,height] duration-200 motion-reduce:transition-none ${hangs ? "" : sharedScale ? "standing-block overflow-hidden" : "overflow-hidden"}`}
+      style={
+        {
+          ...place,
+          "--original-tone": `var(--original-tone-${tone}, var(--tone-${tone}))`,
+          "--segment-start": place.bottom,
+          "--segment-width": place.height,
+          backgroundColor: "var(--original-tone)",
+        } as CSSProperties
+      }
+    >
+      {hangs ? (
+        // A block below zero hangs from the floor, its words beneath it.
+        <span className="absolute inset-x-0 top-full px-3 py-1 text-sm leading-tight">
+          {words}{" "}
+          <span className="block text-xs">{belowZero ?? "below zero"}</span>
+        </span>
+      ) : (
+        // A block too short for its words shows only its colour.
+        <span className="block px-3 py-1 text-sm leading-tight text-[#f6f8fd]">
+          {words}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function Stack({
+  label,
+  total,
+  blocks,
+  lowest,
+  highest,
+  controls,
+}: {
+  label: string;
+  total: unknown;
+  blocks: Block[];
+  lowest: number;
+  highest: number;
+  controls?: Map<string, Control>;
+}) {
+  const linkedTotal = useLinkedAmount(label);
+  const labelId = useId();
   const { floor, placed } = onTheScale(blocks, lowest, highest);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a stack is a named group of blocks, not of form fields
     <div role="group" aria-labelledby={labelId} className="stack-group">
       <div className="stack-heading">
         <span id={labelId}>{label}</span>{" "}
-        <strong className="tabular-nums">
+        <strong {...linkedTotal} className="tabular-nums">
           <span className="sr-only">Total </span>
           {written(total)}
         </strong>
@@ -209,8 +323,14 @@ function Stack({
         <hr />
         {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
         <ol role="list">
-          {placed.map((block) => (
-            <StackBlock key={block.label} {...block} />
+          {placed.map((block, index) => (
+            <StackBlock
+              key={block.label}
+              {...block}
+              index={index}
+              scale={highest - lowest}
+              control={controls?.get(block.label)}
+            />
           ))}
         </ol>
       </div>
@@ -227,16 +347,87 @@ function StackBlock({
   start,
   length,
   hangs,
-}: Block & { start: number; length: number; hangs: boolean }) {
+  index,
+  scale,
+  control,
+}: Block & {
+  start: number;
+  length: number;
+  hangs: boolean;
+  index: number;
+  scale: number;
+  control?: Control;
+}) {
+  const surface = useA2uiSurface();
+  const drag = useRef<
+    | {
+        id: number;
+        position: number;
+        value: number;
+        perPixel: number;
+        horizontal: boolean;
+      }
+    | undefined
+  >(undefined);
   const linked = useLinkedAmount(label, tone);
   return (
     <li
       {...linked}
-      style={{ "--segment-tone": `var(--tone-${tone})` } as CSSProperties}
+      style={
+        {
+          "--segment-tone": `var(--tone-${tone})`,
+          "--legend-order": hangs ? index : -index,
+          "--pattern-gap": `${index + 2}px`,
+        } as CSSProperties
+      }
     >
       <span
         aria-hidden="true"
         data-bar
+        data-adjustable={control ? true : undefined}
+        onPointerDown={
+          control &&
+          ((event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            const plot = event.currentTarget.offsetParent;
+            if (!plot) return;
+            const horizontal =
+              getComputedStyle(plot).getPropertyValue("--horizontal").trim() ===
+              "1";
+            const pixels = horizontal ? plot.clientWidth : plot.clientHeight;
+            if (!pixels) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = {
+              id: event.pointerId,
+              horizontal,
+              position: horizontal ? event.clientX : -event.clientY,
+              perPixel: scale / pixels,
+              value: asFigure(amount) ?? 0,
+            };
+          })
+        }
+        onPointerMove={
+          control &&
+          ((event) => {
+            const grip = drag.current;
+            if (grip?.id !== event.pointerId) return;
+            const delta =
+              (grip.horizontal ? event.clientX : -event.clientY) -
+              grip.position;
+            surface?.dataModel.set(
+              `/${control.amount}`,
+              keptTo(
+                grip.value + delta * grip.perPixel,
+                control.min,
+                control.max,
+                control.step,
+              ),
+            );
+          })
+        }
+        onLostPointerCapture={() => {
+          drag.current = undefined;
+        }}
         className={litTop}
         style={
           {
@@ -262,9 +453,18 @@ function StackBlock({
   );
 }
 
-const BlockStacks = createComponentImplementation(
-  BlockStacksApi,
-  ({ props }) => {
+function stackView(api: typeof BlockStacksApi) {
+  const StackDrawing = api === BlockStacksApi ? OriginalStack : Stack;
+  return createComponentImplementation(api, ({ props, context }) => {
+    // Only a directly bound amount with its own slider can be dragged. Calculated figures follow it.
+    const byPath = new Map<string, Control>();
+    for (const model of context.surfaceComponents.values) {
+      const control = asControl({ component: model.type, ...model.properties });
+      if (control) byPath.set(`/${control.amount}`, control);
+    }
+    const bindings = context.componentModel.properties.stacks as {
+      blocks: { label: string; amount?: { "@path"?: string } }[];
+    }[];
     const { lowest, highest } = useOneScale(props, reachOf(props.stacks));
     return (
       <figure className="m-0 flex min-h-48 flex-1 flex-col gap-2">
@@ -274,13 +474,26 @@ const BlockStacks = createComponentImplementation(
           </figcaption>
         )}
         <div
-          className="stack-columns grid min-h-0 flex-1 gap-x-3"
+          className={
+            api === BlockStacksApi
+              ? "grid min-h-0 flex-1 gap-x-6 pb-6"
+              : "stack-columns grid min-h-0 flex-1 gap-x-3"
+          }
           style={{
             gridTemplateColumns: `repeat(${props.stacks.length}, minmax(0, 1fr))`,
           }}
         >
-          {props.stacks.map((stack) => (
-            <Stack
+          {props.stacks.map((stack, index) => (
+            <StackDrawing
+              controls={
+                new Map(
+                  bindings[index].blocks.flatMap((block) => {
+                    const path = block.amount?.["@path"];
+                    const control = path && byPath.get(path);
+                    return control ? [[block.label, control]] : [];
+                  }),
+                )
+              }
               key={stack.label}
               label={stack.label}
               total={stack.total}
@@ -292,8 +505,8 @@ const BlockStacks = createComponentImplementation(
         </div>
       </figure>
     );
-  },
-);
+  });
+}
 
 /** The share of a scale from zero to `highest` an amount takes, in percent. */
 const shareOf = (amount: unknown, highest: number) =>
@@ -760,75 +973,78 @@ function Part({
 const withItsSign = (amount: unknown) =>
   `${(asFigure(amount) ?? 0) > 0 ? "+" : ""}${written(amount)}`;
 
-const Bridge = createComponentImplementation(BridgeApi, ({ props }) => {
-  const dateId = useId();
-  const { start, steps, end } = props;
-  const endsBelowZero = (asFigure(end.amount) ?? 0) < 0;
-  const place = onTheBridge(
-    asFigure(start.amount) ?? 0,
-    steps.map((step) => asFigure(step.amount) ?? 0),
-    asFigure(end.amount) ?? 0,
-    props,
-  );
+function bridgeView(api: typeof BridgeApi) {
+  return createComponentImplementation(api, ({ props }) => {
+    const dateId = useId();
+    const { start, steps, end } = props;
+    const endsBelowZero = (asFigure(end.amount) ?? 0) < 0;
+    const place = onTheBridge(
+      asFigure(start.amount) ?? 0,
+      steps.map((step) => asFigure(step.amount) ?? 0),
+      asFigure(end.amount) ?? 0,
+      props,
+    );
 
-  return (
-    <figure className="m-0 flex flex-col gap-1">
-      {props.date && (
-        <figcaption id={dateId} className="text-sm text-muted-foreground">
-          {props.date}
-        </figcaption>
-      )}
-      <ol
-        // biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list
-        role="list"
-        aria-labelledby={props.date ? dateId : undefined}
-        className="flex flex-col gap-1"
-      >
-        <BridgeLine
-          label={start.label}
-          tone={start.tone}
-          place={place.start}
-          floor={place.floor}
-          figure={written(start.amount)}
-        />
-        {steps.map((step, at) => (
-          <BridgeLine
-            key={step.label}
-            label={step.label}
-            tone={step.tone}
-            place={place.steps[at]}
-            floor={place.floor}
-            figure={withItsSign(step.amount)}
-          >
-            {step.parts?.map((part, partAt) => (
-              <Fragment key={part.label}>
-                {partAt > 0 && " "}
-                <Part
-                  {...part}
-                  sharesFigure={
-                    step.parts?.length === 1 &&
-                    typeof step.amount === "number" &&
-                    typeof part.amount === "number" &&
-                    Math.abs(step.amount) === Math.abs(part.amount)
-                  }
-                />
-              </Fragment>
-            ))}
-          </BridgeLine>
-        ))}
-        <BridgeLine
-          label={end.label}
-          tone={end.tone}
-          place={place.end}
-          floor={place.floor}
-          figure={written(end.amount)}
+    return (
+      <figure className="m-0 flex flex-col gap-1">
+        {props.date && (
+          <figcaption id={dateId} className="text-sm text-muted-foreground">
+            {props.date}
+          </figcaption>
+        )}
+        <ol
+          // biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list
+          role="list"
+          aria-labelledby={props.date ? dateId : undefined}
+          className="flex flex-col gap-1"
         >
-          {endsBelowZero && (end.belowZero ?? "below zero")}
-        </BridgeLine>
-      </ol>
-    </figure>
-  );
-});
+          <BridgeLine
+            label={start.label}
+            tone={start.tone}
+            place={place.start}
+            floor={place.floor}
+            figure={written(start.amount)}
+          />
+          {steps.map((step, at) => (
+            <BridgeLine
+              key={step.label}
+              label={step.label}
+              tone={step.tone}
+              place={place.steps[at]}
+              floor={place.floor}
+              figure={withItsSign(step.amount)}
+            >
+              {step.parts?.map((part, partAt) => (
+                <Fragment key={part.label}>
+                  {partAt > 0 && " "}
+                  <Part
+                    {...part}
+                    sharesFigure={
+                      api === ItemisedBridgeApi &&
+                      step.parts?.length === 1 &&
+                      typeof step.amount === "number" &&
+                      typeof part.amount === "number" &&
+                      step.amount === part.amount
+                    }
+                  />
+                </Fragment>
+              ))}
+            </BridgeLine>
+          ))}
+          <BridgeLine
+            label={end.label}
+            tone={end.tone}
+            place={place.end}
+            floor={place.floor}
+            figure={written(end.amount)}
+          >
+            {endsBelowZero && (end.belowZero ?? "below zero")}
+          </BridgeLine>
+        </ol>
+      </figure>
+    );
+  });
+}
 
 /** One of the cases side by side, named above it. */
 function Case({ label, children }: { label: string; children: ReactNode }) {
@@ -954,9 +1170,8 @@ const Links = createComponentImplementation(LinksApi, ({ props }) => {
   );
 });
 
-const TwoWaySwitch = createComponentImplementation(
-  TwoWaySwitchApi,
-  ({ props, buildChild }) => {
+function switchView(api: typeof TwoWaySwitchApi) {
+  return createComponentImplementation(api, ({ props, buildChild }) => {
     const labelId = useId();
     const name = useId();
     const { sides, setValue } = props;
@@ -979,14 +1194,17 @@ const TwoWaySwitch = createComponentImplementation(
                 key={side.option}
                 className="relative rounded-md px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors duration-150 has-checked:bg-primary has-checked:text-[#f6f8fd] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary motion-reduce:transition-none"
               >
-                {/* Unseen, over its words, so that touching the words chooses it. */}
                 <input
                   type="radio"
                   name={name}
                   value={side.option}
                   checked={side === chosen}
                   onChange={() => setValue(side.option)}
-                  className="absolute inset-0 m-0 cursor-pointer opacity-0"
+                  className={
+                    api === MarkedSwitchApi
+                      ? "mr-1 cursor-pointer accent-primary"
+                      : "absolute inset-0 m-0 cursor-pointer opacity-0"
+                  }
                 />
                 {side.option}
               </label>
@@ -996,8 +1214,8 @@ const TwoWaySwitch = createComponentImplementation(
         {buildChild(chosen.child)}
       </div>
     );
-  },
-);
+  });
+}
 
 /** Keeps a typed amount to the slider's range and step. */
 function keptTo(amount: number, min: number, max: number, step: number) {
@@ -1113,13 +1331,16 @@ export const buildingBlockViews = new Catalog(
   "1.0",
   [
     WidgetFrame,
-    BlockStacks,
+    stackView(BlockStacksApi),
+    stackView(LedgerStacksApi),
     PaymentSplit,
     StepDown,
-    Bridge,
+    bridgeView(BridgeApi),
+    bridgeView(ItemisedBridgeApi),
     SideBySide,
     Links,
-    TwoWaySwitch,
+    switchView(TwoWaySwitchApi),
+    switchView(MarkedSwitchApi),
     AmountSlider,
     AskChatbot,
   ],

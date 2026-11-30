@@ -54,6 +54,7 @@ test.describe("home, the balance sheet in the hero", () => {
     await expect(hero.loan).toHaveValue("6000");
     await expect(hero.loan).toHaveAttribute("aria-valuetext", "6,000");
     await expect(hero.totals(12_000)).toBeVisible();
+    await expect(hero.result).toContainText("to 12,000");
     await expect(hero.leftForMaya).toContainText("6,000");
   });
 
@@ -80,6 +81,7 @@ test.describe("home, the balance sheet in the hero", () => {
     const loan = Number(await hero.loan.inputValue());
     expect(loan).toBeGreaterThan(5000);
     await expect(hero.totals(6000 + loan)).toBeVisible();
+    await expect(hero.result).toContainText(`to ${amount(6000 + loan)}`);
     await expect(hero.leftForMaya).toContainText("6,000");
   });
 

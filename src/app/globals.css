@@ -5,6 +5,20 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+.standing-block {
+  container-type: size;
+}
+@container (height < 1.375rem) {
+  .standing-block > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Plot and figures share a scale, but labels need room even at zero. */
 .stack-columns {
   grid-template-rows: auto 1fr;
@@ -41,6 +55,7 @@
   padding-inline-start: calc(var(--bar-width) + 0.4rem);
 }
 .stack-plot li {
+  order: var(--legend-order);
   border-inline-start: 3px solid var(--segment-tone);
   padding-inline-start: 0.25rem;
   font-size: 0.8125rem;
@@ -57,6 +72,24 @@
     bottom 200ms,
     top 200ms,
     height 200ms;
+}
+.stack-plot [data-adjustable] {
+  cursor: grab;
+  touch-action: none;
+}
+.stack-plot [data-adjustable]:active {
+  cursor: grabbing;
+}
+.stack-plot [data-bar]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 20%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 var(--pattern-gap),
+    #111 0 calc(var(--pattern-gap) + 1px)
+  );
 }
 .stack-plot :is([data-lit], [data-link-lit]) [data-bar] {
   outline: 2px solid var(--foreground);
@@ -78,6 +111,10 @@
   --border: var(--color-line);
 
   /* The Building blocks' tones, in pairs: the owners' money is cool, borrowed money warm. */
+  --original-tone-green: #0f7c55;
+  --original-tone-plum: #a8408f;
+  --original-tone-rust: #b73c1c;
+  --original-tone-grey: #5e6a79;
   --tone-royal: #3d63db;
   --tone-green: #97edb6;
   --tone-plum: #b28ce1;
@@ -117,13 +154,14 @@
 /* A2UI wraps each Building block in a host element of its own. It takes no room. */
 :is(
   a2ui-react-widget,
-  a2ui-react-blockstacks,
+  :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks),
   a2ui-react-paymentsplit,
   a2ui-react-stepdown,
-  a2ui-react-bridge,
+  :is(a2ui-react-bridge, a2ui-react-itemisedbridge),
   a2ui-react-sidebyside,
   a2ui-react-links,
   a2ui-react-twowayswitch,
+  a2ui-react-markedswitch,
   a2ui-react-askchatbot,
   a2ui-react-amountslider
 ) {
@@ -146,7 +184,7 @@
 .widget-pair input[type="number"] {
   width: 4.75rem;
 }
-.widget-pair a2ui-react-bridge li {
+.widget-pair :is(a2ui-react-bridge, a2ui-react-itemisedbridge) li {
   grid-template-columns: minmax(0, 1fr) minmax(1.5rem, 0.6fr) auto;
 }
 article:has(> .widget-pair) {
@@ -158,7 +196,7 @@ article:has(> .widget-pair) > a2ui-react-sidebyside > figure {
 }
 article:has(> .widget-pair)
   a2ui-react-sidebyside
-  a2ui-react-blockstacks
+  :is(a2ui-react-blockstacks, a2ui-react-ledgerstacks)
   > figure {
   min-height: 8rem;
 }

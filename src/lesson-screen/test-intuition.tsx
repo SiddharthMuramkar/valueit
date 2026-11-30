@@ -65,7 +65,7 @@ export function TestIntuition({
         aria-controls={choices}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? "Back to Widget" : "Test intuition"}
+        {expanded ? "Close answers" : "Test intuition"}
       </button>
       <div id={choices} className="lesson-choices">
         <p className="font-semibold leading-tight">{question}</p>

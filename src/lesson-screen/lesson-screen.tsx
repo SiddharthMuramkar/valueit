@@ -12,7 +12,6 @@ import { notesLabel } from "@/notes/note";
 import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { LessonViewport } from "./lesson-viewport";
-import { RevisitWidgets } from "./revisit-widgets";
 import { TestIntuition } from "./test-intuition";
 import { WidgetPane, WidgetStage } from "./widget-pane";
 
@@ -35,7 +34,7 @@ export function LessonScreen({
   const topicAddress = `/${accounting101.slug}`;
   const lessonAddress = `${topicAddress}/${lesson}`;
   const visible = widgetsOnScreen(attempt.widgets);
-  const shownIds = new Set(visible.map((w) => w.surfaceId));
+
   const testIntuition = testIntuitionOn(attempt);
 
   return (
@@ -99,7 +98,8 @@ export function LessonScreen({
         className="grid min-h-0 grid-cols-[48%_52%]"
       >
         <WidgetStage
-          saved={visible}
+          saved={finished ? attempt.widgets : visible}
+          revisit={finished}
           replayOnly={archived}
           amountsAddress={`${lessonAddress}/amounts`}
           attemptNumber={attempt.number}
@@ -147,19 +147,9 @@ export function LessonScreen({
             aria-label="Widget"
             className="lesson-widget relative flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
           >
-            {finished ? (
-              <RevisitWidgets
-                earlier={attempt.widgets.filter(
-                  (w) => !shownIds.has(w.surfaceId),
-                )}
-                attemptNumber={attempt.number}
-                amountsAddress={`${lessonAddress}/amounts`}
-              >
-                <WidgetPane attemptId={attempt.id} idea={idea.number} />
-              </RevisitWidgets>
-            ) : (
+            <div className="lesson-drawing flex min-h-0 flex-1 flex-col">
               <WidgetPane attemptId={attempt.id} idea={idea.number} />
-            )}
+            </div>
             {testIntuition && (
               <TestIntuition
                 versionId={attempt.versionId}

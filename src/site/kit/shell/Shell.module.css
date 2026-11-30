@@ -439,7 +439,7 @@
 /* ---- The head: the sample label, and Reset -------------------------------- */
 
 .sample {
-  font-size: var(--text-micro);
+  font-size: var(--text-note);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
@@ -449,6 +449,15 @@
 .sample b {
   font-weight: var(--font-weight-strong);
   color: var(--color-ink);
+}
+
+/* A narrow Widget is read on a phone: its sentences at least 16 px. */
+@container widget (width < 30rem) {
+  .sample,
+  .hand {
+    font-size: max(1rem, var(--text-ui));
+    line-height: 1.5;
+  }
 }
 
 /* An outline button: 36 px to see, 44 px to press. */

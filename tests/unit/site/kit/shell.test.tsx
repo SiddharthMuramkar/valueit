@@ -72,6 +72,18 @@ describe("<Widget /> shell", () => {
     expect(plain).not.toContain(">Reset<");
   });
 
+  test("prints only the first part of a short sample note, and says the rest to a screen reader", () => {
+    const [first, rest] = splitLabel(words.sampleLabel);
+    const short = renderToStaticMarkup(
+      <Widget id="balance-sheet" sample sampleNote="short" />,
+    );
+    expect(short).toContain(`<b>${first}</b>`);
+    const hidden = /<span class="([^"]*)">([^<]*)<\/span><\/p>/.exec(short);
+    expect(hidden?.[1]).toMatch(/visuallyHidden/);
+    expect(hidden?.[2]).toBe(rest);
+    expect(markup).toContain(`<b>${first}</b> ${rest}`);
+  });
+
   test("keeps one polite, atomic status, empty on the server", () => {
     expect(markup).toMatch(
       /<p[^>]*role="status" aria-live="polite" aria-atomic="true"><\/p>/,

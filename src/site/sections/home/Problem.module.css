@@ -34,7 +34,7 @@
 .note {
   margin: 0;
   max-inline-size: var(--measure);
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: 1.5;
   letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink-quiet);

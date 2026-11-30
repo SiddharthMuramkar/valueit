@@ -32,7 +32,7 @@ export const routes: readonly SiteRoute[] = [
     nav: "A Lesson",
     title: "A sample Lesson, recorded",
     description:
-      "A shortened Lesson on Maya's coffee cart, a made-up company: the Chatbot on the left, a Widget on the right. Written ahead. Nothing calls the Chatbot.",
+      "A shortened Lesson on Maya's coffee cart, a made-up company: the Chatbot beside a Widget. Written ahead. Nothing calls the Chatbot.",
   },
   {
     key: "widgets",

@@ -116,9 +116,11 @@ export function PartNav({
               <span className={styles.itemNumber}>{n}</span>
               <span className={styles.itemWords}>
                 <span className={styles.itemName}>{t.parts[n - 1].name}</span>
-                <span className={styles.itemCaption}>
-                  {t.parts[n - 1].caption}
-                </span>
+                {n === part ? null : (
+                  <span className={styles.itemCaption}>
+                    {t.parts[n - 1].caption}
+                  </span>
+                )}
               </span>
             </li>
           ))}

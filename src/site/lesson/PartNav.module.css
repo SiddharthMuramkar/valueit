@@ -252,7 +252,7 @@
 }
 
 .itemCaption {
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: 1.5;
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-text);

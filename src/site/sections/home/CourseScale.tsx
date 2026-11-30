@@ -24,7 +24,7 @@ export function CourseScale() {
           <p>
             {shared.tagline} {home.course.sentence}
           </p>
-          <p>
+          <p className={styles.more}>
             <TextLink href={route("course").path}>{home.course.link}</TextLink>
           </p>
         </Prose>

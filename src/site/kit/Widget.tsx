@@ -58,6 +58,12 @@ export type WidgetProps = {
   start?: Readonly<Record<string, number>>;
   /** Say in the Widget's head that it is a sample set up for the page, with Reset beside it. */
   sample?: boolean;
+  /**
+   * How much of the sample label to print. "short" prints only its first
+   * part ("Sample."), with the same mark; a screen reader still hears the
+   * whole sentence. "full" by default.
+   */
+  sampleNote?: "full" | "short";
   /** Offer Reset beside the sample label. On whenever `sample` is. */
   reset?: boolean;
   /** The level of the title's heading. */
@@ -151,6 +157,7 @@ export function Widget({
   controls,
   start,
   sample = false,
+  sampleNote = "full",
   reset: offerReset = sample,
   headingLevel = 3,
   showTitle = true,
@@ -331,7 +338,12 @@ export function Widget({
           {title}
           {sample ? (
             <p className={shell.sample}>
-              <b>{sampleFirst}</b> {sampleRest}
+              <b>{sampleFirst}</b>{" "}
+              {sampleNote === "short" ? (
+                <span className={styles.visuallyHidden}>{sampleRest}</span>
+              ) : (
+                sampleRest
+              )}
             </p>
           ) : null}
         </div>

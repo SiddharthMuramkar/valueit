@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
-import { shared } from "@/site/content/shared";
 import { Widget } from "@/site/kit/Widget";
 import { ThinkingMark } from "@/site/lesson/parts";
 import { Stage } from "@/site/ui/Stage";
@@ -71,7 +70,7 @@ export function WaitLive() {
   }
 
   return (
-    <Stage slot={<SampleLabel text={shared.recordingLabel} />}>
+    <Stage slot={<SampleLabel text={home.recordingShort} />}>
       <div className={styles.play}>
         <Widget
           id="balance-sheet"

@@ -120,7 +120,7 @@
 .after {
   flex: 1 1 14rem;
   margin: 0;
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   color: var(--color-ink);

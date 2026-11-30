@@ -15,6 +15,12 @@
   scroll-margin-block-start: calc(var(--s5) - var(--section-space) / 2);
 }
 
+/* The intro's own space already sits above the first row. */
+.row:first-child {
+  padding-block-start: 0;
+  scroll-margin-block-start: var(--s5);
+}
+
 /* Placeholder heights where a Widget's narrow layout grows with what it
    holds rather than with its proportions, measured at 390px. */
 @container page (width < 40rem) {

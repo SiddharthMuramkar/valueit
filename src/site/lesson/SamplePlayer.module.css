@@ -4,7 +4,7 @@
   min-inline-size: 0;
 }
 
-/* Said above the screen only where the screen stacks. */
+/* Said after the parts, only where the screen stacks. */
 .device {
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);

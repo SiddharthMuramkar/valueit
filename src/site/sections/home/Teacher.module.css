@@ -18,7 +18,7 @@
 
 .ruleNote {
   margin: 0;
-  font-size: var(--text-micro);
+  font-size: var(--text-note);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);

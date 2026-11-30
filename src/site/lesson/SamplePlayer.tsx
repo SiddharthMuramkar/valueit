@@ -274,7 +274,6 @@ export function SamplePlayer() {
 
   return (
     <div className={styles.player}>
-      <p className={styles.device}>{t.device}</p>
       <LinkedScope>
         <div
           id={panelId}
@@ -333,6 +332,7 @@ export function SamplePlayer() {
         onPrevious={() => play({ type: "previous" })}
         onNext={() => play({ type: "next" })}
       />
+      <p className={styles.device}>{t.device}</p>
     </div>
   );
 }

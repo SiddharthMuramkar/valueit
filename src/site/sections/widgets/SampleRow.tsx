@@ -5,6 +5,7 @@ import type { WidgetId } from "@/site/kit/types";
 import { Heading } from "@/site/ui/Heading";
 import { Stage } from "@/site/ui/Stage";
 import styles from "./SampleRow.module.css";
+import { sampleOrder } from "./samples";
 
 type Props = {
   anchor: string;
@@ -61,7 +62,7 @@ export function SampleRow({
           title={title}
           slot={
             <div className={styles.slot}>
-              <SampleLabel />
+              <SampleLabel short={anchor !== sampleOrder[0].anchor} />
               <button type="button" className={styles.reset} onClick={onReset}>
                 {widgetsPage.reset}
               </button>
@@ -75,14 +76,18 @@ export function SampleRow({
   );
 }
 
-/** "Sample." at 640, the rest quiet, after a dashed mark: not real yet. */
-function SampleLabel() {
+/**
+ * "Sample." at 640, the rest quiet, after a dashed mark: not real yet. The
+ * full sentence once, on the first row; "Sample." alone after it.
+ */
+function SampleLabel({ short }: { short: boolean }) {
   const [first, ...rest] = widgetsPage.sampleLabel.split(". ");
   return (
     <p className={styles.sample}>
       <span className={styles.dashed} aria-hidden="true" />
       <span>
-        <strong>{first}.</strong> {rest.join(". ")}
+        <strong>{first}.</strong>
+        {short ? null : ` ${rest.join(". ")}`}
       </span>
     </p>
   );

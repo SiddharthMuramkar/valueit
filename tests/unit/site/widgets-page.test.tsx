@@ -75,3 +75,10 @@ test("the page says the cart is a made-up company and has every sample name", ()
     expect(text).toContain(widgetsPage[key].name);
   }
 });
+
+test("every sample is labelled, and the full label is said once", () => {
+  const text = textOf(html);
+  const rest = widgetsPage.sampleLabel.split(". ").slice(1).join(". ");
+  expect(text.split(rest)).toHaveLength(2);
+  expect(html.match(/<strong>Sample\.<\/strong>/g)).toHaveLength(7);
+});

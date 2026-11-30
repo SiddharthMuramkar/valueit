@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
-import { shared } from "@/site/content/shared";
 import { Widget } from "@/site/kit/Widget";
 import { TestIntuition, type TestIntuitionAnswers } from "@/site/lesson/parts";
 import { Stage } from "@/site/ui/Stage";
@@ -50,7 +49,7 @@ export function WrongPickLive() {
     if (round > 0) question.current?.querySelector("button")?.focus();
   }, [round]);
   return (
-    <Stage slot={<SampleLabel text={shared.recordingLabel} />}>
+    <Stage slot={<SampleLabel text={home.recordingShort} />}>
       <div className={styles.play}>
         <Widget
           key={round}

@@ -51,7 +51,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);

@@ -7,21 +7,21 @@
 .runsHere {
   margin: 0;
   max-inline-size: var(--measure);
-  font-size: var(--text-ui);
+  font-size: var(--text-note);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
 }
 
-/* Seven ruled rows, 44px each: number in quiet ink, the name as a link. */
+/* Seven rows, 44px each, spaced not ruled: number in quiet ink, the name in
+   body weight, underlined on hover. */
 .anchors {
   display: grid;
   grid-template-columns: 2ch minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--color-line);
 }
 
 .item {
@@ -31,7 +31,6 @@
   column-gap: var(--s4);
   align-items: center;
   min-block-size: var(--target);
-  border-block-end: 1px solid var(--color-line);
 }
 
 .number {
@@ -50,19 +49,19 @@
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-accent-text);
-  text-decoration-line: underline;
+  font-weight: var(--font-weight-text);
+  color: var(--color-ink);
+  text-decoration-line: none;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 
   &:active {
-    color: var(--color-ink);
+    color: var(--color-accent-text);
   }
 }
 
 @media (hover: hover) {
   .anchor:hover {
-    text-decoration-thickness: 2px;
+    text-decoration-line: underline;
   }
 }

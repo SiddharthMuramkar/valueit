@@ -11,12 +11,13 @@ import {
   widgets,
 } from "@/db/schema";
 import { readPlan } from "@/lesson-plans/published-plans";
-import { keptTo } from "@/widgets/amounts";
+import { keptTo, type SavedWidget } from "@/widgets/amounts";
 import { opened, widgetsFromEarlierReply } from "@/widgets/widget-reply";
 import type { NoteContent } from "./note";
 
 const widgetSource = z.object({
   kind: z.literal("Widget"),
+  idea: z.number().int().positive(),
   surfaceId: z.string(),
   messages: z.array(z.unknown()),
   amounts: z.record(z.number().finite()),
@@ -86,8 +87,36 @@ export async function saveNote(
       built,
     });
   }
-  const [row] = await db
-    .select()
+  if (source.idea > attempt.idea) return;
+  const widget = await sourceWidget(attemptId, source);
+  if (!widget) return;
+  return insertNote(attemptId, source.idea, {
+    kind: "Widget",
+    widget: {
+      ...widget,
+      amounts: {
+        ...widget.amounts,
+        ...keptTo(widget.messages, source.amounts),
+      },
+    },
+  });
+}
+
+/** A stale tab can still hold a Widget replaced under the same surface ID. */
+async function sourceWidget(
+  attemptId: string,
+  source: z.infer<typeof widgetSource>,
+): Promise<SavedWidget | undefined> {
+  const db = database();
+  const matches = (candidate: SavedWidget) =>
+    candidate.surfaceId === source.surfaceId &&
+    isDeepStrictEqual(opened(candidate)?.messages, source.messages);
+  const [current] = await db
+    .select({
+      surfaceId: widgets.surfaceId,
+      messages: widgets.messages,
+      amounts: widgets.amounts,
+    })
     .from(widgets)
     .where(
       and(
@@ -95,18 +124,20 @@ export async function saveNote(
         eq(widgets.surfaceId, source.surfaceId),
       ),
     );
-  const widget = row && opened(row);
-  // A stale tab may still show an earlier Widget built under the same id.
-  if (!widget || !isDeepStrictEqual(widget.messages, source.messages)) return;
-  const content: NoteContent = {
-    kind: "Widget",
-    widget: {
-      surfaceId: row.surfaceId,
-      messages: row.messages,
-      amounts: { ...row.amounts, ...keptTo(widget.messages, source.amounts) },
-    },
-  };
-  return insertNote(attemptId, attempt.idea, content);
+  if (current && matches(current)) return current;
+  const history = await db
+    .select({
+      built: exchanges.builtWidgets,
+      asWritten: exchanges.replyAsWritten,
+    })
+    .from(exchanges)
+    .where(eq(exchanges.attemptId, attemptId))
+    .orderBy(desc(exchanges.place));
+  for (const answer of history) {
+    const built = answer.built ?? widgetsFromEarlierReply(answer.asWritten);
+    const selected = built?.find(matches);
+    if (selected) return selected;
+  }
 }
 
 async function insertNote(
@@ -118,7 +149,11 @@ async function insertNote(
     .insert(notes)
     .values({ attemptId, idea, content })
     .returning({ id: notes.id });
-  return saved.id;
+  return {
+    ...saved,
+    widgetHistoryUnavailable:
+      content.kind === "Chatbot answer" && content.built === null,
+  };
 }
 
 export function notesOf(student: Person) {

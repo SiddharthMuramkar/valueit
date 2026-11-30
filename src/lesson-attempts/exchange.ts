@@ -35,6 +35,8 @@ export type TurnAsked =
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {
+  /** Its persisted place in the attempt, counted from 1. */
+  place: number;
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;

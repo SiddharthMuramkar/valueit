@@ -165,7 +165,7 @@ export async function goOn(student: Person, lesson: number) {
 }
 
 /** A turn that has ended, as it is saved. */
-export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
+export type EndedTurn = Omit<Exchange, "place" | "idea" | "widget"> & {
   /** The reply exactly as the model wrote it. */
   replyAsWritten: string;
   /** The amounts on each Widget on screen, as the Chatbot was given them. */
@@ -183,14 +183,19 @@ export async function saveExchange(
   attempt: Attempt,
   { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply, amountsSet };
+  const exchange = {
+    place: attempt.conversation.length + 1,
+    idea: attempt.idea.number,
+    did,
+    reply,
+    amountsSet,
+  };
   try {
     await database().batch([
       database()
         .insert(exchanges)
         .values({
           attemptId: attempt.id,
-          place: attempt.conversation.length + 1,
           ...exchange,
           replyAsWritten,
           builtWidgets: built,
@@ -265,6 +270,7 @@ async function findAttempt(
   }
   const conversation = await db
     .select({
+      place: exchanges.place,
       idea: exchanges.idea,
       did: exchanges.did,
       reply: exchanges.reply,

@@ -9,6 +9,7 @@ export default defineConfig({
     // The scripted stand-in for the AI services, and no key: no test can pay for a call.
     VALUEIT_AI_SERVICES: "stand-in",
     OPENAI_API_KEY: "",
+    VALUEIT_E2E_AI_CALL_LOG: ".next/stand-in-calls.log",
   }),
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",

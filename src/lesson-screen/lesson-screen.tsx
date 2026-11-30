@@ -84,7 +84,7 @@ export function LessonScreen({
             aria-label="Widget"
             className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
           >
-            <WidgetPane attemptId={attempt.id} />
+            <WidgetPane attemptId={attempt.id} idea={idea.number} />
             {testIntuition && (
               <TestIntuition
                 number={testIntuition.asked.number}

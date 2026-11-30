@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { rowOf, test } from "./made-up-people";
 
 test.skip(
@@ -28,10 +30,25 @@ async function openBalanceSheet({
   );
 }
 
+async function saveAndOpenAnswer(page: Page, answer: Locator) {
+  await answer.getByRole("button", { name: "Save answer" }).click();
+  await expect(
+    answer.getByRole("button", { name: "Answer saved" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+}
+
 test("a Widget Note opens with its Lesson and saved amounts, plays without a turn, and keeps its original settings", async ({
   newStudent,
 }) => {
   const { page } = newStudent;
+  const marker = randomUUID();
+  await page.setExtraHTTPHeaders({ "x-valueit-test-call": marker });
+  const calls = () =>
+    readFileSync(".next/stand-in-calls.log", "utf8")
+      .split("\n")
+      .filter((line) => line === marker).length;
   await openBalanceSheet(newStudent);
   const loan = page.getByRole("slider", { name: "Bank loan" });
   await loan.fill("8000");
@@ -39,6 +56,8 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
   await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
   await loan.fill("3000");
 
+  const callsBeforeReplay = calls();
+  expect(callsBeforeReplay).toBeGreaterThan(0);
   const turns: string[] = [];
   page.on("request", (request) => {
     if (request.url().endsWith("/turn")) turns.push(request.url());
@@ -60,6 +79,7 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
   await page.reload();
   await expect(loan).toHaveValue("8000");
   expect(turns).toEqual([]);
+  expect(calls()).toBe(callsBeforeReplay);
 });
 
 test("saving an earlier Chatbot answer brings back exactly the Widget that answer made", async ({
@@ -74,12 +94,7 @@ test("saving an earlier Chatbot answer brings back exactly the Widget that answe
     .getByRole("log")
     .getByRole("listitem")
     .filter({ hasText: "Scripted reply 2" });
-  await reply.getByRole("button", { name: "Save answer" }).click();
-  await expect(
-    reply.getByRole("button", { name: "Answer saved" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+  await saveAndOpenAnswer(page, reply);
   const note = page.getByRole("region", { name: "Chatbot answer" });
   await expect(note).toContainText("Scripted reply 2: opening idea 2");
   await expect(note.getByRole("slider", { name: "Bank loan" })).toHaveValue(
@@ -103,12 +118,7 @@ test("an answer saved before Notes still has its original Widget when the Lesson
   const answer = page
     .getByRole("listitem")
     .filter({ hasText: "Scripted reply 2" });
-  await answer.getByRole("button", { name: "Save answer" }).click();
-  await expect(
-    answer.getByRole("button", { name: "Answer saved" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+  await saveAndOpenAnswer(page, answer);
   await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
     "5000",
   );
@@ -202,4 +212,77 @@ test("Notes and their sources belong to one approved Student; a whole Topic and 
   await expect(page).toHaveURL("/waiting");
   await page.goto(noteAddress);
   await expect(page).toHaveURL("/waiting");
+});
+
+test("Save answer keeps the selected reply even after another tab adds a turn", async ({
+  newStudent,
+}) => {
+  const { page } = newStudent;
+  await page.goto(lesson);
+  await expect(page.getByRole("log")).toContainText("Scripted reply 1");
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  for (const [tab, message] of [
+    [other, "The other tab"],
+    [page, "The answer I want"],
+  ] as const) {
+    await tab.getByLabel("Ask the Chatbot").fill(message);
+    await tab.getByRole("button", { name: "Send" }).click();
+    await expect(tab.getByRole("log")).toContainText(`you said “${message}”`);
+  }
+  const answer = page
+    .getByRole("listitem")
+    .filter({ hasText: "Scripted reply 3" });
+  await saveAndOpenAnswer(page, answer);
+  await expect(
+    page.getByRole("region", { name: "Chatbot answer" }),
+  ).toContainText("The answer I want");
+});
+
+test("a Widget still visible from an earlier idea can be saved after its surface is replaced", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await openBalanceSheet(newStudent);
+  // Another tab has advanced and replaced W2 under the same surface ID.
+  const db = sql();
+  await db`UPDATE lesson_attempts SET current_idea=3 WHERE student_id=(SELECT id FROM people WHERE email=${email})`;
+  await db`UPDATE widgets SET messages=replace(messages::text,'balance sheet','replacement')::jsonb WHERE attempt_id IN
+    (SELECT id FROM lesson_attempts WHERE student_id=(SELECT id FROM people WHERE email=${email}))`;
+  await page.getByRole("slider", { name: "Bank loan" }).fill("7000");
+  await page.getByRole("button", { name: "Save Widget" }).click();
+  await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Widget/ }).click();
+  await expect(
+    page.getByRole("heading", { name: /What it owns and owes on one day/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The cart's balance sheet" }),
+  ).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
+    "7000",
+  );
+});
+
+test("an older words-only record explains when its original Widget history is unavailable", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await openBalanceSheet(newStudent);
+  await sql()`UPDATE exchanges SET built_widgets=NULL,reply_as_written=NULL WHERE attempt_id IN
+    (SELECT id FROM lesson_attempts WHERE student_id=(SELECT id FROM people WHERE email=${email}))`;
+  await page.reload();
+  const answer = page
+    .getByRole("listitem")
+    .filter({ hasText: "Scripted reply 2" });
+  await answer.getByRole("button", { name: "Save answer" }).click();
+  await expect(answer.getByRole("status")).toContainText(
+    "original Widget history",
+  );
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+  const note = page.getByRole("region", { name: "Chatbot answer" });
+  await expect(note).toContainText("Scripted reply 2");
+  await expect(note).toContainText("original Widget history");
 });

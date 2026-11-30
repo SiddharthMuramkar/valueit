@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireApproved } from "@/access/access";
 import { whatTheStudentDid } from "@/lesson-attempts/exchange";
 import { ReplayedWidget } from "@/lesson-screen/widget-pane";
-import { notesLabel } from "@/notes/note";
+import { missingWidgetHistory, notesLabel } from "@/notes/note";
 import { openNote } from "@/notes/notes";
 import { StudentLine } from "@/notes/student-line";
 import { opened } from "@/widgets/widget-reply";
@@ -17,7 +17,7 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
     content.kind === "Widget"
       ? [content.widget]
       : content.kind === "Chatbot answer"
-        ? content.built
+        ? (content.built ?? [])
         : [];
   return (
     <main className="mx-auto grid max-w-5xl gap-6 p-8">
@@ -34,6 +34,9 @@ export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
         <h2 className="text-xl font-semibold">{note.content.kind}</h2>
         {content.kind === "Chatbot answer" && (
           <p className="whitespace-pre-wrap">{content.reply}</p>
+        )}
+        {content.kind === "Chatbot answer" && content.built === null && (
+          <p>{missingWidgetHistory}</p>
         )}
         {content.kind === "What to keep" && (
           <ol className="list-decimal space-y-2 pl-6">

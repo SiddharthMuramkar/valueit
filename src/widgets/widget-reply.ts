@@ -91,17 +91,7 @@ export function readReply(
   const messages = parts.flatMap((part) =>
     part.type === "a2ui" ? part.a2ui : [],
   );
-  const created = new Set(
-    messages.flatMap((message) =>
-      "createSurface" in message ? [message.createSurface.surfaceId] : [],
-    ),
-  );
-  const built = [...created].map((surfaceId) => {
-    const widget = messages.filter(
-      (message) => surfaceOf(message) === surfaceId,
-    );
-    return { surfaceId, messages: widget, amounts: startingAmounts(widget) };
-  });
+  const built = builtFrom(messages);
   const set = new Map<string, AmountSet>();
   for (const message of messages) {
     const widget = onScreen.find(
@@ -115,6 +105,20 @@ export function readReply(
     }
   }
   return { words, built, amountsSet: [...set.values()] };
+}
+
+function builtFrom(messages: WidgetMessages): SavedWidget[] {
+  const created = new Set(
+    messages.flatMap((message) =>
+      "createSurface" in message ? [message.createSurface.surfaceId] : [],
+    ),
+  );
+  return [...created].map((surfaceId) => {
+    const widget = messages.filter(
+      (message) => surfaceOf(message) === surfaceId,
+    );
+    return { surfaceId, messages: widget, amounts: startingAmounts(widget) };
+  });
 }
 
 /** The amount a message sets on a Widget on screen, if the Widget takes it. */
@@ -190,8 +194,10 @@ export function opened(saved: {
 
 /** Before exchanges kept their accepted Widgets, the original reply retained
  * the messages that created them. Ignore changes addressed to earlier Widgets. */
-export function widgetsFromEarlierReply(reply: string | null): SavedWidget[] {
-  if (!reply) return [];
+export function widgetsFromEarlierReply(
+  reply: string | null,
+): SavedWidget[] | null {
+  if (!reply) return null;
   try {
     const { parser } = widgetProcessor();
     const messages = parser
@@ -199,18 +205,8 @@ export function widgetsFromEarlierReply(reply: string | null): SavedWidget[] {
       .flatMap((part) =>
         part.type === "a2ui" ? parser.compile(part.a2uiRaw) : [],
       );
-    return messages.flatMap((message) => {
-      if (!("createSurface" in message)) return [];
-      const surfaceId = message.createSurface.surfaceId;
-      const widget = messages.filter((part) => surfaceOf(part) === surfaceId);
-      const saved = {
-        surfaceId,
-        messages: widget,
-        amounts: startingAmounts(widget),
-      };
-      return opened(saved) ? [saved] : [];
-    });
+    return builtFrom(messages).filter((widget) => opened(widget));
   } catch {
-    return [];
+    return null;
   }
 }

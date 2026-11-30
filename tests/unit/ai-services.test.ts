@@ -21,6 +21,7 @@ const question: TeachingTurn = {
   ...opening,
   conversation: [
     {
+      place: 1,
       idea: 1,
       did: { kind: "opened" },
       reply: "Welcome to the stand.",

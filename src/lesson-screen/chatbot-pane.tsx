@@ -145,8 +145,7 @@ export function ChatbotPane({
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, reply, amountsSet }, place) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
+            {conversation.map(({ place, did, reply, amountsSet }) => (
               <Fragment key={place}>
                 {did.kind !== "opened" && (
                   <StudentWords words={whatTheStudentDid(did)} />
@@ -156,11 +155,7 @@ export function ChatbotPane({
                   {reply}
                   <SaveNote
                     attemptId={attemptId}
-                    kind="Chatbot answer"
-                    source={() => ({
-                      kind: "Chatbot answer",
-                      place: place + 1,
-                    })}
+                    source={{ kind: "Chatbot answer", place }}
                   />
                 </li>
                 {amountsSet.map(({ widget, amount, label, to }) => (
@@ -188,9 +183,8 @@ export function ChatbotPane({
                 ))}
               </ol>
               <SaveNote
-                kind="What to keep"
                 attemptId={attemptId}
-                source={() => ({ kind: "What to keep" })}
+                source={{ kind: "What to keep" }}
               />
             </section>
           )}

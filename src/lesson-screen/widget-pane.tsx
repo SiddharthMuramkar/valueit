@@ -234,7 +234,13 @@ function drawn({ messages, amounts }: SavedWidget) {
  * While one is being built in an empty pane, the pane shows its outline and the
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
-export function WidgetPane({ attemptId }: { attemptId: string }) {
+export function WidgetPane({
+  attemptId,
+  idea,
+}: {
+  attemptId: string;
+  idea: number;
+}) {
   const { building, shown } = useContext(PaneContext);
   if (shown) {
     return (
@@ -244,13 +250,15 @@ export function WidgetPane({ attemptId }: { attemptId: string }) {
       >
         <div className="px-8 pt-3">
           <SaveNote
-            kind="Widget"
             attemptId={attemptId}
-            source={() => ({
-              ...shown.widget,
+            source={{
               kind: "Widget",
-              amounts: amountsOn(shown.surface),
-            })}
+              idea,
+              snapshot: () => ({
+                ...shown.widget,
+                amounts: amountsOn(shown.surface),
+              }),
+            }}
           />
         </div>
         <A2uiSurface surface={shown.surface} />

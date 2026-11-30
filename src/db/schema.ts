@@ -179,6 +179,8 @@ export const lessonAttempts = pgTable(
     planVersionId: uuid("plan_version_id")
       .notNull()
       .references(() => lessonPlanVersions.id),
+    /** One for the first run through the Lesson; one more each time it is taken again. */
+    number: integer("attempt_number").notNull().default(1),
     /** The number of the idea the Student is on. */
     currentIdea: integer("current_idea").notNull().default(1),
     startedAt: timestamp("started_at", { withTimezone: true })
@@ -190,7 +192,14 @@ export const lessonAttempts = pgTable(
      */
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (table) => [unique().on(table.studentId, table.topic, table.lesson)],
+  (table) => [
+    unique("lesson_attempt_number_unique").on(
+      table.studentId,
+      table.topic,
+      table.lesson,
+      table.number,
+    ),
+  ],
 );
 
 /**
@@ -248,6 +257,7 @@ export const widgets = pgTable(
       .references(() => lessonAttempts.id, { onDelete: "cascade" }),
     /** The Widget's surface id, which the Chatbot gave it. */
     surfaceId: text("surface_id").notNull(),
+    builtForYou: boolean("built_for_you").notNull().default(false),
     messages: jsonb().$type<WidgetMessages>().notNull(),
     amounts: jsonb().$type<Amounts>().notNull(),
     builtAt: timestamp("built_at", { withTimezone: true })

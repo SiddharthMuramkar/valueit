@@ -82,6 +82,25 @@ export const standIn: ModelPath = {
         reply: withWidget(words, widget),
       });
     }
+    if (did.kind === "widget") {
+      return answered({
+        ended: "answered",
+        citations: [],
+        reply: `${reply}: you pressed “${did.label}” on ${did.widget}.${amountsGiven(onScreen)}`,
+      });
+    }
+    if (did.words.startsWith("Show me another balance sheet")) {
+      const widget = theCartsBalanceSheet(
+        "Another balance sheet",
+        undefined,
+        `extra-${conversation.length + 1}`,
+      );
+      return answered({
+        ended: "answered",
+        citations: [],
+        reply: `${reply}: Here is another balance sheet.\n${writtenOut(widget)}`,
+      });
+    }
     if (did.words.startsWith("Act out a refusal")) {
       return answered({
         ended: "declined",

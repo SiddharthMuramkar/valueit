@@ -23,6 +23,7 @@ import {
   controlsOf,
   holds,
   keptTo,
+  piecesOf,
   type SavedWidget,
   startingAmounts,
 } from "./amounts";
@@ -98,10 +99,8 @@ export type CheckedReply =
  * was cut short is read at the AI services boundary: such a reply never
  * reaches the check.
  *
- * Of the changes to a Widget on screen, only setting an amount is taken, and
- * only on one of its sliders, inside the slider's range and on its step.
- * Anything else the reply sends a Widget on screen changes nothing: a fixed or
- * worked-out figure is never set.
+ * A changed piece is checked with its whole surface. Only an existing
+ * amount may be set, within its range and on its step.
  */
 export function checkReply(
   reply: string,
@@ -134,7 +133,12 @@ export function checkReply(
   }
 
   const state = widgetProcessor().createState();
-  for (const widget of onScreen) state.apply(widget.messages);
+  for (const widget of onScreen) {
+    state.apply(widget.messages);
+    for (const [amount, value] of Object.entries(widget.amounts)) {
+      state.getSurface(widget.surfaceId)?.dataModel.set(`/${amount}`, value);
+    }
+  }
   let messages: WidgetMessages;
   try {
     messages = widgetProcessor()
@@ -153,35 +157,143 @@ export function checkReply(
       ),
     ),
   ];
-  const failures = [
-    ...againstTheScreen(messages, created, onScreen),
-    ...created.flatMap((id) => {
-      const surface = state.getSurface(id);
-      return surface ? brokenRules(surface) : [];
-    }),
-  ];
+  const changed = onScreen.filter(({ surfaceId }) =>
+    messages.some(
+      (message) =>
+        "updateComponents" in message &&
+        message.updateComponents.surfaceId === surfaceId,
+    ),
+  );
+  const failures = againstTheScreen(messages, created, onScreen);
+  const built: SavedWidget[] = [];
+  for (const surfaceId of [...created, ...changed.map((w) => w.surfaceId)]) {
+    const surface = state.getSurface(surfaceId);
+    if (!surface) {
+      failures.push(`The changed Widget "${surfaceId}" must stay on screen.`);
+      continue;
+    }
+    const prior = changed.find((w) => w.surfaceId === surfaceId);
+    if (!prior) {
+      failures.push(...brokenRules(surface));
+      const widget = messages.filter(
+        (message) => surfaceOf(message) === surfaceId,
+      );
+      built.push({
+        surfaceId,
+        messages: widget,
+        amounts: startingAmounts(widget),
+      });
+      continue;
+    }
+    // Materialise the complete checked surface. An update replaces a component
+    // by id. Reopening must see only its current controls and figures.
+    const create = prior.messages.find((m) => "createSurface" in m);
+    if (!create) {
+      failures.push(
+        `The Widget "${surfaceId}" is missing its createSurface message.`,
+      );
+      continue;
+    }
+    const revisedControls = controlsOf([
+      ...prior.messages,
+      ...messages.filter((message) => surfaceOf(message) === surfaceId),
+    ]);
+    for (const old of controlsOf(prior.messages).keys()) {
+      if (!revisedControls.has(old)) surface.dataModel.delete(`/${old}`);
+    }
+    failures.push(...brokenRules(surface));
+    const components = [...surface.componentsModel.values].map(
+      (c) => c.componentTree,
+    );
+    if (changesExistingFigures(prior, components)) {
+      failures.push(
+        "A piece cannot set a fixed or worked-out figure. Bind it to its finance rule or set an existing control.",
+      );
+    }
+    const amounts = surface.dataModel.get("/");
+    const widget: WidgetMessages = [
+      {
+        ...create,
+        createSurface: {
+          ...create.createSurface,
+          catalogId: buildingBlocksId,
+          components,
+          dataModel: amounts,
+        },
+      },
+    ];
+    const kept = keptTo(widget, amounts);
+    if (Object.keys(kept).length !== Object.keys(amounts ?? {}).length) {
+      failures.push(
+        "The changed Widget must keep every amount inside its range and on its step.",
+      );
+    }
+    const preserved = keptTo(widget, prior.amounts);
+    for (const amount of Object.keys(kept)) {
+      if (amount in prior.amounts && !(amount in preserved)) {
+        failures.push(
+          `The changed control for ${amount} cannot keep the Student's current amount.`,
+        );
+      }
+    }
+    built.push({
+      ...prior,
+      messages: widget,
+      amounts: { ...kept, ...preserved },
+    });
+  }
   if (failures.length > 0)
     return { words, citations, failed: failures.join("\n") };
-
-  const built = created.map((surfaceId) => {
-    const widget = messages.filter(
-      (message) => surfaceOf(message) === surfaceId,
-    );
-    return { surfaceId, messages: widget, amounts: startingAmounts(widget) };
-  });
   const set = new Map<string, AmountSet>();
   for (const message of messages) {
     const widget = onScreen.find(
       ({ surfaceId }) => surfaceId === surfaceOf(message),
     );
-    const amountSet = widget && amountSetBy(widget, message);
+    if (!widget) continue;
+    const changed = built.find(
+      (builtWidget) => builtWidget.surfaceId === widget.surfaceId,
+    );
+    const amountSet = amountSetBy(changed ?? widget, message);
     // An amount set twice stands at the last.
     if (amountSet) {
+      if (changed) changed.amounts[amountSet.amount] = amountSet.to;
       set.delete(`${amountSet.widget}/${amountSet.amount}`);
       set.set(`${amountSet.widget}/${amountSet.amount}`, amountSet);
     }
   }
   return { words, citations, built, amountsSet: [...set.values()] };
+}
+
+/** Changing the display cannot silently replace an existing block's figure with a literal. */
+function changesExistingFigures(
+  prior: SavedWidget,
+  pieces: Record<string, unknown>[],
+) {
+  const original = piecesOf(prior.messages);
+  for (const piece of pieces) {
+    if (piece.component !== "BlockStacks") continue;
+    const old = original.get(String(piece.id));
+    if (old?.component !== "BlockStacks") continue;
+    const before = old.stacks as BlockStacks["stacks"];
+    for (const stack of piece.stacks as BlockStacks["stacks"]) {
+      const priorStack = before.find((s) => s.label === stack.label);
+      if (!priorStack) continue;
+      for (const [index, block] of stack.blocks.entries()) {
+        const earlier =
+          priorStack.blocks.find((b) => b.label === block.label) ??
+          (priorStack.blocks.length === stack.blocks.length
+            ? priorStack.blocks[index]
+            : undefined);
+        if (
+          earlier &&
+          typeof block.amount === "number" &&
+          earlier.amount !== block.amount
+        )
+          return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** The amount a message sets on a Widget on screen, if the Widget takes it. */

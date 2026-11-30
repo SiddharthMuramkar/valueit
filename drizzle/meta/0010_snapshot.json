@@ -1,6 +1,6 @@
 {
-  "id": "aad442e6-1acb-4cef-b276-b279b1d1a1ec",
-  "prevId": "b3bcf850-7544-43c3-8fda-d7fc7c519fb3",
+  "id": "0dbbe3d1-b52c-4ad8-b1d1-97ba4b073b3b",
+  "prevId": "645b6a2e-b122-4e26-9099-41a07e3398da",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -154,6 +154,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "attempt_number": {
+          "name": "attempt_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
         "current_idea": {
           "name": "current_idea",
           "type": "integer",
@@ -206,13 +213,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "lesson_attempts_student_id_topic_lesson_unique": {
-          "name": "lesson_attempts_student_id_topic_lesson_unique",
+        "lesson_attempt_number_unique": {
+          "name": "lesson_attempt_number_unique",
           "nullsNotDistinct": false,
           "columns": [
             "student_id",
             "topic",
-            "lesson"
+            "lesson",
+            "attempt_number"
           ]
         }
       },
@@ -367,102 +375,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.material_searches": {
-      "name": "material_searches",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "attempt_id": {
-          "name": "attempt_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "place": {
-          "name": "place",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "search_outcome",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reach": {
-          "name": "reach",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "topic": {
-          "name": "topic",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lesson": {
-          "name": "lesson",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "found": {
-          "name": "found",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "took_ms": {
-          "name": "took_ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "searched_at": {
-          "name": "searched_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "material_searches_attempt_id_lesson_attempts_id_fk": {
-          "name": "material_searches_attempt_id_lesson_attempts_id_fk",
-          "tableFrom": "material_searches",
-          "tableTo": "lesson_attempts",
-          "columnsFrom": [
-            "attempt_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.material_versions": {
       "name": "material_versions",
       "schema": "",
@@ -607,18 +519,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "embedding_model": {
-          "name": "embedding_model",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "embedding": {
-          "name": "embedding",
-          "type": "vector(1024)",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -870,6 +770,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "built_for_you": {
+          "name": "built_for_you",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "messages": {
           "name": "messages",
           "type": "jsonb",
@@ -940,17 +847,6 @@
         "slide",
         "chart",
         "workbook"
-      ]
-    },
-    "public.search_outcome": {
-      "name": "search_outcome",
-      "schema": "public",
-      "values": [
-        "found",
-        "nothing found",
-        "unavailable",
-        "badly asked",
-        "over the limit"
       ]
     },
     "public.turn_ended": {

@@ -1,6 +1,6 @@
 {
-  "id": "3ea7a3f5-e1fe-4dfb-831a-c4c290289a82",
-  "prevId": "a54ffe2c-c5f2-4fa8-8204-79bc7bfe4d3d",
+  "id": "a68719a0-2fb5-4130-b1b4-831e36901622",
+  "prevId": "35886c79-94af-4d19-8ab6-bc24fda7d509",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -59,13 +59,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "citations": {
-          "name": "citations",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "reply_as_written": {
           "name": "reply_as_written",
@@ -154,6 +147,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "attempt_number": {
+          "name": "attempt_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
         "current_idea": {
           "name": "current_idea",
           "type": "integer",
@@ -206,13 +206,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "lesson_attempts_student_id_topic_lesson_unique": {
-          "name": "lesson_attempts_student_id_topic_lesson_unique",
+        "lesson_attempt_number_unique": {
+          "name": "lesson_attempt_number_unique",
           "nullsNotDistinct": false,
           "columns": [
             "student_id",
             "topic",
-            "lesson"
+            "lesson",
+            "attempt_number"
           ]
         }
       },
@@ -703,12 +704,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "web_searches": {
-          "name": "web_searches",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "called_at": {
           "name": "called_at",
           "type": "timestamp with time zone",
@@ -761,6 +756,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "built_for_you": {
+          "name": "built_for_you",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "messages": {
           "name": "messages",

@@ -1,11 +1,16 @@
 import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
+/** The Lesson attempt on the sending page, including saves delayed by navigation. */
+export const attemptHeader = "X-Lesson-Attempt";
+
 /** What a Student did to start a Lesson turn. */
 export type StudentDid =
   /** Opened the idea they are on: the Lesson's first, or the next after Go on. */
   | { kind: "opened" }
   /** Typed a message. */
   | { kind: "said"; words: string }
+  /** Pressed a named Chatbot control on a checked Widget. */
+  | { kind: "widget"; widget: string; label: string }
   /**
    * Picked an answer to the Test intuition of the idea they are on. Code marks
    * it right or wrong from the Plan, never the Chatbot.
@@ -54,6 +59,8 @@ export type Exchange = {
    * Widgets.
    */
   widget?: SavedWidget;
+  /** Other existing Widgets whose pieces the same reply updated. */
+  otherWidgetsChanged?: SavedWidget[];
 };
 
 /**

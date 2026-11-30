@@ -91,6 +91,8 @@ test("the Topic page lists the 12 Lessons by name in order, with Lesson 1 open a
   await expect(
     listed.first().getByRole("link", { name: lessons[0] }),
   ).toBeVisible();
+  await expect(listed.first()).toContainText("Next");
+  await expect(listed.last()).toContainText("This Lesson is not ready yet.");
   for (const closed of await listed.all().then((all) => all.slice(1))) {
     await expect(closed).toContainText("Closed");
     await expect(closed.getByRole("link")).toHaveCount(0);

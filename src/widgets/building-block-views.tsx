@@ -4,18 +4,22 @@
 // the finance rules they run in the browser. A Widget is drawn only from these:
 // none of A2UI's standard pieces is in the set.
 
-import { createComponentImplementation } from "@a2ui/react";
+import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
 import { Catalog, createFunctionImplementation } from "@a2ui/web_core";
 import {
   type CSSProperties,
+  createContext,
   Fragment,
   type ReactNode,
+  useContext,
   useId,
   useState,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { writeFigure } from "@/lesson-plans/figures";
 import {
   AmountSliderApi,
+  AskChatbotApi,
   BlockStacksApi,
   buildingBlocksId,
   financeRuleApis,
@@ -644,10 +648,33 @@ const financeRuleFunctions = financeRuleApis.map((api) =>
   ),
 );
 
+/** The open Lesson supplies its turn handler. Replayed Widgets elsewhere stay read-only. */
+export const AskFromWidget = createContext<
+  ((surface: string, label: string) => void) | undefined
+>(undefined);
+const AskChatbot = createComponentImplementation(
+  AskChatbotApi,
+  ({ props: { label } }) => {
+    const ask = useContext(AskFromWidget);
+    const surface = useA2uiSurface();
+    return (
+      <Button
+        variant="outline"
+        type="button"
+        disabled={!ask || !surface}
+        className="self-start border-primary text-primary"
+        onClick={() => surface && ask?.(surface.id, label)}
+      >
+        {label}
+      </Button>
+    );
+  },
+);
+
 /** The Building block set, as the browser draws it. */
 export const buildingBlockViews = new Catalog(
   buildingBlocksId,
   "1.0",
-  [WidgetFrame, BlockStacks, PaymentSplit, StepDown, AmountSlider],
+  [WidgetFrame, BlockStacks, PaymentSplit, StepDown, AmountSlider, AskChatbot],
   financeRuleFunctions,
 );

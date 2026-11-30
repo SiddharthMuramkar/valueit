@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireApproved } from "@/access/access";
 import { lessonNumber } from "@/course/accounting-101";
-import { longestMessage } from "@/lesson-attempts/exchange";
+import { attemptHeader, longestMessage } from "@/lesson-attempts/exchange";
 import { isOpen } from "@/lesson-attempts/lesson-attempts";
 import { takeTurn } from "@/lesson-turn/lesson-turn";
 import { amountsOnScreen } from "@/widgets/amounts";
@@ -9,6 +9,11 @@ import { amountsOnScreen } from "@/widgets/amounts";
 const turnRequest = z.object({
   did: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("opened") }),
+    z.object({
+      kind: z.literal("widget"),
+      widget: z.string().min(1),
+      label: z.string().trim().min(1).max(200),
+    }),
     z.object({
       kind: z.literal("said"),
       words: z.string().trim().min(1).max(longestMessage),
@@ -21,6 +26,7 @@ const turnRequest = z.object({
     z.object({ kind: z.literal("stuck") }),
   ]),
   amounts: amountsOnScreen.default({}),
+  activeWidget: z.string().optional(),
 });
 
 /**
@@ -37,13 +43,21 @@ export async function POST(
 ) {
   const student = await requireApproved();
   const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !isOpen(lesson)) return new Response(null, { status: 404 });
+  if (!lesson || !(await isOpen(student, lesson)))
+    return new Response(null, { status: 404 });
 
   const asked = turnRequest.safeParse(await request.json().catch(() => null));
   if (!asked.success) return new Response(null, { status: 400 });
 
   const { did, amounts } = asked.data;
-  const outcome = await takeTurn(student, lesson, did, amounts);
+  const outcome = await takeTurn(
+    student,
+    lesson,
+    did,
+    amounts,
+    request.headers.get(attemptHeader),
+    asked.data.activeWidget,
+  );
   if (!outcome) return new Response(null, { status: 409 });
   if ("tryAgain" in outcome) {
     return Response.json({ tryAgain: outcome.tryAgain }, { status: 503 });

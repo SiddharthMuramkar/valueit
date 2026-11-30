@@ -44,7 +44,7 @@
   align-items: start;
 }
 
-@container (min-width: 34rem) {
+@container (min-width: 20rem) {
   .answers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     /* A struck answer opens its "why"; its neighbour keeps its own height

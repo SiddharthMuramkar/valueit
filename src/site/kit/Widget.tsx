@@ -86,6 +86,11 @@ export type WidgetProps = {
   announce?: boolean;
   /** For placing the Widget in a page's layout. */
   className?: string;
+  /**
+   * Put the controls right under the picture, above the ledger, where a
+   * first screen asks the visitor to move one. Below the ledger by default.
+   */
+  controlsFirst?: boolean;
 };
 
 /** Blocks in the tallest stack: how long the blocks take to land. */
@@ -155,6 +160,7 @@ export function Widget({
   onChange,
   announce: announceChanges = true,
   className,
+  controlsFirst = false,
 }: WidgetProps) {
   const def = registry[id];
   const shown = controls
@@ -287,6 +293,26 @@ export function Widget({
       {def.title}
     </Heading>
   );
+  const controlRow =
+    shown.length > 0 ? (
+      <div className={styles.controls} data-count={shown.length}>
+        {shown.map((control) => {
+          const Control = control.options ? SwitchControl : RangeControl;
+          return (
+            <Control
+              key={control.key}
+              control={control}
+              value={state.values[control.key]}
+              by={last?.key === control.key ? last.by : null}
+              pointed={state.pointed === control.key}
+              held={hand.holding === control.key}
+              lit={controlLit(control.key)}
+              onInput={(value) => commit(control.key, value, "student")}
+            />
+          );
+        })}
+      </div>
+    ) : null;
   return (
     <figure
       ref={rootRef}
@@ -336,6 +362,7 @@ export function Widget({
           lay={lay}
         />
       </div>
+      {controlsFirst ? controlRow : null}
       {announceChanges ? (
         <p
           className={styles.visuallyHidden}
@@ -361,25 +388,7 @@ export function Widget({
           {handLine}
         </p>
       ) : null}
-      {shown.length > 0 ? (
-        <div className={styles.controls} data-count={shown.length}>
-          {shown.map((control) => {
-            const Control = control.options ? SwitchControl : RangeControl;
-            return (
-              <Control
-                key={control.key}
-                control={control}
-                value={state.values[control.key]}
-                by={last?.key === control.key ? last.by : null}
-                pointed={state.pointed === control.key}
-                held={hand.holding === control.key}
-                lit={controlLit(control.key)}
-                onInput={(value) => commit(control.key, value, "student")}
-              />
-            );
-          })}
-        </div>
-      ) : null}
+      {controlsFirst ? null : controlRow}
       {sample && offerReset ? (
         <button
           type="button"

@@ -33,7 +33,6 @@
   grid-area: result;
   max-inline-size: 24em;
   min-block-size: 2lh;
-  anchor-name: --home-hero-result;
 }
 
 @container page (width < 22rem) {
@@ -165,7 +164,7 @@
 
 /* Two columns: the stage starts on the split line and runs to the right
    edge, square on that side; the h1's cap top is level with the stage
-   title's; the facts sit on the stacks' floor. */
+   title's; the facts follow the result sentence. */
 @container page (width >= 64rem) {
   .grid {
     grid-template-columns: var(--split-columns);
@@ -196,9 +195,10 @@
     margin-block-start: var(--s5);
   }
 
+  /* The facts follow the result sentence, one section gap down. */
   .facts {
-    align-self: end;
-    margin-block-start: var(--s5);
+    align-self: start;
+    margin-block-start: var(--s6);
   }
 
   .stageArea {
@@ -209,38 +209,6 @@
     min-block-size: min(100svh - 7rem, 46rem);
     border-start-end-radius: 0;
     border-end-end-radius: 0;
-  }
-}
-
-/* Where anchors work, the facts' last baseline rests on the stacks' floor,
-   unless the words above need the room. */
-@supports (anchor-name: --a) {
-  .stageArea [data-spring="cash"] {
-    anchor-name: --home-hero-floor;
-  }
-
-  @container page (width >= 64rem) {
-    .facts {
-      position: absolute;
-      inset-inline-start: 0;
-      inline-size: calc(var(--split-x) - var(--inset) - var(--split-gap));
-      margin: 0;
-      /* Its lines and the gaps between, less the last line's descent. */
-      --facts-rise: calc(
-        var(--facts-rows) *
-        var(--text-ui--line-height) *
-        1em +
-        (var(--facts-rows) - 1) *
-        var(--s2) -
-        0.31em
-      );
-      top: max(
-        anchor(--home-hero-floor bottom) -
-        var(--facts-rise),
-        anchor(--home-hero-result bottom) +
-        var(--s5)
-      );
-    }
   }
 }
 

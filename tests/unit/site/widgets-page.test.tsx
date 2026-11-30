@@ -68,7 +68,9 @@ test("a move puts the visitor's figure in strong type", () => {
 
 test("the page says the cart is a made-up company and has every sample name", () => {
   const text = textOf(html);
-  expect(text).toContain("a made-up company");
+  const madeUp = widgetsPage.lead.match(/a made‑up company/)?.[0];
+  expect(madeUp).toBeDefined();
+  expect(text).toContain(madeUp);
   for (const { key } of sampleOrder) {
     expect(text).toContain(widgetsPage[key].name);
   }

@@ -8,7 +8,7 @@ export type RecordedRun = { text: string; term?: string };
 
 export const widgetsPage = {
   h1: "Sample Widgets",
-  lead: "Widgets are built from Building blocks. Below, seven sample Widgets show one each, on Maya's coffee cart, a made-up company.",
+  lead: "Widgets are built from Building blocks. Below, seven sample Widgets show one each, on Maya's coffee cart, a made‑up company.",
   runsHere:
     "These samples run in your browser. None of them calls the Chatbot.",
   anchorsName: "The seven samples",

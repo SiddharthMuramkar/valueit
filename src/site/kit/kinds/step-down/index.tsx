@@ -2,6 +2,7 @@ import { type RefObject, useRef } from "react";
 import { useBlockDrag } from "../../motion/useBlockDrag";
 import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
+import { registry } from "../../registry";
 import { formatAmount } from "../../sums/format";
 import type {
   Grip,
@@ -11,6 +12,7 @@ import type {
   StepDownPicture,
   StepLine,
   Values,
+  WidgetId,
 } from "../../types";
 import { words } from "../../words";
 import styles from "./StepDown.module.css";
@@ -99,6 +101,45 @@ function useDeltas(lines: readonly StepLine[]): ReadonlyMap<string, number> {
   return memo.current?.deltas ?? new Map();
 }
 
+/**
+ * The scale the controls on show can reach: every corner of their ranges,
+ * the rest held where they are. With every control on show, the def's own.
+ */
+export function reachOf(
+  id: WidgetId,
+  grips: Readonly<Record<string, Grip>>,
+  values: Values,
+  whole: { max: number; min: number },
+): { max: number; min: number } {
+  const def = registry[id];
+  const shown = [
+    ...new Map(
+      Object.values(grips).map(({ control }) => [control.key, control]),
+    ).values(),
+  ];
+  if (shown.length === 0 || shown.length >= def.controls.length) return whole;
+  let corners: Values[] = [
+    { ...values, ...Object.fromEntries(shown.map((c) => [c.key, c.start])) },
+  ];
+  for (const control of shown) {
+    corners = corners.flatMap((each) => [
+      { ...each, [control.key]: control.min },
+      { ...each, [control.key]: control.max },
+    ]);
+  }
+  let max = 0;
+  let min = 0;
+  for (const each of corners) {
+    const picture = def.model(each);
+    if (picture.kind !== "step-down") return whole;
+    for (const { o, v } of layLines(picture, 1)) {
+      max = Math.max(max, o + v);
+      min = Math.min(min, o);
+    }
+  }
+  return max > 0 ? { max, min } : whole;
+}
+
 type Shared = {
   span: number;
   grips: Readonly<Record<string, Grip>>;
@@ -113,8 +154,9 @@ type Shared = {
  * say "unchanged". A profit line below zero is a hole named "Loss".
  */
 export function StepDownDrawing({
+  id,
   picture,
-  scale,
+  scale: given,
   lit,
   changed,
   grips,
@@ -125,6 +167,7 @@ export function StepDownDrawing({
   lay,
 }: KindProps<"step-down">) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const scale = reachOf(id, grips, values, given);
   const span = scale.max - scale.min;
   const floor = (0 - scale.min) / span;
   const laid = layLines(picture, span);

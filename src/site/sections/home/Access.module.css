@@ -1,0 +1,24 @@
+.text {
+  display: grid;
+  row-gap: var(--s4);
+}
+
+.second {
+  display: grid;
+  row-gap: var(--s5);
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+}
+
+.device {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+}

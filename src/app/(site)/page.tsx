@@ -1,21 +1,28 @@
-import { route } from "@/site/content/routes";
-import { shared } from "@/site/content/shared";
+import { Access } from "@/site/sections/home/Access";
+import { CourseScale } from "@/site/sections/home/CourseScale";
+import { Hero } from "@/site/sections/home/Hero";
+import { Problem } from "@/site/sections/home/Problem";
+import { Teacher } from "@/site/sections/home/Teacher";
+import { Wait } from "@/site/sections/home/Wait";
+import { WrongPick } from "@/site/sections/home/WrongPick";
 import { pageMetadata } from "@/site/seo/metadata";
-import { Heading } from "@/site/ui/Heading";
-import { Prose } from "@/site/ui/Prose";
-import { Section } from "@/site/ui/Section";
 
 export const metadata = pageMetadata("home");
 
+/**
+ * Home: a short argument in seven sections, each claim proved beside it by
+ * a Widget that starts on the split line.
+ */
 export default function Home() {
   return (
-    <Section space="tight">
-      <Heading level={1} size="hero">
-        {shared.tagline}
-      </Heading>
-      <Prose size="lead" quiet className="mt-6">
-        <p>{route("home").description}</p>
-      </Prose>
-    </Section>
+    <>
+      <Hero />
+      <Problem />
+      <Teacher />
+      <WrongPick />
+      <Wait />
+      <CourseScale />
+      <Access />
+    </>
   );
 }

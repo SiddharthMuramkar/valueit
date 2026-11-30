@@ -188,13 +188,33 @@ No Test intuition here: Lesson 1 has three, one each after ideas 2, 3 and 4.
 
 The Chatbot builds every Widget live from Building blocks, in the Royal blocks look. Amounts are in dollars. A Widget's controls move it in the browser with no call to the Chatbot. The Chatbot reads the settings when the Student writes or answers, and can set any control itself.
 
+Each brief ends with two tables, which the Plan check works through before the Plan can reach a Student. **Worked out by the finance rules** lists every amount the Widget uses that the Student does not set: either fixed, or worked out by a finance rule from the amounts named, in that order. **Settings the Plan uses** lists each setting the Chatbot uses, the amounts it sets (the rest stay where they start), and the figures it gives. The check fails if any setting does not give its figures.
+
+The finance rules: `add`; `subtract`, the first amount less the others; `smaller`, the smaller of two amounts, for who is paid first; `percentage`, an amount and a percent; `tax`, taxable income and a rate, with no tax below zero; `presentValue`, a payment, the years until it is paid and a rate; `presentValueOfPayments`, a payment at the end of each year in turn, then a rate.
+
 ### W1 · Who paid for the cart
 
 - **The Student must see** the two sources of the company's money as two blocks, Maya's 6,000 and the bank's 5,000, and then what each gets if the company is sold: the bank first, up to what it is owed; Maya whatever is left, which can be nothing.
 - **Fixed figures.** Maya's money: 6,000. The loan's interest, 10% a year, is paid yearly and is not part of the sale.
 - **The Student can change** the bank loan, 0 to 8,000 in steps of 1,000 (starts at 5,000), and the price the company sells for, 0 to 20,000 in steps of 500 (starts at 11,000).
 - **The maths.** The bank gets the smaller of the price and the loan. Maya gets the price minus the bank's share. Beside Maya's share sits her gain or loss against the 6,000 she put in.
-- **Settings the Plan uses.** Price 20,000: the bank still gets 5,000, and Maya gets 15,000. Price 3,000: the bank gets 3,000 and loses 2,000; Maya gets nothing and loses her 6,000, but no more.
+
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Maya's money | fixed | 6,000 |
+| Bank gets | `smaller` | Price the company sells for, Bank loan |
+| Bank's loss | `subtract` | Bank loan, Bank gets |
+| Maya gets | `subtract` | Price the company sells for, Bank gets |
+| Maya's gain or loss | `subtract` | Maya gets, Maya's money |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| Price 20,000: the bank still gets its 5,000 | Price the company sells for 20,000 | Bank gets 5,000; Maya gets 15,000 |
+| Price 3,000: Maya loses her 6,000, but no more | Price the company sells for 3,000 | Bank gets 3,000; Bank's loss 2,000; Maya gets 0; Maya's gain or loss −6,000 |
 
 ### W2 · The cart's balance sheet
 
@@ -207,7 +227,25 @@ This is the Widget from the Lesson screen prototype, extended.
   - Maya's own money, 4,000 to 8,000 in steps of 1,000 (starts at 6,000). Whatever is not spent on the cart is cash;
   - value lost on the machine in a breakdown, 0 to 5,000 in steps of 500 (starts at 0), never more than the machine.
 - **The maths.** Coffee machine = loan − value lost. Cash = Maya's money − 4,000. Owns = Cart + Coffee machine + Cash. Owes the bank = loan. Left for Maya = Owns − Owes the bank. It can go below zero, and is then drawn below the floor and labelled "below zero".
-- **Settings the Plan uses.** Day one: loan 5,000, Maya's money 6,000, nothing lost. For Test intuition 1, the Chatbot first sets the loan to 0.
+
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Cart | fixed | 4,000 |
+| Value lost | `smaller` | Value lost on the machine in a breakdown, Bank loan |
+| Coffee machine | `subtract` | Bank loan, Value lost |
+| Cash | `subtract` | Maya's own money, Cart |
+| Owns | `add` | Cart, Coffee machine, Cash |
+| Left for Maya | `subtract` | Owns, Bank loan |
+| Owes + what's left | `add` | Bank loan, Left for Maya |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| Day one: loan 5,000, Maya's money 6,000, nothing lost | as they start | Coffee machine 5,000; Cash 2,000; Owns 11,000; Left for Maya 6,000; Owes + what's left 11,000 |
+| Before Test intuition 1, the Chatbot first sets the loan to 0 | Bank loan 0 | Coffee machine 0; Owns 6,000; Left for Maya 6,000; Owes + what's left 6,000 |
 
 ### W3 · The cart's year, line by line
 
@@ -215,7 +253,28 @@ This is the Widget from the Lesson screen prototype, extended.
 - **Fixed figures.** Marketing 1,000. Wear 2,000. Loan 5,000. Tax: 25% of taxable income, and none when taxable income is below zero.
 - **The Student can change** sales, 20,000 to 60,000 in steps of 1,000 (starts at 40,000); the cost of the coffee sold, 8,000 to 20,000 in steps of 500 (starts at 14,000); pitch rent and permit, 4,000 to 12,000 in steps of 500 (starts at 8,500); and the interest rate on the loan, 0% to 20% in steps of 1% (starts at 10%).
 - **The maths.** Gross profit = sales − cost of the coffee sold. Operating profit = gross profit − rent − marketing − wear. Interest = rate × 5,000. Taxable income = operating profit − interest. Tax = 25% of taxable income when above zero. Net income = taxable income − tax.
-- **Settings the Plan uses.** The year as in the table. For Test intuition 2, an interest rate of 20%: interest 1,000, taxable income 13,500, tax 3,375, net income 10,125, with gross and operating profit unchanged.
+
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Marketing | fixed | 1,000 |
+| Wear | fixed | 2,000 |
+| Loan | fixed | 5,000 |
+| Tax rate | fixed | 25% |
+| Gross profit | `subtract` | Sales, Cost of the coffee sold |
+| Operating profit | `subtract` | Gross profit, Pitch rent and permit, Marketing, Wear |
+| Interest | `percentage` | Loan, Interest rate on the loan |
+| Taxable income | `subtract` | Operating profit, Interest |
+| Tax | `tax` | Taxable income, Tax rate |
+| Net income | `subtract` | Taxable income, Tax |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| The year, as in the table | as they start | Gross profit 26,000; Operating profit 14,500; Interest 500; Taxable income 14,000; Tax 3,500; Net income 10,500 |
+| For Test intuition 2: gross and operating profit unchanged | Interest rate on the loan 20% | Gross profit 26,000; Operating profit 14,500; Interest 1,000; Taxable income 13,500; Tax 3,375; Net income 10,125 |
 
 ### W4 · First day to last day
 
@@ -229,7 +288,51 @@ This is the Widget from the Lesson screen prototype, extended.
 - **Fixed figures.** Day one as above. Cost of the coffee sold 14,000, rent 8,500, marketing 1,000, wear 2,000 (1,000 each on the cart and the machine), interest 500, tax 25%.
 - **The Student can change** sales, 20,000 to 60,000 in steps of 1,000 (starts at 40,000); the grinder's price, 0 to 6,000 in steps of 500 (starts at 3,000); loan repaid, 0 to 5,000 in steps of 500 (starts at 1,000); and paid to Maya, 0 to 10,000 in steps of 500 (starts at 5,000).
 - **The maths.** Net income as in W3 at a 10% rate. The loan is repaid at the year's end, so interest stays 500. Cash from operations = net income + 2,000. Investing = − the grinder's price. Financing = − loan repaid − paid to Maya. Cash at the end = 2,000 + the three. At the year's end: Cart 3,000; Coffee machine 4,000; Grinder = its price; Cash = cash at the end; Owes the bank = 5,000 − loan repaid; Left for Maya = 6,000 + net income − paid to Maya. If cash at the end falls below zero, the Cash block drops below the floor, labelled "Overdrawn: the cart would have to borrow". Both sides always balance.
-- **Settings the Plan uses.** The year as in the tables. For Test intuition 3, the grinder, the repayment and the payment to Maya all set to 0, which shows cash rising by 12,500; then back.
+
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Cart on day one | fixed | 4,000 |
+| Coffee machine on day one | fixed | 5,000 |
+| Cash at the start | fixed | 2,000 |
+| Owes the bank on day one | fixed | 5,000 |
+| Left for Maya on day one | fixed | 6,000 |
+| Cost of the coffee sold | fixed | 14,000 |
+| Pitch rent and permit | fixed | 8,500 |
+| Marketing | fixed | 1,000 |
+| Wear on the cart | fixed | 1,000 |
+| Wear on the machine | fixed | 1,000 |
+| Interest rate | fixed | 10% |
+| Tax rate | fixed | 25% |
+| Owns on day one | `add` | Cart on day one, Coffee machine on day one, Cash at the start |
+| Owes + what's left on day one | `add` | Owes the bank on day one, Left for Maya on day one |
+| Wear | `add` | Wear on the cart, Wear on the machine |
+| Gross profit | `subtract` | Sales, Cost of the coffee sold |
+| Operating profit | `subtract` | Gross profit, Pitch rent and permit, Marketing, Wear |
+| Interest | `percentage` | Owes the bank on day one, Interest rate |
+| Taxable income | `subtract` | Operating profit, Interest |
+| Tax | `tax` | Taxable income, Tax rate |
+| Net income | `subtract` | Taxable income, Tax |
+| Cash from operations | `add` | Net income, Wear |
+| Cash for investing | `subtract` | 0, Grinder's price |
+| Cash for financing | `subtract` | 0, Loan repaid, Paid to Maya |
+| Cash at the end | `add` | Cash at the start, Cash from operations, Cash for investing, Cash for financing |
+| Change in cash | `subtract` | Cash at the end, Cash at the start |
+| Cart at the year's end | `subtract` | Cart on day one, Wear on the cart |
+| Coffee machine at the year's end | `subtract` | Coffee machine on day one, Wear on the machine |
+| Owes the bank at the year's end | `subtract` | Owes the bank on day one, Loan repaid |
+| Profit kept | `subtract` | Net income, Paid to Maya |
+| Left for Maya at the year's end | `add` | Left for Maya on day one, Profit kept |
+| Owns at the year's end | `add` | Cart at the year's end, Coffee machine at the year's end, Grinder's price, Cash at the end |
+| Owes + what's left at the year's end | `add` | Owes the bank at the year's end, Left for Maya at the year's end |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| The year, as in the tables | as they start | Owns on day one 11,000; Owes + what's left on day one 11,000; Net income 10,500; Cash from operations 12,500; Cash for investing −3,000; Cash for financing −6,000; Cash at the end 5,500; Change in cash 3,500; Cart at the year's end 3,000; Coffee machine at the year's end 4,000; Owes the bank at the year's end 4,000; Left for Maya at the year's end 11,500; Owns at the year's end 15,500; Owes + what's left at the year's end 15,500 |
+| For Test intuition 3: cash rises by 12,500, more than the profit; then back | Grinder's price 0; Loan repaid 0; Paid to Maya 0 | Net income 10,500; Cash at the end 14,500; Change in cash 12,500; Owns at the year's end 21,500; Owes + what's left at the year's end 21,500 |
 
 ### W5 · What it cost, or what it might sell for now
 
@@ -239,6 +342,21 @@ This is the Widget from the Lesson screen prototype, extended.
 - **The maths.** Coffee machine = 4,000 at cost, or the estimate. Left for Maya = 11,500 + (Coffee machine − 4,000).
 - **Accuracy note for the Chatbot.** Under US rules a machine stays at cost; fair value applies mostly to financial investments, and IFRS lets a company revalue equipment. The machine is used only to make the idea visible. If the Student asks what gets fair value, the Chatbot says so.
 
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Coffee machine at cost | fixed | 4,000 |
+| Left for Maya at cost | fixed | 11,500 |
+| Estimate above cost | `subtract` | Estimate, Coffee machine at cost |
+| Left for Maya at today's estimate | `add` | Left for Maya at cost, Estimate above cost |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| As it opens: the estimate starts at what it cost | as they start | Estimate above cost 0; Left for Maya at today's estimate 11,500 |
+
 ### W6 · Two carts, two machines
 
 For a wrong answer to Test intuition 1.
@@ -247,6 +365,23 @@ For a wrong answer to Test intuition 1.
 - **Fixed figures.** For both: cart 4,000, coffee machine 5,000, cash 2,000, owes the bank 5,000, Left for Maya 6,000. Under each machine, a label: "Top model" and "Breaks down often".
 - **The Student can change** what a buyer would pay for each machine today, 0 to 10,000 in steps of 500. The balance sheets do not move, and a note says "Recorded at what it cost".
 
+**Worked out by the finance rules.** One set of amounts, shown for both carts.
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Cart | fixed | 4,000 |
+| Coffee machine | fixed | 5,000 |
+| Cash | fixed | 2,000 |
+| Owes the bank | fixed | 5,000 |
+| Owns | `add` | Cart, Coffee machine, Cash |
+| Left for Maya | `subtract` | Owns, Owes the bank |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| Whatever a buyer would pay, the balance sheets stay put | What a buyer would pay for each machine today 10,000 | Owns 11,000; Left for Maya 6,000 |
+
 ### W7 · Two carts, two ways of paying
 
 For a wrong answer to Test intuition 2.
@@ -254,6 +389,34 @@ For a wrong answer to Test intuition 2.
 - **The Student must see** two income statements side by side for identical carts: one paid for with Maya's money only, one with a 5,000 loan. Sales, costs and operating profit are the same, 14,500; interest and net income differ.
 - **Fixed figures.** The year as in W3. Cart A, no loan: interest 0, taxable income 14,500, tax 3,625, net income 10,875. Cart B: the year's figures, net income 10,500.
 - **The Student can change** the loan on cart B, 0 to 10,000 in steps of 1,000, at 10%. Only the lines below operating profit move.
+
+**Worked out by the finance rules.**
+
+| Amount | Finance rule | From |
+|---|---|---|
+| Sales | fixed | 40,000 |
+| Cost of the coffee sold | fixed | 14,000 |
+| Pitch rent and permit | fixed | 8,500 |
+| Marketing | fixed | 1,000 |
+| Wear | fixed | 2,000 |
+| Interest rate | fixed | 10% |
+| Tax rate | fixed | 25% |
+| Cart A's interest | fixed | 0 |
+| Gross profit | `subtract` | Sales, Cost of the coffee sold |
+| Operating profit | `subtract` | Gross profit, Pitch rent and permit, Marketing, Wear |
+| Cart A's taxable income | `subtract` | Operating profit, Cart A's interest |
+| Cart A's tax | `tax` | Cart A's taxable income, Tax rate |
+| Cart A's net income | `subtract` | Cart A's taxable income, Cart A's tax |
+| Cart B's interest | `percentage` | Loan on cart B, Interest rate |
+| Cart B's taxable income | `subtract` | Operating profit, Cart B's interest |
+| Cart B's tax | `tax` | Cart B's taxable income, Tax rate |
+| Cart B's net income | `subtract` | Cart B's taxable income, Cart B's tax |
+
+**Settings the Plan uses.**
+
+| Setting | Amounts set | Figures it gives |
+|---|---|---|
+| The year, cart B with the 5,000 loan | Loan on cart B 5,000 | Operating profit 14,500; Cart A's taxable income 14,500; Cart A's tax 3,625; Cart A's net income 10,875; Cart B's interest 500; Cart B's net income 10,500 |
 
 ## Test intuitions
 

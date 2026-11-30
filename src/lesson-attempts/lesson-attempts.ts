@@ -17,7 +17,6 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Person } from "@/access/access";
-import { accounting101 } from "@/course/accounting-101";
 import { database, inTransaction } from "@/db/database";
 import {
   exchanges,
@@ -28,7 +27,6 @@ import {
 import {
   correctionsSince,
   latestPublication,
-  lessonsWithPlans,
   readPlan,
 } from "@/lesson-plans/published-plans";
 import type {
@@ -54,8 +52,6 @@ import {
   type StudentDid,
   type TurnAsked,
 } from "./exchange";
-
-const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
@@ -85,48 +81,16 @@ export type Attempt = {
   widgets: SavedWidget[];
 };
 
-/** The Topic page and each Lesson route make the same decision for this Student. */
-export async function lessonProgress(student: Person) {
-  const [ready, completed] = await Promise.all([
-    lessonsWithPlans(topic),
-    database()
-      .selectDistinct({ lesson: lessonAttempts.lesson })
-      .from(lessonAttempts)
-      .where(
-        and(
-          eq(lessonAttempts.studentId, student.id),
-          eq(lessonAttempts.topic, topic),
-          isNotNull(lessonAttempts.finishedAt),
-        ),
-      ),
-  ]);
-  const finished = new Set(completed.map(({ lesson }) => lesson));
-  return accounting101.lessons.map((_name, index) => {
-    const lesson = index + 1;
-    if (!ready.has(lesson)) return { state: "Closed", ready: false } as const;
-    if (finished.has(lesson))
-      return { state: "Finished", ready: true } as const;
-    return {
-      state: lesson === 1 || finished.has(lesson - 1) ? "Next" : "Closed",
-      ready: true,
-    } as const;
-  });
-}
-
-export async function isOpen(student: Person, lesson: number) {
-  const progress = (await lessonProgress(student))[lesson - 1];
-  return !!progress && progress.state !== "Closed";
-}
-
 /**
  * The Student's attempt at a Lesson. Opening the Lesson for the first time
  * starts it, on the latest version of the Plan.
  */
 export async function attemptAt(
   student: Person,
+  topic: string,
   lesson: number,
 ): Promise<Attempt> {
-  const attempt = await findAttempt(student, lesson);
+  const attempt = await findAttempt(student, topic, lesson);
   if (attempt) return attempt;
 
   const published = await latestPublication(topic, lesson);
@@ -135,7 +99,7 @@ export async function attemptAt(
     .values({ studentId: student.id, topic, lesson, ...published })
     // Two first requests at once: the other one started it.
     .onConflictDoNothing();
-  const started = await findAttempt(student, lesson);
+  const started = await findAttempt(student, topic, lesson);
   if (!started) throw new Error(`Lesson ${lesson} could not be started`);
   return started;
 }
@@ -143,10 +107,11 @@ export async function attemptAt(
 /** Takes a finished Lesson again. Repeated submissions of the same form start one attempt. */
 export async function takeAgain(
   student: Person,
+  topic: string,
   lesson: number,
   finishedNumber: number,
 ) {
-  const latest = await findAttempt(student, lesson);
+  const latest = await findAttempt(student, topic, lesson);
   if (!latest?.finished || latest.number !== finishedNumber) return;
   const published = await latestPublication(topic, lesson);
   await database()
@@ -223,10 +188,11 @@ export function asRecorded(
  */
 export async function goOn(
   student: Person,
+  topic: string,
   lesson: number,
   expectedNumber?: string | null,
 ) {
-  const attempt = await findAttempt(student, lesson);
+  const attempt = await findAttempt(student, topic, lesson);
   if (
     !attempt ||
     attempt.finished ||
@@ -428,6 +394,7 @@ function attemptMoved(error: unknown) {
  */
 export async function leaveAmounts(
   student: Person,
+  topic: string,
   lesson: number,
   sent: AmountsOnScreen,
   expectedNumber?: string | null,
@@ -439,7 +406,7 @@ export async function leaveAmounts(
     (!Number.isInteger(number) || number < 1 || number > 2147483647)
   )
     return;
-  const attempt = await findAttempt(student, lesson, number);
+  const attempt = await findAttempt(student, topic, lesson, number);
   if (!attempt) return;
   const visible = attempt.finished
     ? attempt.widgets
@@ -453,6 +420,7 @@ export async function leaveAmounts(
 
 export async function findAttempt(
   student: Person,
+  topic: string,
   lesson: number,
   number?: number,
 ): Promise<Attempt | undefined> {

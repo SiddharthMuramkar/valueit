@@ -62,13 +62,14 @@ export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
  */
 export async function takeTurn(
   student: Person,
+  topic: string,
   lesson: number,
   asked: TurnAsked,
   amounts: AmountsOnScreen = {},
   expectedNumber?: string | null,
   activeWidget?: string,
 ): Promise<TurnOutcome | undefined> {
-  const attempt = await attemptAt(student, lesson);
+  const attempt = await attemptAt(student, topic, lesson);
   if (expectedNumber && String(attempt.number) !== expectedNumber)
     return undefined;
   // Code marks a pick right or wrong. The Chatbot is told, and explains it.

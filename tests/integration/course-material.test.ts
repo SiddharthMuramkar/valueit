@@ -678,8 +678,8 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
 
   test("editing a piece keeps an amount saved from another tab while the Chatbot works", async () => {
     const student = await madeUpStudent();
-    await takeTurn(student, 1, { kind: "opened" });
-    const built = await takeTurn(student, 1, {
+    await takeTurn(student, "accounting-101", 1, { kind: "opened" });
+    const built = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Show me another balance sheet",
     });
@@ -690,7 +690,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     const duringTurn = vi
       .spyOn(standIn, "teach")
       .mockImplementationOnce(async (turn) => {
-        await leaveAmounts(student, 1, moved);
+        await leaveAmounts(student, "accounting-101", 1, moved);
         return teach(turn);
       });
     onTestFinished(() => {
@@ -698,6 +698,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     });
     await takeTurn(
       student,
+      "accounting-101",
       1,
       {
         kind: "said",
@@ -707,7 +708,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       undefined,
       widget.surfaceId,
     );
-    const saved = (await attemptAt(student, 1)).widgets.find(
+    const saved = (await attemptAt(student, "accounting-101", 1)).widgets.find(
       (w) => w.surfaceId === widget.surfaceId,
     );
     expect(saved?.amounts.loan).toBe(8000);
@@ -728,7 +729,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       teach.mockRestore();
     });
 
-    await takeTurn(student, 1, { kind: "opened" });
+    await takeTurn(student, "accounting-101", 1, { kind: "opened" });
 
     expect(teach).toHaveBeenCalledOnce();
     expect(teach.mock.calls[0][0].passages).toEqual(namedForIdeaOne());
@@ -769,13 +770,13 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
   /** A Student in Lesson 1, which the Chatbot has opened. */
   async function studentInLessonOne() {
     const student = await madeUpStudent();
-    await takeTurn(student, 1, { kind: "opened" });
+    await takeTurn(student, "accounting-101", 1, { kind: "opened" });
     return student;
   }
 
   /** The route's own record of the searches in a Student's attempt at Lesson 1. */
   async function searchesRecorded(student: Person) {
-    const { id } = await attemptAt(student, 1);
+    const { id } = await attemptAt(student, "accounting-101", 1);
     return database()
       .select({
         place: materialSearches.place,
@@ -801,11 +802,11 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
   test("a search the Chatbot asks for runs on the attempt's own Lesson or Topic, and is written to the route's own record", async () => {
     const student = await studentInLessonOne();
 
-    const inLesson = await takeTurn(student, 1, {
+    const inLesson = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search this Lesson for what a shop owes",
     });
-    const inTopic = await takeTurn(student, 1, {
+    const inTopic = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search this Topic for cash",
     });
@@ -868,7 +869,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       });
     onTestFinished(() => teach.mockRestore());
 
-    const exchange = await takeTurn(student, 1, {
+    const exchange = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "What does Lesson 2 say about debt?",
     });
@@ -893,7 +894,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
   test("a fourth search in one turn is refused as over the limit, and the turn still ends", async () => {
     const student = await studentInLessonOne();
 
-    const exchange = await takeTurn(student, 1, {
+    const exchange = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search four times for cash",
     });
@@ -926,7 +927,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
       teach.mockRestore();
     });
 
-    const exchange = await takeTurn(student, 1, {
+    const exchange = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search this Lesson for cash",
     });
@@ -954,7 +955,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
 
     // Neon also uses timers. Exercise the real deadline so its pending writes
     // can finish after the app gives up on Voyage.
-    const turn = await takeTurn(student, 1, {
+    const turn = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search this Topic for cash",
     });
@@ -971,7 +972,7 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
 
   test("a search whose reach holds no passage comes back nothing found, and is recorded", async () => {
     const student = await studentInLessonOne();
-    const attempt = await attemptAt(student, 1);
+    const attempt = await attemptAt(student, "accounting-101", 1);
     const empty = `made-up-${randomUUID().slice(0, 8)}`;
 
     const search = searchesFor(
@@ -1018,9 +1019,9 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     const student = await studentInLessonOne();
     const said =
       "I am Maya Fernandes, maya@example.test, and I run a coffee cart";
-    await takeTurn(student, 1, { kind: "said", words: said });
+    await takeTurn(student, "accounting-101", 1, { kind: "said", words: said });
 
-    const exchange = await takeTurn(student, 1, {
+    const exchange = await takeTurn(student, "accounting-101", 1, {
       kind: "said",
       words: "Search this Topic for cash",
     });

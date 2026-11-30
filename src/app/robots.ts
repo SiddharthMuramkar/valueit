@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
+import { topics } from "@/course/course";
 import { absoluteUrl } from "@/site/seo/metadata";
 
 /** The signed-in areas and the sign-in pages: nothing for a search engine. */
 const privatePaths = [
   "/admin",
-  "/accounting-101",
+  ...topics.map(({ key }) => `/${key}`),
+  "/notes",
   "/waiting",
   "/sign-in",
   "/api",

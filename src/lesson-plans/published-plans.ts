@@ -1,5 +1,15 @@
 // Lesson attempts read published Plans and their pinned course material from Neon.
-import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import type { Passage } from "@/course-material/passage";
 import { sha256 } from "@/course-material/passage";
 import {
@@ -131,15 +141,23 @@ export function replacedQuestions(
 
 /** A deployment is the only way a new Lesson becomes available. */
 export async function lessonsWithPlans(topic: string) {
-  const published = await database()
-    .selectDistinct({ lesson: lessonPlanVersions.lesson })
+  const published = await lessonsWithPlansIn([topic]);
+  return new Set(published.map(({ lesson }) => lesson));
+}
+
+/** Each Lesson of these Topics with a published Plan, as its Topic and number. */
+export function lessonsWithPlansIn(topics: readonly string[]) {
+  return database()
+    .selectDistinct({
+      topic: lessonPlanVersions.topic,
+      lesson: lessonPlanVersions.lesson,
+    })
     .from(lessonPlanPublications)
     .innerJoin(
       lessonPlanVersions,
       eq(lessonPlanVersions.id, lessonPlanPublications.versionId),
     )
-    .where(eq(lessonPlanVersions.topic, topic));
-  return new Set(published.map(({ lesson }) => lesson));
+    .where(inArray(lessonPlanVersions.topic, [...topics]));
 }
 
 export async function latestPlanVersion(topic: string, lesson: number) {

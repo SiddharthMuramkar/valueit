@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { requireApproved } from "@/access/access";
-import { lessonNumber } from "@/course/accounting-101";
+import { lessonNumber, topicCalled } from "@/course/course";
+import { isOpen } from "@/course/progress";
 import { attemptHeader, longestMessage } from "@/lesson-attempts/exchange";
-import { isOpen } from "@/lesson-attempts/lesson-attempts";
 import { takeTurn } from "@/lesson-turn/lesson-turn";
 import { amountsOnScreen } from "@/widgets/amounts";
 
@@ -43,11 +43,15 @@ export const maxDuration = 800;
 /** The Lesson turn: the one route for everything that calls the Chatbot. */
 export async function POST(
   request: Request,
-  { params }: RouteContext<"/accounting-101/[lesson]/turn">,
+  { params }: RouteContext<"/[topic]/[lesson]/turn">,
 ) {
+  const named = await params;
+  const topic = topicCalled(named.topic);
+  // A broken link that names no Topic gets a plain 404, as on the Topic page.
+  if (!topic) return new Response(null, { status: 404 });
   const student = await requireApproved();
-  const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !(await isOpen(student, lesson)))
+  const lesson = lessonNumber(topic, named.lesson);
+  if (!lesson || !(await isOpen(student, topic.key, lesson)))
     return new Response(null, { status: 404 });
 
   const asked = turnRequest.safeParse(await request.json().catch(() => null));
@@ -56,6 +60,7 @@ export async function POST(
   const { did, amounts } = asked.data;
   const outcome = await takeTurn(
     student,
+    topic.key,
     lesson,
     did,
     amounts,

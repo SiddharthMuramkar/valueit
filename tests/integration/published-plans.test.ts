@@ -15,6 +15,7 @@ import { publishPlans } from "@/lesson-plans/publish-plans";
 import {
   latestPublication,
   lessonsWithPlans,
+  lessonsWithPlansIn,
 } from "@/lesson-plans/published-plans";
 import { testCopy } from "../made-up-accounts";
 import {
@@ -118,6 +119,10 @@ testWithDatabase(
       expect(await lessonsWithPlans(topic)).toEqual(new Set());
       await publishPlans(folder);
       expect(await lessonsWithPlans(topic)).toEqual(new Set([1]));
+      // Asked across Topics, as the Course's order asks, it says the same.
+      expect(await lessonsWithPlansIn([topic, `not-${topic}`])).toEqual([
+        { topic, lesson: 1 },
+      ]);
       const { planVersionId } = await latestPublication(topic, 1);
       expect(
         await sql`select material_version_id from lesson_plan_versions where id = ${planVersionId}`,

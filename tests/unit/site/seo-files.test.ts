@@ -8,6 +8,7 @@ import { expect, test } from "vitest";
 import manifest from "@/app/manifest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { topics } from "@/course/course";
 import { publicPaths, routes, siteUrl } from "@/site/content/routes";
 import { palette } from "@/site/seo/palette";
 
@@ -44,6 +45,13 @@ test("robots.txt allows the site and disallows the private areas", () => {
     expect(publicPaths.some((open) => open.startsWith(path))).toBe(false);
   }
   expect(map).toBe(`${siteUrl}/sitemap.xml`);
+});
+
+test("robots.txt keeps search engines out of every Topic's Lessons and the Notes", () => {
+  const [rule] = [robots().rules].flat();
+  const disallow = [rule.disallow ?? []].flat();
+  for (const topic of topics) expect(disallow).toContain(`/${topic.key}`);
+  expect(disallow).toContain("/notes");
 });
 
 test("the manifest's colours are the palette's", () => {

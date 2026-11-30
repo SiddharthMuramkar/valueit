@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { passageSetting } from "../src/ai-services/embedding-settings.ts";
 import { madeUpVector } from "../src/ai-services/stand-in-vectors.ts";
 import { passageDigest, sha256 } from "../src/course-material/passage.ts";
@@ -6,40 +7,74 @@ import type { WrittenPassageList } from "../src/course-material/passage-list.ts"
 import { testCopy } from "./made-up-accounts.ts";
 
 /**
- * The made-up course material every test copy holds for Accounting 101: one
- * made-up passage under each reference the Lesson Plans name, all taken from
- * `tests/fixtures/lesson-material.txt`, which the test copy's private bucket
- * holds under its digest. Each passage has the vector the scripted stand-in
- * for Voyage gives its text, as the import would make with the stand-in.
+ * The made-up course material every test copy holds, one passage list for each
+ * Topic with Lesson Plans, named for the Topic: one made-up passage under each
+ * reference its Plans name, all taken from `tests/fixtures/lesson-material.txt`,
+ * which the test copy's private bucket holds under its digest. Each passage has
+ * the vector the scripted stand-in for Voyage gives its text, as the import
+ * would make with the stand-in.
  */
-const listFile = new URL(
-  "./fixtures/course-material/accounting-101.json",
-  import.meta.url,
-);
+const listFolder = new URL("./fixtures/course-material/", import.meta.url);
+const listFile = new URL("accounting-101.json", listFolder);
 const sourceFile = new URL("./fixtures/lesson-material.txt", import.meta.url);
 
-/** The made-up passage list, as written. */
+/** Accounting 101's made-up passage list, as written. */
 export function madeUpMaterial(): WrittenPassageList {
   return JSON.parse(readFileSync(listFile, "utf8"));
 }
 
 /**
- * Puts the made-up material in place as a published version, as an import of
- * the made-up passage list would. Refuses anything but a test copy.
+ * Puts Accounting 101's made-up material in place as a published version, as
+ * an import of its made-up passage list would, under another Topic when one is
+ * named. Refuses anything but a test copy.
  */
 export async function putMadeUpMaterialInPlace(
   databaseUrl: string,
   topic?: string,
 ) {
-  const sql = await testCopy(databaseUrl);
   const list = madeUpMaterial();
   if (topic) list.topic = topic;
+  await putListInPlace(await testCopy(databaseUrl), listFile, list, !!topic);
+}
+
+/**
+ * Puts every made-up passage list in place, each as one published version of
+ * its Topic's material, as imports of them would. Refuses anything but a test
+ * copy. Plans are published after this, so each finds its passages.
+ */
+export async function putAllMadeUpMaterialInPlace(databaseUrl: string) {
+  const sql = await testCopy(databaseUrl);
+  const names = readdirSync(listFolder).filter((name) =>
+    name.endsWith(".json"),
+  );
+  for (const name of names.sort()) {
+    const file = new URL(name, listFolder);
+    const list: WrittenPassageList = JSON.parse(readFileSync(file, "utf8"));
+    if (`${list.topic}.json` !== name) {
+      throw new Error(
+        `${name} must hold the passages of the Topic it is named for, not ${list.topic}`,
+      );
+    }
+    await putListInPlace(sql, file, list, false);
+  }
+}
+
+/**
+ * Puts one passage list in place. A list given another Topic than its file
+ * says is kept under the digest of the list as given.
+ */
+async function putListInPlace(
+  sql: Awaited<ReturnType<typeof testCopy>>,
+  listAt: URL,
+  list: WrittenPassageList,
+  renamed: boolean,
+) {
   const files = [
     { file: sourceFile, name: "lesson-material.txt" },
-    { file: listFile, name: "accounting-101.json" },
+    { file: listAt, name: basename(listAt.pathname) },
   ].map(({ file, name }) => {
     const digest = sha256(
-      file === listFile && topic ? JSON.stringify(list) : readFileSync(file),
+      file === listAt && renamed ? JSON.stringify(list) : readFileSync(file),
     );
     return { name, origin: `Made up for tests: ${file.pathname}`, digest };
   });
@@ -128,6 +163,6 @@ export async function removeMadeUpTopic(databaseUrl: string, topic: string) {
 if (import.meta.main) {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required");
-  await putMadeUpMaterialInPlace(databaseUrl);
+  await putAllMadeUpMaterialInPlace(databaseUrl);
   console.log("The made-up course material is in place.");
 }

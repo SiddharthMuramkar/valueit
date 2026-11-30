@@ -7,7 +7,7 @@ test("a Production build gives the Lesson turn the most time Vercel Pro allows o
     readFileSync(".next/server/functions-config-manifest.json", "utf8"),
   );
 
-  expect(functions["/accounting-101/[lesson]/turn"]).toMatchObject({
+  expect(functions["/[topic]/[lesson]/turn"]).toMatchObject({
     maxDuration: 800,
   });
 });

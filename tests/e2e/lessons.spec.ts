@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
+import { topics } from "../../src/course/course";
+import { publishPlan } from "../../src/lesson-plans/published-plans";
 import { enterAs, rowOf, stateOf, test } from "./made-up-people";
 
 test.skip(
@@ -25,6 +28,16 @@ const lessons = [
 ];
 
 const lessonOne = "/accounting-101/1";
+
+/**
+ * A Topic with no Lesson titles yet, taken from the list: titles arrive one
+ * Topic at a time, so no test names the one it expects to be without.
+ */
+function topicWithNoLessons() {
+  const topic = topics.find(({ lessons }) => !lessons.length);
+  if (!topic) throw new Error("Every Topic has its Lessons");
+  return topic;
+}
 
 /** What the scripted stand-in says when it opens Lesson 1. */
 const opening =
@@ -118,6 +131,143 @@ test("a closed Lesson stays closed, even to its direct address", async ({
   // An address that names no Lesson leads nowhere.
   const response = await page.goto("/accounting-101/13");
   expect(response?.status()).toBe(404);
+});
+
+test("an address that names no Topic, or a Topic with no Lessons yet, leads nowhere", async ({
+  page,
+}) => {
+  const { key } = topicWithNoLessons();
+  await enterAs(page, "student@example.test");
+
+  for (const address of [
+    "/no-such-topic",
+    "/no-such-topic/1",
+    `/${key}`,
+    `/${key}/1`,
+  ]) {
+    const response = await page.goto(address);
+    expect(response?.status(), address).toBe(404);
+  }
+  for (const address of ["/no-such-topic/1/turn", `/${key}/1/turn`]) {
+    const turn = await page.request.post(address, {
+      data: { did: { kind: "opened" } },
+    });
+    expect(turn.status(), address).toBe(404);
+  }
+});
+
+for (const [who, email, sentTo] of [
+  ["a signed-out visitor", undefined, "/sign-in"],
+  ["a person awaiting approval", "awaiting@example.test", "/waiting"],
+] as const) {
+  test(`${who} gets the plain 404 for an address that names no Topic, and is turned away from every address of a known Topic`, async ({
+    page,
+  }) => {
+    if (email) await enterAs(page, email);
+    const { key } = topicWithNoLessons();
+
+    // An unknown Topic holds nothing private, so a broken link is a 404.
+    for (const address of ["/no-such-topic", "/no-such-topic/1"]) {
+      const response = await page.goto(address);
+      expect(response?.status(), address).toBe(404);
+      await expect(page).toHaveURL(address);
+    }
+    // What a known Topic holds, even that it has no Lessons, is not for them.
+    for (const address of [`/${key}`, `/${key}/1`, "/accounting-101/13"]) {
+      await page.goto(address);
+      await expect(page, address).toHaveURL(sentTo);
+    }
+    for (const action of ["turn", "go-on", "amounts"]) {
+      const unknown = await page.request.post(`/no-such-topic/1/${action}`, {
+        data: {},
+        maxRedirects: 0,
+      });
+      expect(unknown.status(), action).toBe(404);
+      for (const lesson of [`/${key}/1`, "/accounting-101/13"]) {
+        const known = await page.request.post(`${lesson}/${action}`, {
+          data: {},
+          maxRedirects: 0,
+        });
+        expect(known.status(), `${lesson}/${action}`).toBe(307);
+        expect(known.headers().location).toBe(sentTo);
+      }
+    }
+  });
+}
+
+test("the Topic page leads to every Topic that has Lessons, beside the one list of its Lessons", async ({
+  page,
+}) => {
+  await enterAs(page, "student@example.test");
+
+  const named = page.getByRole("navigation", { name: "Topics" });
+  await expect(named.getByRole("link")).toHaveText(
+    topics.filter(({ lessons }) => lessons.length).map(({ name }) => name),
+  );
+  await expect(
+    named.getByRole("link", { name: "Accounting 101" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("list", { name: "Lessons" })).toHaveCount(1);
+});
+
+test("the owner may open a published Lesson that is closed to Students, and the Topic page says so", async ({
+  enterAsSomeoneNew,
+  newStudent,
+}) => {
+  // A published third Lesson, which no Student can reach before the second.
+  const plan = `${readFileSync(
+    "tests/fixtures/lesson-plans/made-up-lesson.md",
+    "utf8",
+  ).replace(
+    "Made-up Topic, Lesson 1",
+    "Accounting 101, Lesson 3",
+  )}\n<!-- ${randomUUID()} -->\n`;
+  const version = await publishPlan("accounting-101", 3, plan);
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  try {
+    // An owner of this test's own, who has finished nothing.
+    const owner = await enterAsSomeoneNew();
+    await sql`
+      UPDATE people SET access = 'approved', is_owner = true
+      WHERE email = ${owner.email} AND id LIKE 'stand-in:%'
+    `;
+    await owner.page.goto("/admin");
+    for (const { name } of topics.filter(({ lessons }) => lessons.length)) {
+      await expect(owner.page.getByRole("link", { name })).toBeVisible();
+    }
+    await owner.page.getByRole("link", { name: "Accounting 101" }).click();
+    await expect(owner.page).toHaveURL("/accounting-101");
+
+    const third = owner.page
+      .getByRole("list", { name: "Lessons" })
+      .getByRole("listitem")
+      .nth(2);
+    await expect(third).toContainText("Closed");
+    await expect(third).toContainText(
+      "Closed to Students. You may open it as the owner.",
+    );
+    await third.getByRole("link", { name: lessons[2] }).click();
+    await expect(owner.page).toHaveURL("/accounting-101/3");
+    await expect(conversationOn(owner.page)).toContainText("Scripted reply 1");
+
+    // To a Student it stays closed, with no link. Their Topic page opened
+    // before the Lesson was published, so it is loaded again.
+    const { page } = newStudent;
+    await page.goto("/accounting-101");
+    const forStudent = page
+      .getByRole("list", { name: "Lessons" })
+      .getByRole("listitem")
+      .nth(2);
+    await expect(forStudent).not.toContainText("This Lesson is not ready yet.");
+    await expect(forStudent).toContainText("Closed");
+    await expect(forStudent.getByRole("link")).toHaveCount(0);
+    await expect(forStudent).not.toContainText("Closed to Students");
+    await page.goto("/accounting-101/3");
+    await expect(page).toHaveURL("/accounting-101");
+  } finally {
+    await sql`DELETE FROM lesson_attempts WHERE plan_version_id = ${version.id}`;
+    await sql`DELETE FROM lesson_plan_versions WHERE id = ${version.id}`;
+  }
 });
 
 test("on opening Lesson 1, the Chatbot speaks first", async ({

@@ -1,8 +1,8 @@
 import "./lesson-screen.css";
 import Link from "next/link";
-import { takeLessonAgain } from "@/app/accounting-101/[lesson]/take-again";
+import { takeLessonAgain } from "@/app/[topic]/[lesson]/take-again";
 import { Button } from "@/components/ui/button";
-import { accounting101 } from "@/course/accounting-101";
+import { topicCalled } from "@/course/course";
 import {
   type Attempt,
   hasOpenedIdea,
@@ -31,7 +31,7 @@ export function LessonScreen({
   archived?: boolean;
 }) {
   const { idea, plan, finished } = attempt;
-  const topicAddress = `/${accounting101.slug}`;
+  const topicAddress = `/${attempt.topic}`;
   const lessonAddress = `${topicAddress}/${lesson}`;
   const visible = widgetsOnScreen(attempt.widgets);
 
@@ -44,7 +44,7 @@ export function LessonScreen({
           href={topicAddress}
           className="text-muted-foreground underline-offset-4 hover:underline"
         >
-          ← {accounting101.name}
+          ← {topicCalled(attempt.topic)?.name}
         </Link>
         <h1 className="font-medium">
           Lesson {lesson}: {plan.title}
@@ -80,7 +80,14 @@ export function LessonScreen({
               </details>
             )}
             {finished && (
-              <form action={takeLessonAgain.bind(null, lesson, attempt.number)}>
+              <form
+                action={takeLessonAgain.bind(
+                  null,
+                  attempt.topic,
+                  lesson,
+                  attempt.number,
+                )}
+              >
                 <Button type="submit" variant="outline">
                   Take again
                 </Button>

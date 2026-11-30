@@ -6,6 +6,7 @@ import {
 } from "@/access/access";
 import { SignOut } from "@/components/sign-out";
 import { Button, buttonLook } from "@/components/ui/button";
+import { topics } from "@/course/course";
 import { type Import, imports } from "@/course-material/import";
 import { sourceFileList } from "@/course-material/source-files";
 import { addFile, approvePerson, removePerson, startImport } from "./actions";
@@ -47,9 +48,17 @@ export default async function AdminPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-bold tracking-tight">Admin</h1>
         <nav className="flex items-center gap-4">
-          <Link href="/accounting-101" className="font-semibold underline">
-            Accounting 101
-          </Link>
+          {topics
+            .filter(({ lessons }) => lessons.length > 0)
+            .map(({ key, name }) => (
+              <Link
+                key={key}
+                href={`/${key}`}
+                className="font-semibold underline"
+              >
+                {name}
+              </Link>
+            ))}
           <SignOut />
         </nav>
       </header>

@@ -6,6 +6,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { topics } from "@/course/course";
 import { navRoutes, publicPaths, routes, siteUrl } from "@/site/content/routes";
 import { sitemapEntries } from "@/site/seo/sitemap";
 
@@ -13,10 +14,11 @@ const repoRoot = join(import.meta.dirname, "../../../..");
 const titleLimit = 60;
 const descriptionLimit = 155;
 
-/** Areas that belong to signed-in screens (tickets #38 to #50). */
+/** Areas that belong to signed-in screens (tickets #38 to #50), every Topic's among them. */
 const privateAreas = [
   "/admin",
-  "/accounting-101",
+  ...topics.map((topic) => `/${topic.key}`),
+  "/notes",
   "/waiting",
   "/api",
   "/sign-in",

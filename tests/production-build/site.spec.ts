@@ -55,6 +55,17 @@ test("the share picture a page names answers a signed-out visitor", async ({
   expect(response.headers()["content-type"]).toMatch(/^image\/png/);
 });
 
+for (const path of ["/widgets/typo", "/course/no-such-page"]) {
+  test(`a broken link below a public page, ${path}, answers a signed-out visitor with the public 404`, async ({
+    request,
+  }) => {
+    // It names no Topic, so nothing private is there to keep behind sign-in.
+    const response = await request.get(path, { maxRedirects: 0 });
+
+    expect(response.status()).toBe(404);
+  });
+}
+
 test("a private page still sends a signed-out visitor to sign in", async ({
   page,
 }) => {

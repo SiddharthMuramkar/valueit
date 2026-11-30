@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { requireApproved } from "@/access/access";
-import { lessonNumber } from "@/course/accounting-101";
+import { lessonNumber, topicCalled } from "@/course/course";
+import { isOpen } from "@/course/progress";
 import { attemptHeader } from "@/lesson-attempts/exchange";
-import { isOpen, leaveAmounts } from "@/lesson-attempts/lesson-attempts";
+import { leaveAmounts } from "@/lesson-attempts/lesson-attempts";
 import { amountsOnScreen } from "@/widgets/amounts";
 
 const amountsRequest = z.object({ amounts: amountsOnScreen });
@@ -13,11 +14,15 @@ const amountsRequest = z.object({ amounts: amountsOnScreen });
  */
 export async function POST(
   request: Request,
-  { params }: RouteContext<"/accounting-101/[lesson]/amounts">,
+  { params }: RouteContext<"/[topic]/[lesson]/amounts">,
 ) {
+  const named = await params;
+  const topic = topicCalled(named.topic);
+  // A broken link that names no Topic gets a plain 404, as on the Topic page.
+  if (!topic) return new Response(null, { status: 404 });
   const student = await requireApproved();
-  const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !(await isOpen(student, lesson)))
+  const lesson = lessonNumber(topic, named.lesson);
+  if (!lesson || !(await isOpen(student, topic.key, lesson)))
     return new Response(null, { status: 404 });
 
   const sent = amountsRequest.safeParse(await request.json().catch(() => null));
@@ -25,6 +30,7 @@ export async function POST(
 
   await leaveAmounts(
     student,
+    topic.key,
     lesson,
     sent.data.amounts,
     request.headers.get(attemptHeader),

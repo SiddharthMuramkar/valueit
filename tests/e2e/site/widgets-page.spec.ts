@@ -238,6 +238,24 @@ test.describe("the index bar, 1180 wide", () => {
     );
   });
 
+  test("moving focus along it leaves the page where it is", async ({
+    page,
+  }) => {
+    await page.goto("/widgets");
+    await settle(page);
+    await scrollTo(sampleNamed(page, widgetsPage.balanceSheet.name));
+    await expect(bar(page)).toBeVisible();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const links = bar(page).getByRole("link");
+    await links.nth(2).focus();
+    await page.keyboard.press("Tab");
+    await expect(links.nth(3)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(links.nth(2)).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    await expect(bar(page)).toBeVisible();
+  });
+
   test("fits its seven names on a 64rem page, and the page does not scroll sideways", async ({
     page,
   }) => {

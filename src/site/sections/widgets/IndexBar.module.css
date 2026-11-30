@@ -55,6 +55,15 @@
   color: var(--color-ink-quiet);
   text-decoration-line: none;
   white-space: nowrap;
+  /* Room inside for the ring, given back outside, so the names keep their
+     places. */
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+  /* The root's scroll padding covers the bar, so a browser would scroll to
+     uncover a name it focuses, and the bar, stuck, never moves: each Tab
+     along it would carry the page up. Pulled in by the bar's height, a name
+     counts as in view where it stands. */
+  scroll-margin-block-start: calc(-1 * var(--index-bar-height));
 }
 
 @media (hover: hover) {
@@ -72,7 +81,7 @@
 .link[aria-current="location"]::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline: var(--s2);
   inset-block-end: -1px;
   border-block-end: 2px solid currentColor;
 }

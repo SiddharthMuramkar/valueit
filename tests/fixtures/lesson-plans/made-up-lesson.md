@@ -119,8 +119,8 @@ company · owner · lender · equity · debt
 
 ## Damodaran's material behind this Lesson
 
-| Idea | Source | What it holds |
-| --- | --- | --- |
-| 1 | Foundations of Finance Class, Session 2 | debt and equity as the two ways to fund a business |
-| 2 | Foundations of Finance Class, Session 2 | debt as a contractual commitment; equity as a residual claim |
-| 3 | Session 1, slide 5 | the balance sheet's groups |
+| Idea | Source | What it holds | Passages |
+| --- | --- | --- | --- |
+| 1 | Foundations of Finance Class, Session 2 | debt and equity as the two ways to fund a business | `foundations/s2/two-ways-to-fund` |
+| 2 | Foundations of Finance Class, Session 2 | debt as a contractual commitment; equity as a residual claim | `foundations/s2/debt-and-equity-claims` |
+| 3 | Session 1, slide 5 | the balance sheet's groups | `accounting/s1/slide-5` |

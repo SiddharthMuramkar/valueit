@@ -4,14 +4,31 @@
 // Every function here takes the Student and reads only that Student's records,
 // so no request can reach another Student's conversation.
 
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Person } from "@/access/access";
 import { accounting101 } from "@/course/accounting-101";
-import { database } from "@/db/database";
-import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
+import { database, inTransaction } from "@/db/database";
+import {
+  exchanges,
+  lessonAttempts,
+  lessonPlanVersions,
+  notes,
+} from "@/db/schema";
 import {
   correctionsSince,
   latestPublication,
+  lessonsWithPlans,
   readPlan,
 } from "@/lesson-plans/published-plans";
 import type {
@@ -19,15 +36,18 @@ import type {
   LessonPlan,
   TestIntuition,
 } from "@/lesson-plans/read-lesson-plan";
+import { updateStudentNote } from "@/student-notes/student-notes";
 import type { AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import {
   saveAmountSet,
   saveAmountsLeft,
   saveBuilt,
+  widgetsOnScreen,
   widgetsSavedWith,
 } from "@/widgets/saved-widgets";
 import {
   type Exchange,
+  hasOpened,
   mayGoOn,
   type Picked,
   picksOn,
@@ -39,12 +59,19 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
+  startedAt: Date;
+  /** The Topic and the Lesson it is an attempt at. */
+  topic: string;
+  lesson: number;
+  number: number;
   versionId: string;
   corrections: Awaited<ReturnType<typeof correctionsSince>>;
   /** The pinned Plan, including any correction adopted on a turn. */
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
+  /** The version of the course material that Plan rests on. */
+  materialVersionId: string | null;
   /** The idea the Student is on. */
   idea: Idea;
   /**
@@ -58,12 +85,37 @@ export type Attempt = {
   widgets: SavedWidget[];
 };
 
-/**
- * Lesson 1 is open to every approved Student. Each later Lesson is to open
- * when the one before is finished; until that is built, they stay closed.
- */
-export function isOpen(lesson: number) {
-  return lesson === 1;
+/** The Topic page and each Lesson route make the same decision for this Student. */
+export async function lessonProgress(student: Person) {
+  const [ready, completed] = await Promise.all([
+    lessonsWithPlans(topic),
+    database()
+      .selectDistinct({ lesson: lessonAttempts.lesson })
+      .from(lessonAttempts)
+      .where(
+        and(
+          eq(lessonAttempts.studentId, student.id),
+          eq(lessonAttempts.topic, topic),
+          isNotNull(lessonAttempts.finishedAt),
+        ),
+      ),
+  ]);
+  const finished = new Set(completed.map(({ lesson }) => lesson));
+  return accounting101.lessons.map((_name, index) => {
+    const lesson = index + 1;
+    if (!ready.has(lesson)) return { state: "Closed", ready: false } as const;
+    if (finished.has(lesson))
+      return { state: "Finished", ready: true } as const;
+    return {
+      state: lesson === 1 || finished.has(lesson - 1) ? "Next" : "Closed",
+      ready: true,
+    } as const;
+  });
+}
+
+export async function isOpen(student: Person, lesson: number) {
+  const progress = (await lessonProgress(student))[lesson - 1];
+  return !!progress && progress.state !== "Closed";
 }
 
 /**
@@ -88,12 +140,30 @@ export async function attemptAt(
   return started;
 }
 
+/** Takes a finished Lesson again. Repeated submissions of the same form start one attempt. */
+export async function takeAgain(
+  student: Person,
+  lesson: number,
+  finishedNumber: number,
+) {
+  const latest = await findAttempt(student, lesson);
+  if (!latest?.finished || latest.number !== finishedNumber) return;
+  const published = await latestPublication(topic, lesson);
+  await database()
+    .insert(lessonAttempts)
+    .values({
+      studentId: student.id,
+      topic,
+      lesson,
+      number: finishedNumber + 1,
+      ...published,
+    })
+    .onConflictDoNothing();
+}
+
 /** Whether the Chatbot has opened the idea the Student is on. */
 export function hasOpenedIdea({ idea, conversation }: Attempt) {
-  return conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }
 
 /**
@@ -151,48 +221,83 @@ export function asRecorded(
  * attempt. Refused, returning false, until the idea's Test intuition is
  * right, or, for an idea with none, until the Chatbot has opened it.
  */
-export async function goOn(student: Person, lesson: number) {
+export async function goOn(
+  student: Person,
+  lesson: number,
+  expectedNumber?: string | null,
+) {
   const attempt = await findAttempt(student, lesson);
-  if (!attempt || attempt.finished) return false;
+  if (
+    !attempt ||
+    attempt.finished ||
+    (expectedNumber && expectedNumber !== String(attempt.number))
+  )
+    return false;
   if (!mayGoOn(attempt.idea, attempt.conversation)) return false;
 
-  const last = attempt.idea.number === attempt.plan.ideas.length;
+  const fromHere = and(
+    eq(lessonAttempts.id, attempt.id),
+    eq(lessonAttempts.currentIdea, attempt.idea.number),
+    eq(lessonAttempts.planVersionId, attempt.versionId),
+    isNull(lessonAttempts.finishedAt),
+  );
+  if (attempt.idea.number < attempt.plan.ideas.length) {
+    const moved = await database()
+      .update(lessonAttempts)
+      .set({ currentIdea: attempt.idea.number + 1 })
+      .where(fromHere)
+      .returning({ id: lessonAttempts.id });
+    return moved.length > 0;
+  }
+
   if (
-    last &&
     !attempt.plan.testIntuitions.every((question) =>
       picksOn(question.number, attempt.conversation).some((pick) => pick.right),
     )
   )
     return false;
-  const moved = await database()
-    .update(lessonAttempts)
-    .set(
-      last
-        ? { finishedAt: new Date() }
-        : { currentIdea: attempt.idea.number + 1 },
-    )
-    .where(
-      and(
-        eq(lessonAttempts.id, attempt.id),
-        // Pressed twice, or in two tabs: the Student goes on once.
-        eq(lessonAttempts.currentIdea, attempt.idea.number),
-        eq(lessonAttempts.planVersionId, attempt.versionId),
-        isNull(lessonAttempts.finishedAt),
-      ),
-    )
-    .returning({ id: lessonAttempts.id });
-  return moved.length > 0;
+
+  return inTransaction(async (db) => {
+    // Serialize finishes per Student so concurrent Lessons both build on the
+    // last committed note. Other Students and ordinary turns need no lock.
+    await db.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('student_notes'), hashtext(${student.id}))`,
+    );
+    const [finished] = await db
+      .update(lessonAttempts)
+      .set({ finishedAt: sql`clock_timestamp()` })
+      .where(fromHere)
+      .returning({ at: lessonAttempts.finishedAt });
+    if (!finished?.at) return false;
+    const finishedAt = finished.at;
+    // Neon normally closes an idle transaction after five minutes. Allow
+    // the note call the same window as the Go on route.
+    await db.execute(
+      sql`SET LOCAL idle_in_transaction_session_timeout = '800s'`,
+    );
+    try {
+      // A savepoint keeps a failed note write from rolling back completion.
+      await db.transaction((savepoint) =>
+        updateStudentNote(savepoint, student, attempt.conversation, finishedAt),
+      );
+    } catch {
+      console.warn(
+        "Could not update the Student's note after finishing the Lesson.",
+      );
+    }
+    return true;
+  });
 }
 
 /** A turn that has ended, as it is saved. */
-export type EndedTurn = Omit<Exchange, "widget" | "planChanged"> & {
+export type EndedTurn = Omit<Exchange, "place" | "widget" | "planChanged"> & {
   /** The reply exactly as the model wrote it. */
   replyAsWritten: string;
   /** The amounts on each Widget on screen, as the Chatbot was given them. */
   given: AmountsOnScreen;
   /** Each Widget the reply built. */
   built: SavedWidget[];
-  /** The corrected idea taught on this turn, when a correction was due. */
+  /** Where the corrected attempt resumes, when this turn adopts a new Plan. */
   correctedIdea?: number;
 };
 
@@ -205,8 +310,10 @@ export async function saveExchange(
   attempt: Attempt,
   {
     did,
+    ended,
     idea,
     reply,
+    citations,
     amountsSet,
     replyAsWritten,
     given,
@@ -215,13 +322,17 @@ export async function saveExchange(
   }: EndedTurn,
 ): Promise<Exchange | undefined> {
   const exchange = {
+    place: attempt.conversation.length + 1,
     idea,
     did,
+    ended,
     reply,
+    citations,
     amountsSet,
   };
   const correction = correctedIdea !== undefined && attempt.corrections.at(-1);
   const db = database();
+  const later = alias(lessonAttempts, "later_attempt");
   const samePosition = db
     .select({ id: lessonAttempts.id })
     .from(lessonAttempts)
@@ -231,7 +342,23 @@ export async function saveExchange(
         eq(lessonAttempts.planVersionId, attempt.versionId),
         eq(lessonAttempts.currentIdea, attempt.idea.number),
         attempt.finished
-          ? isNotNull(lessonAttempts.finishedAt)
+          ? and(
+              isNotNull(lessonAttempts.finishedAt),
+              // A slow turn on the finished attempt may have outlived a retake.
+              notExists(
+                db
+                  .select({ id: later.id })
+                  .from(later)
+                  .where(
+                    and(
+                      eq(later.studentId, lessonAttempts.studentId),
+                      eq(later.topic, lessonAttempts.topic),
+                      eq(later.lesson, lessonAttempts.lesson),
+                      gt(later.number, lessonAttempts.number),
+                    ),
+                  ),
+              ),
+            )
           : isNull(lessonAttempts.finishedAt),
       ),
     )
@@ -242,13 +369,22 @@ export async function saveExchange(
         // A stale tab cannot append to an idea or version the Student has left.
         // A missing id makes the whole batch roll back, including its Widgets.
         attemptId: sql`(${samePosition})`,
-        place: attempt.conversation.length + 1,
         ...exchange,
         replyAsWritten,
+        builtWidgets: built,
         amounts: given,
       }),
       ...(correction
         ? [
+            db
+              .update(notes)
+              .set({ planVersionId: attempt.versionId })
+              .where(
+                and(
+                  eq(notes.attemptId, attempt.id),
+                  isNull(notes.planVersionId),
+                ),
+              ),
             db
               .update(lessonAttempts)
               .set({
@@ -259,8 +395,10 @@ export async function saveExchange(
               .where(eq(lessonAttempts.id, attempt.id)),
           ]
         : []),
+      ...built.map((widget) =>
+        saveBuilt(attempt.id, widget, Object.hasOwn(given, widget.surfaceId)),
+      ),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
-      ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
   } catch (error) {
     if (attemptMoved(error)) return undefined;
@@ -292,25 +430,47 @@ export async function leaveAmounts(
   student: Person,
   lesson: number,
   sent: AmountsOnScreen,
+  expectedNumber?: string | null,
 ) {
-  const attempt = await findAttempt(student, lesson);
-  if (attempt) await saveAmountsLeft(attempt.id, attempt.widgets, sent);
+  // Saving may finish after Take again. Apply the move to its original attempt.
+  const number = expectedNumber == null ? undefined : Number(expectedNumber);
+  if (
+    number !== undefined &&
+    (!Number.isInteger(number) || number < 1 || number > 2147483647)
+  )
+    return;
+  const attempt = await findAttempt(student, lesson, number);
+  if (!attempt) return;
+  const visible = attempt.finished
+    ? attempt.widgets
+    : widgetsOnScreen(attempt.widgets);
+  for (const widget of visible) {
+    if (Object.hasOwn(sent, widget.surfaceId)) {
+      await saveAmountsLeft(attempt.id, [widget], sent);
+    }
+  }
 }
 
-async function findAttempt(
+export async function findAttempt(
   student: Person,
   lesson: number,
+  number?: number,
 ): Promise<Attempt | undefined> {
   const db = database();
   const [found] = await db
     .select({
       id: lessonAttempts.id,
+      startedAt: lessonAttempts.startedAt,
+      topic: lessonAttempts.topic,
+      lesson: lessonAttempts.lesson,
+      number: lessonAttempts.number,
       currentIdea: lessonAttempts.currentIdea,
       versionId: lessonPlanVersions.id,
       planTopic: lessonPlanVersions.topic,
       publication: lessonAttempts.publicationNumber,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
     })
     .from(lessonAttempts)
     .innerJoin(
@@ -322,8 +482,11 @@ async function findAttempt(
         eq(lessonAttempts.studentId, student.id),
         eq(lessonAttempts.topic, topic),
         eq(lessonAttempts.lesson, lesson),
+        number === undefined ? undefined : eq(lessonAttempts.number, number),
       ),
-    );
+    )
+    .orderBy(desc(lessonAttempts.number))
+    .limit(1);
   if (!found) return undefined;
 
   const plan = readPlan(found.planAsWritten);
@@ -333,9 +496,12 @@ async function findAttempt(
   }
   const conversation = await db
     .select({
+      place: exchanges.place,
       idea: exchanges.idea,
       did: exchanges.did,
+      ended: exchanges.ended,
       reply: exchanges.reply,
+      citations: exchanges.citations,
       amountsSet: exchanges.amountsSet,
     })
     .from(exchanges)
@@ -349,8 +515,13 @@ async function findAttempt(
       lesson,
       found.publication,
     ),
+    startedAt: found.startedAt,
+    topic: found.topic,
+    lesson: found.lesson,
+    number: found.number,
     plan,
     planAsWritten: found.planAsWritten,
+    materialVersionId: found.materialVersionId,
     idea,
     finished: found.finishedAt !== null,
     conversation,

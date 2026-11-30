@@ -1,0 +1,1 @@
+ALTER TABLE "widgets" ADD COLUMN "built_for_you" boolean DEFAULT false NOT NULL;

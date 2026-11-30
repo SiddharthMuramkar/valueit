@@ -5,5 +5,7 @@ CREATE TABLE "lesson_plan_publications" (
 );
 --> statement-breakpoint
 ALTER TABLE "lesson_attempts" ADD COLUMN "publication_number" integer;--> statement-breakpoint
+ALTER TABLE "notes" ADD COLUMN "plan_version_id" uuid;--> statement-breakpoint
 ALTER TABLE "lesson_plan_publications" ADD CONSTRAINT "lesson_plan_publications_version_id_lesson_plan_versions_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."lesson_plan_versions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "lesson_attempts" ADD CONSTRAINT "lesson_attempts_publication_number_lesson_plan_publications_number_fk" FOREIGN KEY ("publication_number") REFERENCES "public"."lesson_plan_publications"("number") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "lesson_attempts" ADD CONSTRAINT "lesson_attempts_publication_number_lesson_plan_publications_number_fk" FOREIGN KEY ("publication_number") REFERENCES "public"."lesson_plan_publications"("number") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notes" ADD CONSTRAINT "notes_plan_version_id_lesson_plan_versions_id_fk" FOREIGN KEY ("plan_version_id") REFERENCES "public"."lesson_plan_versions"("id") ON DELETE no action ON UPDATE no action;

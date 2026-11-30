@@ -6,9 +6,12 @@ export default defineConfig({
   ...againstABuild({
     VALUEIT_SIGN_IN: "stand-in",
     VALUEIT_OWNER_EMAIL: ownerBySetting,
-    // The scripted stand-in for the AI services, and no key: no test can pay for a call.
+    // The scripted stand-in for the AI services, and no keys: no test can pay for a call.
     VALUEIT_AI_SERVICES: "stand-in",
     OPENAI_API_KEY: "",
+    VOYAGE_API_KEY: "",
+    // A folder on this computer in place of the private bucket.
+    VALUEIT_FILE_STORAGE: "stand-in",
   }),
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",

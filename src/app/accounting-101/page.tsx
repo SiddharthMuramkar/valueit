@@ -2,10 +2,12 @@ import Link from "next/link";
 import { requireApproved } from "@/access/access";
 import { SignOut } from "@/components/sign-out";
 import { accounting101 } from "@/course/accounting-101";
-import { isOpen } from "@/lesson-attempts/lesson-attempts";
+import { lessonProgress } from "@/lesson-attempts/lesson-attempts";
 
 export default async function TopicPage() {
   const person = await requireApproved();
+
+  const progress = await lessonProgress(person);
 
   return (
     <main className="mx-auto flex min-h-svh max-w-4xl flex-col gap-8 p-6 sm:p-12">
@@ -25,7 +27,8 @@ export default async function TopicPage() {
       <ol aria-label="Lessons" className="flex flex-col">
         {accounting101.lessons.map((name, index) => {
           const number = index + 1;
-          const open = isOpen(number);
+          const { state, ready } = progress[index];
+          const open = state !== "Closed";
           return (
             <li
               key={name}
@@ -42,7 +45,14 @@ export default async function TopicPage() {
                   {name}
                 </Link>
               ) : (
-                <span className="text-lg text-muted-foreground">{name}</span>
+                <span className="text-lg text-muted-foreground">
+                  {name}
+                  {!ready && (
+                    <small className="block">
+                      This Lesson is not ready yet.
+                    </small>
+                  )}
+                </span>
               )}
               <span
                 className={
@@ -51,7 +61,7 @@ export default async function TopicPage() {
                     : "text-sm text-muted-foreground"
                 }
               >
-                {open ? "Open" : "Closed"}
+                {state}
               </span>
             </li>
           );

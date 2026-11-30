@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { takeLessonAgain } from "@/app/accounting-101/[lesson]/take-again";
+import { Button } from "@/components/ui/button";
 import { accounting101 } from "@/course/accounting-101";
 import {
   type Attempt,
   hasOpenedIdea,
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
-import { onScreen } from "@/widgets/saved-widgets";
+import { notesLabel } from "@/notes/note";
+import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { TestIntuition } from "./test-intuition";
 import { WidgetPane, WidgetStage } from "./widget-pane";
@@ -13,19 +16,24 @@ import { WidgetPane, WidgetStage } from "./widget-pane";
 /**
  * The Lesson screen: the Chatbot on the left, the Widget on the right, with
  * the idea's Test intuition beneath the Widget. The screen itself never
- * scrolls. Only the conversation does. Once the Student reaches "What to
+ * scrolls. The conversation does, and the Widget pane only when the Widget
+ * and its Test intuition cannot both fit. Once the Student reaches "What to
  * keep", the Lesson is finished and the screen shows the Plan's summary.
  */
 export function LessonScreen({
   lesson,
   attempt,
+  archived = false,
 }: {
   lesson: number;
   attempt: Attempt;
+  archived?: boolean;
 }) {
   const { idea, plan, finished } = attempt;
   const topicAddress = `/${accounting101.slug}`;
   const lessonAddress = `${topicAddress}/${lesson}`;
+  const visible = widgetsOnScreen(attempt.widgets);
+  const shownIds = new Set(visible.map((w) => w.surfaceId));
   const testIntuition = testIntuitionOn(attempt);
 
   return (
@@ -40,15 +48,59 @@ export function LessonScreen({
         <h1 className="font-semibold">
           Lesson {lesson}: {plan.title}
         </h1>
+
+        {archived ? (
+          <Link className="underline" href={lessonAddress}>
+            Current attempt
+          </Link>
+        ) : (
+          <>
+            {attempt.number > 1 && (
+              <details className="relative">
+                <summary className="cursor-pointer">Earlier attempts</summary>
+                <nav
+                  aria-label="Earlier attempts"
+                  className="absolute z-10 grid gap-2 rounded-md border border-border bg-card p-3 whitespace-nowrap"
+                >
+                  {Array.from(
+                    { length: attempt.number - 1 },
+                    (_item, index) => (
+                      <Link
+                        // biome-ignore lint/suspicious/noArrayIndexKey: each number permanently identifies one Lesson attempt
+                        key={index + 1}
+                        className="underline"
+                        href={`${lessonAddress}?attempt=${index + 1}`}
+                      >
+                        Attempt {index + 1}
+                      </Link>
+                    ),
+                  )}
+                </nav>
+              </details>
+            )}
+            {finished && (
+              <form action={takeLessonAgain.bind(null, lesson, attempt.number)}>
+                <Button type="submit" variant="outline">
+                  Take again
+                </Button>
+              </form>
+            )}
+          </>
+        )}
+        <a href="/notes" className="ml-auto underline">
+          {notesLabel}
+        </a>
       </header>
       {/* Going on starts the screen afresh, on the next idea or on What to keep. */}
       <main
-        key={finished ? "what to keep" : `idea ${idea.number}`}
+        key={`${attempt.id}/${finished ? "finished" : idea.number}/${archived}`}
         className="grid min-h-0 grid-cols-[48%_52%]"
       >
         <WidgetStage
-          saved={onScreen(attempt.widgets)[0]}
+          saved={visible}
+          replayOnly={archived}
           amountsAddress={`${lessonAddress}/amounts`}
+          attemptNumber={attempt.number}
         >
           <section aria-label="Chatbot" className="flex min-h-0 flex-col">
             <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
@@ -73,9 +125,12 @@ export function LessonScreen({
               </section>
             )}
             <ChatbotPane
+              attemptId={attempt.id}
+              archived={archived}
+              attemptNumber={attempt.number}
               turnAddress={`${lessonAddress}/turn`}
               saved={attempt.conversation}
-              toOpen={!hasOpenedIdea(attempt)}
+              toOpen={!finished && !hasOpenedIdea(attempt)}
               idea={{
                 number: idea.number,
                 ...(idea.testIntuition && {
@@ -90,7 +145,25 @@ export function LessonScreen({
             aria-label="Widget"
             className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
           >
-            <WidgetPane />
+            <WidgetPane attemptId={attempt.id} idea={idea.number} />
+            {finished &&
+              attempt.widgets
+                .filter((w) => !shownIds.has(w.surfaceId))
+                .map((widget, index) => (
+                  <details key={widget.surfaceId} className="mx-6 py-2">
+                    <summary className="cursor-pointer">
+                      Earlier Widget {index + 1}
+                    </summary>
+                    <WidgetStage
+                      saved={[widget]}
+                      replayOnly
+                      attemptNumber={attempt.number}
+                      amountsAddress={`${lessonAddress}/amounts`}
+                    >
+                      <WidgetPane attemptId={attempt.id} idea={idea.number} />
+                    </WidgetStage>
+                  </details>
+                ))}
             {testIntuition && (
               <TestIntuition
                 versionId={attempt.versionId}

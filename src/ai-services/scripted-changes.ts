@@ -1,4 +1,4 @@
-import { controlsOf, type SavedWidget } from "@/widgets/amounts";
+import { inputNames, piecesOf, type SavedWidget } from "@/widgets/amounts";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 
 // What the scripted stand-in says it was given about the Widget on screen, and
@@ -16,7 +16,7 @@ import type { WidgetMessages } from "@/widgets/building-blocks";
 export function amountsGiven(onScreen: SavedWidget[]) {
   return onScreen
     .map(({ surfaceId, messages, amounts }) => {
-      const listed = [...controlsOf(messages).keys()]
+      const listed = [...inputNames(messages)]
         .filter((amount) => amount in amounts)
         .map((amount) => `${amount} ${amounts[amount]}`)
         .join(", ");
@@ -30,6 +30,19 @@ export function changesAskedFor(words: string, onScreen: SavedWidget[]) {
   const [widget] = onScreen;
   if (!widget) return "";
   const surfaceId = widget.surfaceId;
+  if (words.startsWith("Add a button to explain this balance sheet")) {
+    const root = piecesOf(widget.messages).get("root");
+    if (!root || !Array.isArray(root.children)) return "";
+    const components = [
+      { ...root, children: [...new Set([...root.children, "explain"])] },
+      {
+        id: "explain",
+        component: "AskChatbot",
+        label: "Explain this balance sheet",
+      },
+    ];
+    return `\n<a2ui-json>${JSON.stringify([{ version: "1.0", updateComponents: { surfaceId, components } }])}</a2ui-json>`;
+  }
   const sets = [...words.matchAll(/\bSet (\S+) to (-?\d+(?:\.\d+)?)/g)].map(
     ([, amount, to]) => ({
       version: "1.0" as const,
@@ -57,24 +70,21 @@ export function changesAskedFor(words: string, onScreen: SavedWidget[]) {
 
 /** The component holding the block labelled `label`, with `to` as its figure. */
 function rewritten(widget: WidgetMessages, label: string, to: number) {
-  for (const message of widget) {
-    if (!("updateComponents" in message)) continue;
-    for (const component of message.updateComponents.components) {
-      if (component.component !== "BlockStacks") continue;
-      const stacks = component.stacks as { blocks: { label: string }[] }[];
-      if (!stacks.some(({ blocks }) => blocks.some((b) => b.label === label))) {
-        continue;
-      }
-      return {
-        ...component,
-        stacks: stacks.map((stack) => ({
-          ...stack,
-          blocks: stack.blocks.map((block) =>
-            block.label === label ? { ...block, amount: to } : block,
-          ),
-        })),
-      };
+  for (const component of piecesOf(widget).values()) {
+    if (component.component !== "BlockStacks") continue;
+    const stacks = component.stacks as { blocks: { label: string }[] }[];
+    if (!stacks.some(({ blocks }) => blocks.some((b) => b.label === label))) {
+      continue;
     }
+    return {
+      ...component,
+      stacks: stacks.map((stack) => ({
+        ...stack,
+        blocks: stack.blocks.map((block) =>
+          block.label === label ? { ...block, amount: to } : block,
+        ),
+      })),
+    };
   }
   return undefined;
 }

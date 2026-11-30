@@ -14,6 +14,13 @@
   font-weight: var(--font-weight-ui);
 }
 
+/* Where the blocks lie down as bars, the Ledger is one column. */
+@container widget (width < 30rem) {
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .group {
   display: grid;
   align-content: start;

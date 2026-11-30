@@ -102,10 +102,10 @@ export function usePointing(
     // a click leaves behind on a stepper.
     const focusIn = (event: FocusEvent) => {
       const part = pointedAt(event.target, widget);
-      const shown =
+      const fromKeyboard =
         event.target instanceof Element &&
         event.target.matches(":focus-visible");
-      if (part?.from === "control" && shown) setFocused(keep(part));
+      if (part?.from === "control" && fromKeyboard) setFocused(keep(part));
     };
     const focusOut = () => setFocused(null);
     const keyDown = (event: KeyboardEvent) => {

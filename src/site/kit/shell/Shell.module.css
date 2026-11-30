@@ -200,8 +200,9 @@
   }
 }
 
-/* The range and the ticks under it. A tick marks each place the amount can
-   stop, at the thumb's middle there, when there are few enough to tell. */
+/* The range and the step ticks under it: a notch at each place the amount
+   can stop, under the thumb's middle there, when there are few enough to
+   tell apart. (Notches, so they are not taken for a picture's ticks.) */
 .rail {
   --track: 0.25rem;
   --thumb: 1.375rem;
@@ -574,7 +575,8 @@
 }
 
 /* A quiet compact button: a wash, no border, 36 px to see and 44 px to
-   press. Its transparent border is what forced colours draws. */
+   press, by a finger too. Its transparent border is what forced colours
+   draws. */
 .reset {
   position: relative;
   min-block-size: 2.25rem;
@@ -593,13 +595,6 @@
   content: "";
   position: absolute;
   inset: -0.25rem;
-}
-
-/* A thumb's size where the pointer is a finger. */
-@media (pointer: coarse) {
-  .reset {
-    min-block-size: 2.75rem;
-  }
 }
 
 .reset:active {

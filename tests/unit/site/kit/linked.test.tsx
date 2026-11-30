@@ -108,19 +108,19 @@ describe("Term", () => {
     expect(markup).toContain("data-tinted");
   });
 
-  test("lights while a part of a Widget it names is pointed at", () => {
-    const scope = (echoed: ReadonlySet<string>): Linked => ({
+  test("lights while a block it names is pointed at in a Widget", () => {
+    const scope = (wordsLit: ReadonlySet<string>): Linked => ({
       active: null,
       pressed: null,
       toggle: () => {},
       preview: () => {},
       clear: () => {},
-      echoed,
-      echo: () => {},
+      wordsLit,
+      lightWords: () => {},
     });
-    const word = (echoed: ReadonlySet<string>) =>
+    const word = (wordsLit: ReadonlySet<string>) =>
       renderToStaticMarkup(
-        <LinkedContext value={scope(echoed)}>
+        <LinkedContext value={scope(wordsLit)}>
           <Term k="owes">the bank</Term>
         </LinkedContext>,
       );

@@ -102,6 +102,32 @@ test("a Widget's head names it in Inter at the figure size", async ({
   });
 });
 
+test("the Ledger is two columns where the blocks stand, one where they lie down", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto("/");
+  await settle(page);
+  const hero = heroOf(page);
+  const startOf = (name: string) =>
+    hero.widget
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .evaluate((row) => Math.round(row.getBoundingClientRect().left));
+  expect(await startOf("Left for Maya")).toBeGreaterThan(await startOf("Cash"));
+
+  // Under 30rem of room the blocks lie down as bars, though both groups
+  // would still fit side by side at 29rem.
+  await hero.widget.evaluate((figure) => {
+    figure.style.inlineSize = "29rem";
+  });
+  await expect
+    .poll(
+      async () => (await startOf("Left for Maya")) - (await startOf("Cash")),
+    )
+    .toBe(0);
+});
+
 test.describe("what lights what", () => {
   test("pointing at a block lights its Ledger row and its control", async ({
     page,

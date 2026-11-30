@@ -46,7 +46,8 @@ export function echoOf(
   pointed: Pointed | null,
 ): Echo {
   if (!pointed) return nothing;
-  const shown = new Set(
+  // The amounts the picture draws now: only those can light.
+  const drawn = new Set(
     amountsOf(def.model(values)).map((amount) => amount.key),
   );
   const links = linksOf(def, values);
@@ -54,11 +55,11 @@ export function echoOf(
     const moves = links[pointed.key];
     if (!moves) return nothing;
     const lit = new Set(
-      moves.map((link) => link.key).filter((key) => shown.has(key)),
+      moves.map((link) => link.key).filter((key) => drawn.has(key)),
     );
     return { blocks: lit, rows: lit, controls: new Set(), words: new Set() };
   }
-  if (!shown.has(pointed.key)) return nothing;
+  if (!drawn.has(pointed.key)) return nothing;
   const movers = def.controls
     .filter((control) =>
       links[control.key]?.some((link) => link.key === pointed.key),

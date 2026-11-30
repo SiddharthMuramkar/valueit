@@ -21,9 +21,9 @@ const nothing: ReadonlySet<string> = new Set();
 export function LinkedScope({ children }: { children: ReactNode }) {
   const [pressed, setPressed] = useState<string | null>(null);
   const [previewed, setPreviewed] = useState<string | null>(null);
-  const [echoed, setEchoed] = useState<ReadonlySet<string>>(nothing);
-  const echo = useCallback(
-    (keys: ReadonlySet<string> | null) => setEchoed(keys ?? nothing),
+  const [wordsLit, setWordsLit] = useState<ReadonlySet<string>>(nothing);
+  const lightWords = useCallback(
+    (keys: ReadonlySet<string> | null) => setWordsLit(keys ?? nothing),
     [],
   );
 
@@ -51,10 +51,10 @@ export function LinkedScope({ children }: { children: ReactNode }) {
         setPressed(null);
         setPreviewed(null);
       },
-      echoed,
-      echo,
+      wordsLit,
+      lightWords,
     }),
-    [pressed, previewed, echoed, echo],
+    [pressed, previewed, wordsLit, lightWords],
   );
   return <LinkedContext value={linked}>{children}</LinkedContext>;
 }

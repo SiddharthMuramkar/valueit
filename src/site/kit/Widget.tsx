@@ -14,7 +14,7 @@ import {
 } from "react";
 import { ResultSentence } from "@/site/ui/ResultSentence";
 import { kinds } from "./kinds";
-import { useLinked } from "./linked/context";
+import { useLightWords, useLinked } from "./linked/context";
 import { echoOf } from "./linked/pointing";
 import { usePointing } from "./linked/usePointing";
 import { useArrival } from "./motion/useArrival";
@@ -91,7 +91,7 @@ export type WidgetProps = {
   onChange?: (values: Values, change: Change) => void;
   /**
    * The line that answers: what the last move did, in the page's words, with
-   * the visitor's changed amounts in <strong>. Given, it is the Widget's last
+   * the Student's changed amounts in <strong>. Given, it is the Widget's last
    * row, a status region a screen reader hears each time it changes. Left
    * out, the Widget keeps no place for it.
    */
@@ -291,13 +291,7 @@ export function Widget({
     (controlLinks?.[key] ?? []).some((link) => lit.has(link.key));
 
   // The words for a pointed block light too, wherever they are in the scope.
-  const echoWords = linked?.echo;
-  const wordKeys = [...echo.words].sort().join("\n");
-  useEffect(() => {
-    if (!echoWords || wordKeys === "") return;
-    echoWords(new Set(wordKeys.split("\n")));
-    return () => echoWords(null);
-  }, [echoWords, wordKeys]);
+  useLightWords(echo.words);
   const last = state.last;
   const lastControl = last
     ? def.controls.find((control) => control.key === last.key)

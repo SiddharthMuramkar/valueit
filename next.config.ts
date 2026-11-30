@@ -25,4 +25,22 @@ export default {
         ],
       }
     : undefined,
+  // Safe defaults on every response: no type sniffing, no full address sent
+  // to other sites, and no page shown inside another site's frame.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+    ];
+  },
 } satisfies NextConfig;

@@ -3,7 +3,7 @@
 // exchange once the turn has ended.
 
 import type { Person } from "@/access/access";
-import { aiServicesFor } from "@/ai-services/ai-services";
+import { type AboutToday, aiServicesFor } from "@/ai-services/ai-services";
 import type {
   Exchange,
   StudentDid,
@@ -29,6 +29,10 @@ export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
  *
  * Only a turn that has ended is saved. A turn that comes to nothing leaves the
  * conversation as it was, so trying again carries on from the last saved turn.
+ *
+ * Web search is offered only on a typed message that asks how an idea applies
+ * today. The judging job decides that first. Nothing else the Student does is
+ * judged or offered the web.
  */
 export async function takeTurn(
   student: Person,
@@ -38,7 +42,18 @@ export async function takeTurn(
   const attempt = await attemptAt(student, lesson);
   if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
 
-  const taught = await aiServicesFor(student).teach({
+  const aiServices = aiServicesFor(student);
+  let aboutToday: AboutToday | undefined;
+  if (did.kind === "said") {
+    const judged = await aiServices.judgeToday({
+      words: did.words,
+      answering: attempt.conversation.at(-1)?.reply,
+    });
+    if (judged.ended === "try again") return { tryAgain: judged.because };
+    aboutToday = judged.aboutToday;
+  }
+
+  const taught = await aiServices.teach({
     standingRules: standingRules(),
     plan: attempt.planAsWritten,
     idea: {
@@ -48,6 +63,7 @@ export async function takeTurn(
     },
     conversation: attempt.conversation,
     did,
+    aboutToday,
   });
   if (taught.ended === "try again") return { tryAgain: taught.because };
 

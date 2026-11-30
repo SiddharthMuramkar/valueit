@@ -1,5 +1,5 @@
-import type { TryAgain } from "@/lesson-attempts/exchange";
-import type { Call, ModelPath, Taught } from "./ai-services";
+import type { Citation, TryAgain } from "@/lesson-attempts/exchange";
+import type { AboutToday, Call, ModelPath, Taught } from "./ai-services";
 
 /**
  * The scripted stand-in for the AI services. Nothing leaves the app, so a test
@@ -13,20 +13,44 @@ import type { Call, ModelPath, Taught } from "./ai-services";
  * - "Act out a failed connection", "a cut-short reply", "an empty reply" or
  *   "a stop by OpenAI": the call comes to nothing the first time the turn is
  *   taken, and is answered when it is tried again, as after a passing fault.
+ *
+ * The judging job finds that a message asks about today when it says "today",
+ * and that it is unclear when it starts "Act out an unclear question". A turn
+ * offered the web always searches it, and answers with two made-up web pages,
+ * each cited beside its claim.
  */
 export const standIn: ModelPath = {
-  async teach({ idea, conversation, did }) {
+  async judgeToday({ words }) {
+    return {
+      result: { ended: "judged", aboutToday: judged(words) },
+      used: { inputTokens: 200, outputTokens: 20, webSearches: 0 },
+    };
+  },
+
+  async teach({ idea, conversation, did, aboutToday }) {
     const reply = `Scripted reply ${conversation.length + 1}`;
     if (did.kind === "opened") {
       return answered({
         ended: "answered",
         reply: `${reply}: opening idea ${idea.number}, “${idea.title}”.`,
+        citations: [],
       });
     }
     if (did.words.startsWith("Act out a refusal")) {
       return answered({
         ended: "declined",
         reply: `${reply}: the stand-in declines to answer “${did.words}”.`,
+        citations: [],
+      });
+    }
+    if (aboutToday === "today") {
+      return answered(fromTheWeb(`${reply}: from the web, on “${did.words}”.`));
+    }
+    if (aboutToday === "unclear") {
+      return answered({
+        ended: "answered",
+        reply: `${reply}: do you mean how “${did.words}” applies today, or the idea in this Lesson?`,
+        citations: [],
       });
     }
     const turn = `${conversation.length}: ${did.words}`;
@@ -40,9 +64,50 @@ export const standIn: ModelPath = {
     return answered({
       ended: "answered",
       reply: `${reply}: you said “${did.words}”.`,
+      citations: [],
     });
   },
 };
+
+function judged(words: string): AboutToday {
+  if (words.startsWith("Act out an unclear question")) return "unclear";
+  return /\btoday\b/i.test(words) ? "today" : "not today";
+}
+
+/** The made-up web pages the stand-in cites, each with the claim it supports. */
+const madeUpPages = [
+  {
+    claim: "Lemonade stands sold more this summer",
+    title: "Made-up News",
+    address: "https://news.example.test/lemonade",
+  },
+  {
+    claim: "Coffee carts paid down their loans",
+    title: "Made-up Ledger",
+    address: "https://ledger.example.test/coffee-carts",
+  },
+];
+
+/**
+ * An answer from the web, written as OpenAI writes one: each citation sits
+ * right after its claim, as a link the model wrote in brackets.
+ */
+function fromTheWeb(opening: string): Taught {
+  let reply = opening;
+  const citations: Citation[] = [];
+  for (const { claim, title, address } of madeUpPages) {
+    reply += ` ${claim} `;
+    const cited = `([${new URL(address).hostname}](${address}))`;
+    citations.push({
+      start: reply.length,
+      end: reply.length + cited.length,
+      title,
+      address,
+    });
+    reply += `${cited}.`;
+  }
+  return { ended: "answered", reply, citations };
+}
 
 const tryAgain = (because: TryAgain) =>
   ({ ended: "try again", because }) as const;
@@ -60,7 +125,14 @@ const faults: Record<string, Call<Taught>> = {
 /** The turns that have come to nothing once, and are answered from now on. */
 const actedOut = new Set<string>();
 
-/** A reply came back, and says how much it used. */
+/**
+ * A reply came back, and says how much it used. An answer that cites the web
+ * searched it once.
+ */
 function answered(result: Taught): Call<Taught> {
-  return { result, used: { inputTokens: 1200, outputTokens: 300 } };
+  const webSearches = "citations" in result && result.citations.length ? 1 : 0;
+  return {
+    result,
+    used: { inputTokens: 1200, outputTokens: 300, webSearches },
+  };
 }

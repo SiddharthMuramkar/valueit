@@ -13,6 +13,25 @@ export type Exchange = {
   /** Answered, or declined: the model refused, and the reply is its refusal. */
   ended: "answered" | "declined";
   reply: string;
+  /**
+   * The web pages the reply cites, in the order they appear. Only an answer
+   * that used the web has any. Course material is never one.
+   */
+  citations: Citation[];
+};
+
+/**
+ * A web page the Chatbot cited: the place in the reply where the citation
+ * sits, the page's title and its address. The Student sees a link there,
+ * beside the claim it supports.
+ */
+export type Citation = {
+  /** Where the citation starts and ends in the reply, as JavaScript counts. */
+  start: number;
+  end: number;
+  title: string;
+  /** An http or https address. */
+  address: string;
 };
 
 /**

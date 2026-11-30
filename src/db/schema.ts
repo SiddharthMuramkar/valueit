@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ModelJob } from "@/ai-services/model-jobs";
-import type { StudentDid } from "@/lesson-attempts/exchange";
+import type { Citation, StudentDid } from "@/lesson-attempts/exchange";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
 
@@ -93,6 +93,8 @@ export const exchanges = pgTable(
     ended: turnEnded().notNull().default("answered"),
     /** The Chatbot's words, or the model's refusal when it declined. */
     reply: text().notNull(),
+    /** The web pages the reply cites, each at its place in the reply. */
+    citations: jsonb().$type<Citation[]>().notNull().default([]),
     endedAt: timestamp("ended_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -117,6 +119,11 @@ export const usageRecords = pgTable("usage_records", {
    */
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
+  /**
+   * The calls the model made to web search, as the reply reported them.
+   * Empty when no reply came back to say.
+   */
+  webSearches: integer("web_searches"),
   calledAt: timestamp("called_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

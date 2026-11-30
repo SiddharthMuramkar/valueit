@@ -1,6 +1,18 @@
 import OpenAI from "openai";
-import type { StudentDid, TryAgain } from "@/lesson-attempts/exchange";
-import type { ModelPath, Taught, TeachingTurn, Used } from "./ai-services";
+import { z } from "zod";
+import type {
+  Citation,
+  StudentDid,
+  TryAgain,
+} from "@/lesson-attempts/exchange";
+import type {
+  AboutToday,
+  Judged,
+  ModelPath,
+  Taught,
+  TeachingTurn,
+  Used,
+} from "./ai-services";
 import { effort, model } from "./model-jobs";
 
 function client() {
@@ -12,6 +24,42 @@ function client() {
 
 /** The real path: OpenAI's own SDK and the Responses API. */
 export const openAi: ModelPath = {
+  async judgeToday({ words, answering }) {
+    const openAi = client();
+    let response: OpenAI.Responses.Response;
+    try {
+      response = await openAi.responses.create({
+        model,
+        reasoning: { effort: effort["judge today"] },
+        service_tier: "default",
+        store: false,
+        instructions: judgingToday,
+        input: [
+          ...(answering ? [saidByTheChatbot(answering)] : []),
+          { role: "user", content: words },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: "about_today",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                aboutToday: { type: "string", enum: [...aboutToday] },
+              },
+              required: ["aboutToday"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+    } catch (error) {
+      return { result: { ended: "try again", because: failure(error) } };
+    }
+    return { result: judgedBy(response), used: usedBy(response) };
+  },
+
   async teach(turn) {
     const openAi = client();
     let response: OpenAI.Responses.Response;
@@ -28,14 +76,15 @@ export const openAi: ModelPath = {
         input: [
           ...turn.conversation.flatMap(({ did, reply }) => [
             whatTheStudentDid(did),
-            {
-              role: "assistant",
-              phase: "final_answer",
-              content: reply,
-            } as const,
+            saidByTheChatbot(reply),
           ]),
           whatTheStudentDid(turn.did),
         ],
+        // OpenAI's own web search, on the open web with no list of sites,
+        // only for a message that asks how an idea applies today.
+        ...(turn.aboutToday === "today" && {
+          tools: [{ type: "web_search" }],
+        }),
       });
     } catch (error) {
       return { result: { ended: "try again", because: failure(error) } };
@@ -44,14 +93,64 @@ export const openAi: ModelPath = {
   },
 };
 
-/** How much the call used, as OpenAI reported it with the response. */
-function usedBy({ usage }: OpenAI.Responses.Response): Used | undefined {
-  return (
-    usage && {
-      inputTokens: usage.input_tokens,
-      outputTokens: usage.output_tokens,
-    }
-  );
+const aboutToday = ["today", "not today", "unclear"] as const;
+
+/** What the judging job is asked. */
+const judgingToday = `You judge one thing about a Student's message in a finance Lesson: does it ask how an idea applies today?
+
+Asking about today means asking about what is happening now: current events, recent figures, or real companies and markets as they are today. The Student may put it in any words.
+
+- "today": the message asks how an idea applies today.
+- "not today": it asks about the Lesson's ideas themselves, or about anything else.
+- "unclear": it could be read either way, and the answer would differ.
+
+When the Chatbot's last words are given, the message may be answering them.`;
+
+/** How the judging call ended. */
+function judgedBy(response: OpenAI.Responses.Response): Judged {
+  if (response.status === "incomplete") {
+    return { ended: "try again", because: "cut short" };
+  }
+  if (response.status !== "completed") {
+    return { ended: "try again", because: "failed" };
+  }
+  // A message the model will not judge is left ordinary: it is offered no
+  // web search, and the teaching call answers it or declines.
+  if (refusalIn(response)) return { ended: "judged", aboutToday: "not today" };
+
+  const judged = z
+    .object({ aboutToday: z.enum(aboutToday) })
+    .safeParse(parsed(response.output_text));
+  if (!judged.success) return { ended: "try again", because: "failed" };
+  return { ended: "judged", aboutToday: judged.data.aboutToday };
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function saidByTheChatbot(words: string) {
+  return {
+    role: "assistant",
+    phase: "final_answer",
+    content: words,
+  } as const;
+}
+
+/**
+ * How much the call used, as OpenAI reported it with the response: the tokens,
+ * and each call the model made to web search.
+ */
+function usedBy({ usage, output }: OpenAI.Responses.Response): Used {
+  return {
+    inputTokens: usage?.input_tokens,
+    outputTokens: usage?.output_tokens,
+    webSearches: output.filter(({ type }) => type === "web_search_call").length,
+  };
 }
 
 /**
@@ -78,19 +177,83 @@ function taughtBy(response: OpenAI.Responses.Response): Taught {
   if (response.status !== "completed") {
     return { ended: "try again", because: "failed" };
   }
-  const refusal = response.output
+  const refusal = refusalIn(response);
+  if (refusal) return { ended: "declined", reply: refusal, citations: [] };
+
+  const { reply, citations } = answerIn(response);
+  if (!reply) return { ended: "try again", because: "empty" };
+  return { ended: "answered", reply, citations };
+}
+
+/** The model's refusal, or nothing when it did not refuse. */
+function refusalIn(response: OpenAI.Responses.Response) {
+  return response.output
     .flatMap((item) => (item.type === "message" ? item.content : []))
     .flatMap((part) => (part.type === "refusal" ? [part.refusal] : []))
     .join("\n")
     .trim();
-  if (refusal) return { ended: "declined", reply: refusal };
-
-  const reply = response.output_text.trim();
-  if (!reply) return { ended: "try again", because: "empty" };
-  return { ended: "answered", reply };
 }
 
-function briefing({ standingRules, plan, idea }: TeachingTurn) {
+/**
+ * The model's words, trimmed, and the web pages they cite, each at its place
+ * in those words. Only web citations are kept: a file the model cites, course
+ * material among them, is never shown as a source.
+ */
+function answerIn(response: OpenAI.Responses.Response) {
+  let text = "";
+  const cited: Citation[] = [];
+  for (const item of response.output) {
+    if (item.type !== "message") continue;
+    for (const part of item.content) {
+      if (part.type !== "output_text") continue;
+      for (const annotation of part.annotations) {
+        if (annotation.type !== "url_citation") continue;
+        if (!isWebPage(annotation.url)) continue;
+        cited.push({
+          start: text.length + inJavaScript(part.text, annotation.start_index),
+          end: text.length + inJavaScript(part.text, annotation.end_index),
+          title: annotation.title,
+          address: annotation.url,
+        });
+      }
+      text += part.text;
+    }
+  }
+
+  const reply = text.trim();
+  const trimmed = text.length - text.trimStart().length;
+  const within = (place: number) =>
+    Math.min(Math.max(place - trimmed, 0), reply.length);
+  const citations = cited
+    .map((citation) => ({
+      ...citation,
+      start: within(citation.start),
+      end: within(citation.end),
+    }))
+    .filter(({ start, end }) => start <= end)
+    .sort((one, other) => one.start - other.start);
+  return { reply, citations };
+}
+
+/**
+ * OpenAI counts a place in the text in characters, and JavaScript in UTF-16
+ * units, so a character such as an emoji counts once there and twice here.
+ */
+function inJavaScript(text: string, characters: number) {
+  return Array.from(text).slice(0, characters).join("").length;
+}
+
+/** Whether an address is a web page, which is all a Student can be shown. */
+function isWebPage(address: string) {
+  try {
+    const { protocol } = new URL(address);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function briefing({ standingRules, plan, idea, aboutToday }: TeachingTurn) {
   return `${standingRules.trim()}
 
 # The Lesson Plan you are teaching
@@ -105,8 +268,23 @@ The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}.
 
 # How your words reach the Student
 
-ValueIt shows the Student your reply exactly as you write it, as plain text.`;
+ValueIt shows the Student your reply exactly as you write it, as plain text.${aboutToday ? onToday[aboutToday] : ""}`;
 }
+
+/** What the teaching call is told about a typed message, as it was judged. */
+const onToday: Record<AboutToday, string> = {
+  today: `
+
+# The web
+
+The Student asks how an idea applies today. You may search the web for this answer. Cite each claim you take from the web: ValueIt shows each citation as a link beside the claim it supports.`,
+  "not today": "",
+  unclear: `
+
+# Before you answer
+
+It is unclear whether the Student asks how an idea applies today, or about the idea itself. Ask the Student which they meant, and answer once they say.`,
+};
 
 /** A typed message is the Student's own words. Anything else they did, ValueIt reports. */
 function whatTheStudentDid(did: StudentDid): OpenAI.Responses.EasyInputMessage {

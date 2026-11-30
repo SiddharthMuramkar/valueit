@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   type FormEvent,
   Fragment,
@@ -9,12 +10,15 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
   type Exchange,
   longestMessage,
+  mayGoOn,
   type StudentDid,
+  type TurnAsked,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
 import { useTurns } from "./widget-pane";
@@ -26,21 +30,37 @@ type Props = {
   saved: Exchange[];
   /** Whether the Chatbot has yet to open the idea the Student is on. */
   toOpen: boolean;
+  /** The idea the Student is on: Go on shows once they may move on from it. */
+  idea: { number: number; testIntuition?: number };
+  /** Where Go on is sent. */
+  goOnAddress: string;
+  /** The Plan's "What to keep", once the Student has reached it. */
+  whatToKeep?: string[];
 };
 
-/** The conversation with the Chatbot, and the box the Student types in. */
-export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
+/**
+ * The conversation with the Chatbot, the box the Student types in with I'm
+ * stuck beside it, and Go on once the Student may move on.
+ */
+export function ChatbotPane({
+  turnAddress,
+  saved,
+  toOpen,
+  idea,
+  goOnAddress,
+  whatToKeep,
+}: Props) {
   const [conversation, setConversation] = useState(saved);
   /** What the Student did that the Chatbot is answering now. */
-  const [answering, setAnswering] = useState<StudentDid>();
-  const [failedAt, setFailedAt] = useState<StudentDid["kind"]>();
+  const [answering, setAnswering] = useState<TurnAsked>();
+  const [failedAt, setFailedAt] = useState<TurnAsked["kind"]>();
   const [draft, setDraft] = useState("");
   const askedToOpen = useRef(false);
   const messageBox = useId();
   const turns = useTurns();
 
   const take = useCallback(
-    async (did: StudentDid) => {
+    async (did: TurnAsked) => {
       setFailedAt(undefined);
       setAnswering(did);
       turns.started(did);
@@ -75,12 +95,22 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
     [turnAddress, turns],
   );
 
+  // A pick in the Widget pane is a turn like any other.
+  useEffect(() => {
+    turns.takeWith((did) => void take(did));
+  }, [turns, take]);
+
   // The Chatbot speaks first: opening the Lesson is a turn nobody types.
   useEffect(() => {
     if (!toOpen || askedToOpen.current) return;
     askedToOpen.current = true;
     void take({ kind: "opened" });
   }, [toOpen, take]);
+
+  const opened = conversation.some(
+    (exchange) =>
+      exchange.idea === idea.number && exchange.did.kind === "opened",
+  );
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -115,7 +145,9 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
             {conversation.map(({ did, reply, amountsSet }, place) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
-                {did.kind === "said" && <StudentWords words={did.words} />}
+                {did.kind !== "opened" && (
+                  <StudentWords words={whatTheStudentDid(did)} />
+                )}
                 <li className="whitespace-pre-wrap">
                   <span className="sr-only">Chatbot: </span>
                   {reply}
@@ -134,6 +166,21 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
               <StudentWords words={answering.words} />
             )}
           </ol>
+          {whatToKeep && (
+            <section
+              aria-label="What to keep"
+              className="rounded-xl border border-border bg-card px-6 py-5"
+            >
+              <ol className="flex list-decimal flex-col gap-2 pl-6">
+                {whatToKeep.map((kept) => (
+                  <li key={kept}>{kept}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
+            <GoOn address={goOnAddress} />
+          )}
           {answering && (
             <p className="text-muted-foreground">The Chatbot is thinking…</p>
           )}
@@ -147,6 +194,11 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
             <p role="alert">
               The Chatbot could not answer. Your message is back in the box, to
               send again.
+            </p>
+          )}
+          {(failedAt === "picked" || failedAt === "stuck") && (
+            <p role="alert">
+              The Chatbot could not answer, and nothing was saved. Try again.
             </p>
           )}
         </div>
@@ -169,9 +221,72 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
             className="field-sizing-content max-h-[6lh] min-h-10 w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <Button disabled={!!answering || !draft.trim()}>Send</Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            disabled={!!answering || !opened}
+            onClick={() => void take({ kind: "stuck" })}
+          >
+            I&rsquo;m stuck
+          </Button>
         </div>
       </form>
     </>
+  );
+}
+
+/** What the Student did, in their own words or as ValueIt puts it for them. */
+function whatTheStudentDid(did: Exclude<StudentDid, { kind: "opened" }>) {
+  switch (did.kind) {
+    case "said":
+      return did.words;
+    case "picked":
+      return `I pick ${did.answer}: ${did.text}`;
+    case "stuck":
+      return "I’m stuck.";
+  }
+}
+
+/**
+ * Go on: moves the Student to the next idea, which the Chatbot then opens, or
+ * to "What to keep". The page then shows where things stand.
+ */
+function GoOn({ address }: { address: string }) {
+  const router = useRouter();
+  const [going, startGoing] = useTransition();
+  const [failed, setFailed] = useState(false);
+
+  function goOn() {
+    setFailed(false);
+    startGoing(async () => {
+      const response = await fetch(address, {
+        method: "POST",
+        redirect: "manual",
+      }).catch(() => undefined);
+      if (!response) {
+        setFailed(true);
+        return;
+      }
+      // The Student was sent elsewhere.
+      if (response.type === "opaqueredirect") {
+        window.location.reload();
+        return;
+      }
+      // Moved on, or refused because things moved on in another tab.
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button onClick={goOn} disabled={going}>
+        Go on
+      </Button>
+      {failed && (
+        <p role="alert">Go on did not reach ValueIt. Press it again.</p>
+      )}
+    </div>
   );
 }
 

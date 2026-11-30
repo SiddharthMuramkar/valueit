@@ -1,4 +1,5 @@
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type { Exchange, Picked, StudentDid } from "@/lesson-attempts/exchange";
+import type { TestIntuition } from "@/lesson-plans/read-lesson-plan";
 import type { SavedWidget } from "@/widgets/amounts";
 import { openAi } from "./openai";
 import { standIn } from "./stand-in";
@@ -22,6 +23,12 @@ export type TeachingTurn = {
   plan: string;
   /** The idea the Student is on, and the Widget brief it opens beside. */
   idea: { number: number; of: number; title: string; widgetBrief: string };
+  /**
+   * The idea's Test intuition, where it has one, as the Plan gives it, and the
+   * picks made on it before this turn. Code holds the picks, and shows the
+   * question and its answers; the Chatbot is told them.
+   */
+  testIntuition?: { asked: TestIntuition; picks: Picked[] };
   /** The description of the Building blocks a Widget is built from. */
   buildingBlocks: string;
   /** The Widgets on screen, each with the amounts the Student has left on it. */

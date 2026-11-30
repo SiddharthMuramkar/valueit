@@ -291,10 +291,11 @@ test("nothing of a Widget shows until it is whole; meanwhile the pane shows the 
 
   release();
 
-  // The moment any of it shows, all of it is there.
+  // The moment any of it shows, all of it is there. The idea's Test
+  // intuition beneath it lists answers of its own.
   await expect(pane.getByRole("heading")).toBeVisible();
   expect(await pane.getByRole("group").count()).toBe(3);
-  expect(await pane.getByRole("listitem").count()).toBe(8);
+  expect(await pane.getByRole("article").getByRole("listitem").count()).toBe(8);
   expect(await pane.getByRole("slider").count()).toBe(2);
   expect(await pane.getByRole("spinbutton").count()).toBe(2);
   await expect(pane.getByRole("status")).toHaveCount(0);

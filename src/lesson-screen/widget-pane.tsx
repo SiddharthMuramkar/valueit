@@ -11,18 +11,37 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import type {
+  Exchange,
+  StudentDid,
+  TurnAsked,
+} from "@/lesson-attempts/exchange";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
 import { LinkedHighlighting } from "@/widgets/linked-highlighting";
 
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
-  started(did: StudentDid): Promise<void>;
+  started(did: TurnAsked): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
   /** The turn ended, with the exchange it saved, or came to nothing. */
-  ended(exchange?: Pick<Exchange, "widget" | "amountsSet">): void;
+  ended(exchange?: Pick<Exchange, "did" | "widget" | "amountsSet">): void;
+  /**
+   * How the conversation takes a turn, handed to the Widget pane so that a
+   * Test intuition pick there is a turn like any other.
+   */
+  takeWith(take: (did: TurnAsked) => void): void;
+};
+
+/** What the Widget pane knows of the turns, for a Test intuition. */
+type PaneTurns = {
+  /** What the Student did that the Chatbot is answering now. */
+  answering?: TurnAsked;
+  /** What the Student did in each turn that ended on this page, oldest first. */
+  endedHere: StudentDid[];
+  /** Takes a turn, as the conversation does. */
+  ask(did: TurnAsked): void;
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
@@ -32,13 +51,21 @@ const TurnsContext = createContext<Turns>({
   async started() {},
   amounts: () => ({}),
   ended() {},
+  takeWith() {},
 });
 const PaneContext = createContext<{ building: boolean; shown?: Shown }>({
   building: false,
 });
+const PaneTurnsContext = createContext<PaneTurns>({
+  endedHere: [],
+  ask() {},
+});
 
 /** Lets the conversation tell the Widget pane when turns start and end. */
 export const useTurns = () => useContext(TurnsContext);
+
+/** Lets the Widget pane follow the turns, and take one for a pick. */
+export const usePaneTurns = () => useContext(PaneTurnsContext);
 
 /**
  * Holds what the Widget pane shows while the Lesson screen is open: the
@@ -60,8 +87,11 @@ export function WidgetStage({
 }) {
   const [building, setBuilding] = useState(false);
   const [shown, setShown] = useState<Shown>();
+  const [answering, setAnswering] = useState<TurnAsked>();
+  const [endedHere, setEndedHere] = useState<StudentDid[]>([]);
   // The Widget on screen, for the turns to read and change between renders.
   const onScreen = useRef<Surface>(undefined);
+  const takeTurn = useRef<(did: TurnAsked) => void>(undefined);
 
   const saving = useRef(Promise.resolve());
   const flush = useRef<() => void>(undefined);
@@ -79,6 +109,7 @@ export function WidgetStage({
       // Opening an idea is the turn that builds the idea's Widget.
       started: async (did) => {
         setBuilding(did.kind === "opened");
+        setAnswering(did);
         flush.current?.();
         turnInProgress.current = true;
         await saving.current;
@@ -89,6 +120,8 @@ export function WidgetStage({
       },
       ended: (exchange) => {
         setBuilding(false);
+        setAnswering(undefined);
+        if (exchange) setEndedHere((before) => [...before, exchange.did]);
         turnInProgress.current = false;
         const surface = exchange?.widget && drawn(exchange.widget);
         if (surface) show(surface);
@@ -100,8 +133,15 @@ export function WidgetStage({
         }
         flush.current?.();
       },
+      takeWith: (take) => {
+        takeTurn.current = take;
+      },
     };
   }, []);
+  const paneTurns = useMemo<PaneTurns>(
+    () => ({ answering, endedHere, ask: (did) => takeTurn.current?.(did) }),
+    [answering, endedHere],
+  );
 
   // Replayed in the browser, with no call to the Chatbot.
   useEffect(() => {
@@ -157,7 +197,9 @@ export function WidgetStage({
   return (
     <TurnsContext value={turns}>
       <PaneContext value={{ building, shown }}>
-        <LinkedHighlighting>{children}</LinkedHighlighting>
+        <PaneTurnsContext value={paneTurns}>
+          <LinkedHighlighting>{children}</LinkedHighlighting>
+        </PaneTurnsContext>
       </PaneContext>
     </TurnsContext>
   );

@@ -8,15 +8,13 @@ import {
   aiServicesFor,
   type TeachingTurn,
 } from "@/ai-services/ai-services";
-import type {
-  Exchange,
-  StudentDid,
-  TryAgain,
-} from "@/lesson-attempts/exchange";
+import type { Exchange, TryAgain, TurnAsked } from "@/lesson-attempts/exchange";
 import {
+  asRecorded,
   attemptAt,
   hasOpenedIdea,
   saveExchange,
+  testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
 import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
@@ -48,12 +46,15 @@ export type TurnOutcome = { saved: Exchange } | { tryAgain: TryAgain };
 export async function takeTurn(
   student: Person,
   lesson: number,
-  did: StudentDid,
+  asked: TurnAsked,
   amounts: AmountsOnScreen = {},
 ): Promise<TurnOutcome | undefined> {
   const attempt = await attemptAt(student, lesson);
-  if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
-
+  // Code marks a pick right or wrong. The Chatbot is told, and explains it.
+  const did = asRecorded(attempt, asked);
+  if (!did || (did.kind === "opened") === hasOpenedIdea(attempt)) {
+    return undefined;
+  }
   // The amounts the Student left are theirs, whatever the turn comes to.
   await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
   const widgets = widgetsOnScreen(attempt.widgets, amounts);
@@ -66,6 +67,8 @@ export async function takeTurn(
       title: attempt.idea.title,
       widgetBrief: attempt.idea.widgetBrief,
     },
+    testIntuition: testIntuitionOn(attempt),
+    finished: attempt.finished,
     passages: await passagesForIdea(attempt, attempt.idea.number),
     buildingBlocks: describeBuildingBlocks(),
     onScreen: widgets,

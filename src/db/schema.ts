@@ -174,6 +174,11 @@ export const lessonAttempts = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /**
+     * When the Student reached "What to keep", having got every Test
+     * intuition right. Missing while the attempt is unfinished.
+     */
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
   (table) => [unique().on(table.studentId, table.topic, table.lesson)],
 );

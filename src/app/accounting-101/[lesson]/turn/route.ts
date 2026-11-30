@@ -13,6 +13,12 @@ const turnRequest = z.object({
       kind: z.literal("said"),
       words: z.string().trim().min(1).max(longestMessage),
     }),
+    // Which answer only: whether it is right is the server's to say.
+    z.object({
+      kind: z.literal("picked"),
+      answer: z.enum(["a", "b", "c", "d"]),
+    }),
+    z.object({ kind: z.literal("stuck") }),
   ]),
   amounts: amountsOnScreen.default({}),
 });

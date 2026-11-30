@@ -450,10 +450,17 @@ describe.skipIf(needsTestCopy)("the Lesson turn", () => {
     onTestFinished(() => {
       duringTurn.mockRestore();
     });
-    await takeTurn(student, 1, {
-      kind: "said",
-      words: "Add a button to explain this balance sheet",
-    });
+    await takeTurn(
+      student,
+      1,
+      {
+        kind: "said",
+        words: "Add a button to explain this balance sheet",
+      },
+      {},
+      undefined,
+      widget.surfaceId,
+    );
     const saved = (await attemptAt(student, 1)).widgets.find(
       (w) => w.surfaceId === widget.surfaceId,
     );

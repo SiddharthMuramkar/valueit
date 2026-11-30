@@ -1,5 +1,5 @@
 {
-  "id": "3292020a-238f-4347-8c4c-3eae164a834d",
+  "id": "846bdcd0-cd77-4b86-91f4-73cc1271dc5e",
   "prevId": "530470be-b9f9-427b-b3c5-a8ec0d5fe13a",
   "version": "7",
   "dialect": "postgresql",
@@ -160,6 +160,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -742,13 +748,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "built_for_you": {
-          "name": "built_for_you",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "messages": {
           "name": "messages",

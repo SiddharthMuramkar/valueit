@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { modelPath, type TeachingTurn } from "@/ai-services/ai-services";
 import { scriptedWidgets } from "@/ai-services/scripted-widgets";
+import type { TestIntuition } from "@/lesson-plans/read-lesson-plan";
 
 const opening: TeachingTurn = {
   standingRules: "Speak first.",
@@ -9,7 +10,8 @@ const opening: TeachingTurn = {
     number: 1,
     of: 1,
     title: "What the stand earns",
-    widgetBrief: "W1",
+    // A brief the stand-in has no Widget scripted for: it answers in words.
+    widgetBrief: "W9",
   },
   passages: [],
   buildingBlocks: "A labelled slider with its number.",
@@ -133,7 +135,7 @@ test("the real path sends the standing rules, the Plan, the current idea and the
   expect(instructions).toContain("Speak first.");
   expect(instructions).toContain("# Made-up Topic, Lesson 1: A lemonade stand");
   expect(instructions).toContain("idea 1 of 1: What the stand earns");
-  expect(instructions).toContain("Its Widget brief is W1.");
+  expect(instructions).toContain("Its Widget brief is W9.");
   // The Chatbot's saved reply, then the Student's new message, as they happened.
   expect(input.slice(-2)).toMatchObject([
     { role: "assistant", content: "Welcome to the stand." },
@@ -437,4 +439,174 @@ test("whatever OpenAI answers, each turn is one request naming the chosen model,
       `when the call ${what}`,
     ).toEqual(["gpt-6.2-sol"]);
   }
+});
+
+/** The made-up Plan's Test intuition, as the Plan check reads it. */
+const salesRise: TestIntuition = {
+  number: 1,
+  afterIdea: 1,
+  widgetBrief: "W1",
+  question: "Sales rise by 100. What happens to profit?",
+  answers: [
+    {
+      letter: "a",
+      text: "It rises by 100.",
+      right: true,
+      showsWhy: { text: "W1 with sales at 1,100.", widgetBriefs: ["W1"] },
+    },
+    {
+      letter: "b",
+      text: "It stays the same.",
+      right: false,
+      mistake: "Profit is fixed.",
+      showsWhy: { text: "W1: the Chatbot moves sales.", widgetBriefs: ["W1"] },
+    },
+    {
+      letter: "c",
+      text: "It falls.",
+      right: false,
+      mistake: "Selling more costs more.",
+      showsWhy: { text: "W1, with the lemons fixed.", widgetBriefs: ["W1"] },
+    },
+    {
+      letter: "d",
+      text: "It doubles.",
+      right: false,
+      mistake: "Profit grows in step with sales.",
+      showsWhy: { text: "W1 at 2,000.", widgetBriefs: ["W1"] },
+    },
+  ],
+};
+
+/** What the model was told last, in the last call made to it. */
+const lastSent = (sent: { body: Record<string, unknown> }[]) =>
+  (sent[sent.length - 1].body as Sent).input.at(-1);
+
+test("on a pick the real path tells the model which answer, how ValueIt marked it, and what the Plan gives to explain it with", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("Watch profit as sales move."));
+
+  await modelPath().teach({
+    ...question,
+    testIntuition: { asked: salesRise, picks: [] },
+    did: {
+      kind: "picked",
+      testIntuition: 1,
+      answer: "b",
+      text: "It stays the same.",
+      right: false,
+    },
+  });
+
+  const told = lastSent(sent);
+  expect(told?.role).toBe("developer");
+  expect(told?.content).toContain(
+    'The Student picked answer b to Test intuition 1: "It stays the same." ValueIt has marked it wrong.',
+  );
+  // The Widget brief the Plan names for that answer, and the mistake.
+  expect(told?.content).toContain("W1: the Chatbot moves sales.");
+  expect(told?.content).toContain("Profit is fixed.");
+  // Where the Test intuition stands, this pick counted: still to get right.
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain(
+    "So far the Student has picked b, each wrong.",
+  );
+  expect(instructions).toContain("hint, and never give the answer");
+});
+
+test("on a right pick the real path asks the model to say why it is right, and says the Student can go on", async () => {
+  const sent = inPlaceOfOpenAi(() =>
+    answered("Yes: every sale adds to profit."),
+  );
+
+  await modelPath().teach({
+    ...question,
+    testIntuition: {
+      asked: salesRise,
+      picks: [
+        {
+          kind: "picked",
+          testIntuition: 1,
+          answer: "b",
+          text: "It stays the same.",
+          right: false,
+        },
+      ],
+    },
+    did: {
+      kind: "picked",
+      testIntuition: 1,
+      answer: "a",
+      text: "It rises by 100.",
+      right: true,
+    },
+  });
+
+  expect(lastSent(sent)?.content).toContain(
+    'ValueIt has marked it right. Say why it is right, using what the Plan gives for this answer under "What shows why": W1 with sales at 1,100.',
+  );
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain(
+    "The Student has picked the right answer to Test intuition 1.",
+  );
+  expect(instructions).not.toContain("never give the answer");
+});
+
+test("I'm stuck and Go on reach the model as what the Student did, with no words in the Student's name", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("Here is a way in."));
+
+  await modelPath().teach({
+    ...question,
+    testIntuition: { asked: salesRise, picks: [] },
+    did: { kind: "stuck" },
+  });
+  await modelPath().teach({
+    ...opening,
+    idea: { ...opening.idea, number: 2, of: 2 },
+    conversation: question.conversation,
+  });
+
+  const [stuck, wentOn] = sent.map(({ body }) => body as Sent);
+  expect(stuck.input.at(-1)).toEqual({
+    role: "developer",
+    content:
+      "The Student has pressed I'm stuck. Help them on, without their having to say what they are stuck on.",
+  });
+  expect(stuck.instructions).toContain(
+    "The Student has not picked an answer yet. Until they pick the right one, hint, and never give the answer.",
+  );
+  expect(wentOn.input.at(-1)).toEqual({
+    role: "developer",
+    content: "The Student has pressed Go on. Speak first: open idea 2.",
+  });
+  expect(wentOn.instructions).toContain("This idea has no Test intuition.");
+  for (const { input } of [stuck, wentOn]) {
+    expect(input.filter(({ role }) => role === "user")).toHaveLength(0);
+  }
+});
+
+test("once the Student has reached What to keep, the real path tells the model the Lesson is finished", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("Well done."));
+
+  await modelPath().teach({
+    ...question,
+    testIntuition: {
+      asked: salesRise,
+      picks: [
+        {
+          kind: "picked",
+          testIntuition: 1,
+          answer: "a",
+          text: "It rises by 100.",
+          right: true,
+        },
+      ],
+    },
+    finished: true,
+  });
+
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain(
+    'The Student has finished the Lesson: they got every Test intuition right and went on to "What to keep"',
+  );
+  expect(instructions).not.toContain("press Go on");
 });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireApproved } from "@/access/access";
 import { lessonNumber } from "@/course/accounting-101";
-import { longestMessage } from "@/lesson-attempts/exchange";
+import { attemptHeader, longestMessage } from "@/lesson-attempts/exchange";
 import { isOpen } from "@/lesson-attempts/lesson-attempts";
 import { takeTurn } from "@/lesson-turn/lesson-turn";
 import { amountsOnScreen } from "@/widgets/amounts";
@@ -18,6 +18,12 @@ const turnRequest = z.object({
       kind: z.literal("said"),
       words: z.string().trim().min(1).max(longestMessage),
     }),
+    // Which answer only: whether it is right is the server's to say.
+    z.object({
+      kind: z.literal("picked"),
+      answer: z.enum(["a", "b", "c", "d"]),
+    }),
+    z.object({ kind: z.literal("stuck") }),
   ]),
   amounts: amountsOnScreen.default({}),
   activeWidget: z.string().optional(),
@@ -37,7 +43,8 @@ export async function POST(
 ) {
   const student = await requireApproved();
   const lesson = lessonNumber((await params).lesson);
-  if (!lesson || !isOpen(lesson)) return new Response(null, { status: 404 });
+  if (!lesson || !(await isOpen(student, lesson)))
+    return new Response(null, { status: 404 });
 
   const asked = turnRequest.safeParse(await request.json().catch(() => null));
   if (!asked.success) return new Response(null, { status: 400 });
@@ -48,6 +55,7 @@ export async function POST(
     lesson,
     did,
     amounts,
+    request.headers.get(attemptHeader),
     asked.data.activeWidget,
   );
   if (!outcome) return new Response(null, { status: 409 });

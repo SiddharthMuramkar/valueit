@@ -12,7 +12,12 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Exchange, StudentDid } from "@/lesson-attempts/exchange";
+import {
+  attemptHeader,
+  type Exchange,
+  type StudentDid,
+  type TurnAsked,
+} from "@/lesson-attempts/exchange";
 import {
   type Amounts,
   type AmountsOnScreen,
@@ -24,17 +29,32 @@ import {
   buildingBlockViews,
 } from "@/widgets/building-block-views";
 
+import { LinkedHighlighting } from "@/widgets/linked-highlighting";
+
 /** What the conversation tells the Widget pane about each turn, and asks of it. */
 type Turns = {
-  started(did: StudentDid): Promise<void>;
+  started(did: TurnAsked): Promise<void>;
   /** The amounts the Student has left on the Widget on screen, to go with a turn. */
   amounts(): AmountsOnScreen;
   activeWidget(): string | undefined;
-  listen(handler: (did: StudentDid) => void): () => void;
+  takeWith(take: (did: TurnAsked) => void): void;
   /** The turn ended, with the exchange it saved, or came to nothing. */
   ended(
-    exchange?: Pick<Exchange, "widget" | "otherWidgetsChanged" | "amountsSet">,
+    exchange?: Pick<
+      Exchange,
+      "did" | "widget" | "otherWidgetsChanged" | "amountsSet"
+    >,
   ): void;
+};
+
+/** What the Widget pane knows of the turns, for a Test intuition. */
+type PaneTurns = {
+  /** What the Student did that the Chatbot is answering now. */
+  answering?: TurnAsked;
+  /** What the Student did in each turn that ended on this page, oldest first. */
+  endedHere: StudentDid[];
+  /** Takes a turn, as the conversation does. */
+  ask(did: TurnAsked): void;
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
@@ -44,7 +64,7 @@ const TurnsContext = createContext<Turns>({
   async started() {},
   amounts: () => ({}),
   activeWidget: () => undefined,
-  listen: () => () => {},
+  takeWith() {},
   ended() {},
 });
 const PaneContext = createContext<{
@@ -55,8 +75,14 @@ const PaneContext = createContext<{
   select: (id: string) => void;
 }>({ building: false, tabs: [], select: () => {} });
 
+const PaneTurnsContext = createContext<PaneTurns>({
+  endedHere: [],
+  ask() {},
+});
+
 /** Lets the conversation tell the Widget pane when turns start and end. */
 export const useTurns = () => useContext(TurnsContext);
+export const usePaneTurns = () => useContext(PaneTurnsContext);
 
 /**
  * Holds what the Widget pane shows while the Lesson screen is open: the
@@ -68,22 +94,27 @@ export const useTurns = () => useContext(TurnsContext);
 export function WidgetStage({
   saved,
   amountsAddress,
+  attemptNumber,
+  replayOnly = false,
   children,
 }: {
   /** The Widget saved on screen, as the Lesson reopens. */
   saved: SavedWidget[];
   /** Where the amounts the Student leaves are saved. */
   amountsAddress: string;
+  attemptNumber: number;
+  replayOnly?: boolean;
   children: ReactNode;
 }) {
   const [tabs, setTabs] = useState<Shown[]>([]);
   const [selected, setSelected] = useState<string>();
   const [arriving, setArriving] = useState<string>();
-  const [answering, setAnswering] = useState(false);
+  const [answering, setAnswering] = useState<TurnAsked>();
+  const [endedHere, setEndedHere] = useState<StudentDid[]>([]);
   const turnInProgress = useRef(false);
   const saving = useRef(Promise.resolve());
   const flush = useRef<(() => void) | undefined>(undefined);
-  const listener = useRef<((did: StudentDid) => void) | undefined>(undefined);
+  const listener = useRef<((did: TurnAsked) => void) | undefined>(undefined);
   const current = useRef<Shown[]>([]);
   const active = useRef<string>(undefined);
   const select = useCallback((id: string) => {
@@ -93,15 +124,12 @@ export function WidgetStage({
   }, []);
   const turns = useMemo<Turns>(
     () => ({
-      listen(handler) {
+      takeWith(handler) {
         listener.current = handler;
-        return () => {
-          listener.current = undefined;
-        };
       },
       activeWidget: () => active.current,
-      async started() {
-        setAnswering(true);
+      async started(did) {
+        setAnswering(did);
 
         // An older slider save must finish before the turn sets a new amount.
         flush.current?.();
@@ -116,7 +144,8 @@ export function WidgetStage({
           ]),
         ),
       ended(exchange) {
-        setAnswering(false);
+        setAnswering(undefined);
+        if (exchange) setEndedHere((before) => [...before, exchange.did]);
 
         turnInProgress.current = false;
         // Apply sets to the live controls first. The old surface may still
@@ -189,7 +218,10 @@ export function WidgetStage({
         try {
           await fetch(amountsAddress, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              [attemptHeader]: String(attemptNumber),
+            },
             body,
             keepalive: true,
             signal: AbortSignal.timeout(10000),
@@ -213,24 +245,30 @@ export function WidgetStage({
       window.removeEventListener("pagehide", saveNow);
       saveNow();
     };
-  }, [surface, amountsAddress]);
+  }, [surface, amountsAddress, attemptNumber]);
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext
-        value={{ building: answering, tabs, selected, select, arriving }}
+      <PaneTurnsContext
+        value={{ answering, endedHere, ask: (did) => listener.current?.(did) }}
       >
-        <AskFromWidget
-          value={
-            answering
-              ? undefined
-              : (widget, label) =>
-                  listener.current?.({ kind: "widget", widget, label })
-          }
-        >
-          {children}
-        </AskFromWidget>
-      </PaneContext>
+        <LinkedHighlighting>
+          <PaneContext
+            value={{ building: !!answering, tabs, selected, select, arriving }}
+          >
+            <AskFromWidget
+              value={
+                answering || replayOnly
+                  ? undefined
+                  : (widget, label) =>
+                      listener.current?.({ kind: "widget", widget, label })
+              }
+            >
+              {children}
+            </AskFromWidget>
+          </PaneContext>
+        </LinkedHighlighting>
+      </PaneTurnsContext>
     </TurnsContext>
   );
 }
@@ -345,7 +383,7 @@ export function WidgetPane() {
           aria-labelledby={
             tabbed ? `widget-tab-${tabs.indexOf(shown)}` : undefined
           }
-          className={`relative flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
+          className={`lamp-room relative flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
         >
           {building && (
             <div

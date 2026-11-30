@@ -4,9 +4,11 @@ import { database } from "@/db/database";
 import { usageRecords } from "@/db/schema";
 import type {
   Exchange,
+  Picked,
   StudentDid,
   TryAgain,
 } from "@/lesson-attempts/exchange";
+import type { TestIntuition } from "@/lesson-plans/read-lesson-plan";
 import type { SavedWidget } from "@/widgets/amounts";
 import { type ModelJob, model } from "./model-jobs";
 import { openAi } from "./openai";
@@ -31,6 +33,17 @@ export type TeachingTurn = {
   plan: string;
   /** The idea the Student is on, and the Widget brief it opens beside. */
   idea: { number: number; of: number; title: string; widgetBrief: string };
+  /**
+   * The idea's Test intuition, where it has one, as the Plan gives it, and the
+   * picks made on it before this turn. Code holds the picks, and shows the
+   * question and its answers; the Chatbot is told them.
+   */
+  testIntuition?: { asked: TestIntuition; picks: Picked[] };
+  /**
+   * Whether the Student has reached "What to keep", which finished the
+   * Lesson. They stay on its last idea.
+   */
+  finished?: boolean;
   /**
    * The passages of Damodaran's material the Plan names for that idea, in the
    * Plan's order: for the Chatbot to teach from, never to show as a source.

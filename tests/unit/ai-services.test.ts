@@ -332,3 +332,30 @@ test("I'm stuck and Go on reach the model as what the Student did, with no words
     expect(input.filter(({ role }) => role === "user")).toHaveLength(0);
   }
 });
+
+test("once the Student has reached What to keep, the real path tells the model the Lesson is finished", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("Well done."));
+
+  await aiServices().teach({
+    ...question,
+    testIntuition: {
+      asked: salesRise,
+      picks: [
+        {
+          kind: "picked",
+          testIntuition: 1,
+          answer: "a",
+          text: "It rises by 100.",
+          right: true,
+        },
+      ],
+    },
+    finished: true,
+  });
+
+  const { instructions } = sent[0].body as Sent;
+  expect(instructions).toContain(
+    'The Student has finished the Lesson: they got every Test intuition right and went on to "What to keep"',
+  );
+  expect(instructions).not.toContain("press Go on");
+});

@@ -29,6 +29,11 @@ export type TeachingTurn = {
    * question and its answers; the Chatbot is told them.
    */
   testIntuition?: { asked: TestIntuition; picks: Picked[] };
+  /**
+   * Whether the Student has reached "What to keep", which finished the
+   * Lesson. They stay on its last idea.
+   */
+  finished?: boolean;
   /** The description of the Building blocks a Widget is built from. */
   buildingBlocks: string;
   /** The Widgets on screen, each with the amounts the Student has left on it. */

@@ -13,7 +13,8 @@ import { WidgetPane, WidgetStage } from "./widget-pane";
 /**
  * The Lesson screen: the Chatbot on the left, the Widget on the right, with
  * the idea's Test intuition beneath the Widget. The screen itself never
- * scrolls. Only the conversation does. Once the Student reaches "What to
+ * scrolls. The conversation does, and the Widget pane only when the Widget
+ * and its Test intuition cannot both fit. Once the Student reaches "What to
  * keep", the Lesson is finished and the screen shows the Plan's summary.
  */
 export function LessonScreen({

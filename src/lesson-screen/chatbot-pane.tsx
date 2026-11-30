@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   type Exchange,
+  hasOpened,
   longestMessage,
   mayGoOn,
   type StudentDid,
@@ -107,10 +108,7 @@ export function ChatbotPane({
     void take({ kind: "opened" });
   }, [toOpen, take]);
 
-  const opened = conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  const opened = hasOpened(idea.number, conversation);
 
   function send(event: FormEvent) {
     event.preventDefault();
@@ -146,7 +144,7 @@ export function ChatbotPane({
               // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
               <Fragment key={place}>
                 {did.kind !== "opened" && (
-                  <StudentWords words={whatTheStudentDid(did)} />
+                  <StudentWords words={inTheirWords(did)} />
                 )}
                 <li className="whitespace-pre-wrap">
                   <span className="sr-only">Chatbot: </span>
@@ -237,7 +235,7 @@ export function ChatbotPane({
 }
 
 /** What the Student did, in their own words or as ValueIt puts it for them. */
-function whatTheStudentDid(did: Exclude<StudentDid, { kind: "opened" }>) {
+function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
   switch (did.kind) {
     case "said":
       return did.words;

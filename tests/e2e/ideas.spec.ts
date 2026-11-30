@@ -75,9 +75,11 @@ const testIntuitionOn = (page: Page) =>
 const answerOn = (page: Page, text: string) =>
   testIntuitionOn(page).getByRole("button", { name: text });
 
-const goOnOn = (page: Page) => page.getByRole("button", { name: "Go on" });
+const goOnOn = (page: Page) =>
+  page.getByRole("button", { name: "Go on", exact: true });
 
-const stuckOn = (page: Page) => page.getByRole("button", { name: "I’m stuck" });
+const stuckOn = (page: Page) =>
+  page.getByRole("button", { name: "I’m stuck", exact: true });
 
 /**
  * Starts the Student's attempt at Lesson 1 on the made-up Lesson, before they

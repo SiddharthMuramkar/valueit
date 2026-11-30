@@ -49,6 +49,7 @@ function briefing({
   plan,
   idea,
   testIntuition,
+  finished,
   buildingBlocks,
   onScreen,
   did,
@@ -65,7 +66,7 @@ ${plan.trim()}
 
 The Student is on idea ${idea.number} of ${idea.of}: ${idea.title}. Its Widget brief is ${idea.widgetBrief}.
 
-${whereTheTestIntuitionStands(testIntuition, did)}
+${finished ? lessonFinished : whereTheTestIntuitionStands(testIntuition, did)}
 
 # How your words reach the Student
 
@@ -99,6 +100,9 @@ The amounts on it now, as the Student has left them: ${JSON.stringify(amounts)}`
     )
     .join("\n\n");
 }
+
+const lessonFinished =
+  'The Student has finished the Lesson: they got every Test intuition right and went on to "What to keep", which ValueIt shows them as the Plan gives it. Answer whatever they ask.';
 
 /**
  * The idea's Test intuition, as code holds it: ValueIt shows it and marks each

@@ -50,6 +50,7 @@ export async function takeTurn(
       widgetBrief: attempt.idea.widgetBrief,
     },
     testIntuition: testIntuitionOn(attempt),
+    finished: attempt.finished,
     buildingBlocks: describeBuildingBlocks(),
     onScreen: widgets,
     conversation: attempt.conversation,

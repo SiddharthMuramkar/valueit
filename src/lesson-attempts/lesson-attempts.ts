@@ -24,6 +24,7 @@ import {
 } from "@/widgets/saved-widgets";
 import {
   type Exchange,
+  hasOpened,
   mayGoOn,
   type Picked,
   picksOn,
@@ -84,10 +85,7 @@ export async function attemptAt(
 
 /** Whether the Chatbot has opened the idea the Student is on. */
 export function hasOpenedIdea({ idea, conversation }: Attempt) {
-  return conversation.some(
-    (exchange) =>
-      exchange.idea === idea.number && exchange.did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }
 
 /**

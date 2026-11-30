@@ -52,6 +52,16 @@ export type Exchange = {
 /** The longest message a Student can send, in characters. */
 export const longestMessage = 2000;
 
+/** Whether the Chatbot has opened an idea: it opens each one once. */
+export function hasOpened(
+  idea: number,
+  conversation: Pick<Exchange, "idea" | "did">[],
+) {
+  return conversation.some(
+    (exchange) => exchange.idea === idea && exchange.did.kind === "opened",
+  );
+}
+
 /** The picks made on one Test intuition, oldest first. */
 export function picksOn(
   testIntuition: number,
@@ -74,7 +84,5 @@ export function mayGoOn(
   if (idea.testIntuition !== undefined) {
     return picksOn(idea.testIntuition, conversation).some(({ right }) => right);
   }
-  return conversation.some(
-    ({ idea: on, did }) => on === idea.number && did.kind === "opened",
-  );
+  return hasOpened(idea.number, conversation);
 }

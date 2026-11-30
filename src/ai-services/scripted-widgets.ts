@@ -26,18 +26,20 @@ const owns = rule("add", cart, coffeeMachine, cash);
 const leftForMaya = rule("subtract", owns, loan);
 const owesAndWhatsLeft = rule("add", loan, leftForMaya);
 
-const surfaceId = "W2";
-
 /**
  * A mistake the Widget check catches, as the model might make it: cash worked
  * out and stored as an input, or the loan starting above its range.
  */
 export type Flaw = "cash stored as an input" | "loan outside its range";
 
-/** W2 under a title of the stand-in's choosing, with a flaw if it is given one. */
+/**
+ * W2 under a title of the stand-in's choosing, with a flaw if it is given one,
+ * on a surface of its choosing.
+ */
 export function theCartsBalanceSheet(
   title = "The cart's balance sheet",
   flaw?: Flaw,
+  surfaceId = "W2",
 ): WidgetMessages {
   const cashStored = flaw === "cash stored as an input";
   return [

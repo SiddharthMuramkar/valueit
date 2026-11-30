@@ -51,6 +51,18 @@ async function reachTheBalanceSheet({
   await expect(stackOn(page, "Owns")).toContainText("Total 11,000");
 }
 
+/** The model jobs and models of the usage records written for one person, oldest first. */
+async function usageOf(email: string) {
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  return sql`
+    SELECT usage.job, usage.model
+    FROM usage_records AS usage
+    JOIN people ON people.id = usage.student_id
+    WHERE people.email = ${email}
+    ORDER BY usage.called_at
+  `;
+}
+
 /** Sends a message, and returns what the turn sent back to the browser, as sent. */
 async function ask(page: Page, words: string) {
   const turn = page.waitForResponse(
@@ -68,14 +80,24 @@ async function ask(page: Page, words: string) {
 test("a Widget that fails its check goes back to the model once: the Student sees only the repaired one, built by the second call", async ({
   newStudent,
 }) => {
-  const { page } = newStudent;
+  const { email, page } = newStudent;
   await reachTheBalanceSheet(newStudent);
+  const before = await usageOf(email);
 
   const sent = await ask(page, "Act out a Widget that fails its check once");
 
   await expect(conversationOn(page).getByRole("listitem").last()).toHaveText(
-    "Chatbot: Scripted reply 3: you said “Act out a Widget that fails its check once”.",
+    "Chatbot: Scripted reply 3: you said “Act out a Widget that fails its check once”. It was given W2’s amounts: loan 5000, mayasMoney 6000, valueLost 0.",
   );
+  // The repair was a call of its own, with its own usage record.
+  expect((await usageOf(email)).slice(before.length)).toEqual([
+    { job: "teach", model: "gpt-6.2-sol" },
+    { job: "teach", model: "gpt-6.2-sol" },
+  ]);
+  await expect(titleOn(page)).toHaveText("The cart's balance sheet (call 2)");
+  await expect(stackOn(page, "Owns")).toContainText("Total 11,000");
+  // The repaired Widget is the one saved: it is the one that opens again.
+  await page.reload();
   await expect(titleOn(page)).toHaveText("The cart's balance sheet (call 2)");
   // The repaired Widget works: its amounts move and their figures follow.
   await expect(stackOn(page, "Owns")).toContainText("Total 11,000");
@@ -88,7 +110,7 @@ test("a Widget that fails its check goes back to the model once: the Student see
   // Nothing of the Widget that failed reached the browser.
   expect(sent).not.toContain("(call 1)");
   expect(sent).not.toContain("/cash");
-  expect(JSON.parse(sent).widget).toHaveLength(3);
+  expect(JSON.parse(sent).widget.messages).toHaveLength(3);
 });
 
 test("a Widget that fails its check twice is not shown: the words arrive, the earlier Widget stays and works, and the Student can ask again", async ({
@@ -100,7 +122,7 @@ test("a Widget that fails its check twice is not shown: the words arrive, the ea
   const sent = await ask(page, "Act out a Widget that fails its check twice");
 
   await expect(conversationOn(page).getByRole("listitem").last()).toHaveText(
-    "Chatbot: Scripted reply 3: you said “Act out a Widget that fails its check twice”.",
+    "Chatbot: Scripted reply 3: you said “Act out a Widget that fails its check twice”. It was given W2’s amounts: loan 5000, mayasMoney 6000, valueLost 0.",
   );
   // No second repair was asked for: it would have built "(call 3)", whole.
   await expect(titleOn(page)).toHaveText("The cart's balance sheet");
@@ -114,7 +136,7 @@ test("a Widget that fails its check twice is not shown: the words arrive, the ea
 
   await ask(page, "What is equity?");
   await expect(conversationOn(page).getByRole("listitem").last()).toHaveText(
-    "Chatbot: Scripted reply 4: you said “What is equity?”.",
+    "Chatbot: Scripted reply 4: you said “What is equity?”. It was given W2’s amounts: loan 8000, mayasMoney 6000, valueLost 0.",
   );
   await expect(titleOn(page)).toHaveText("The cart's balance sheet");
   await expect(stackOn(page, "Owns")).toContainText("Total 14,000");
@@ -129,7 +151,7 @@ test("a repair the model does not finish is not shown: the words arrive and the 
   const sent = await ask(page, "Act out a Widget whose repair is cut short");
 
   await expect(conversationOn(page).getByRole("listitem").last()).toHaveText(
-    "Chatbot: Scripted reply 3: you said “Act out a Widget whose repair is cut short”.",
+    "Chatbot: Scripted reply 3: you said “Act out a Widget whose repair is cut short”. It was given W2’s amounts: loan 5000, mayasMoney 6000, valueLost 0.",
   );
   await expect(titleOn(page)).toHaveText("The cart's balance sheet");
   expect(sent).not.toContain("(call");

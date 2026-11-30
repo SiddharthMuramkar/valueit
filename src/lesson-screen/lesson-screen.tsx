@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { accounting101 } from "@/course/accounting-101";
 import { type Attempt, hasOpenedIdea } from "@/lesson-attempts/lesson-attempts";
+import { widgetsOnScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { WidgetPane, WidgetStage } from "./widget-pane";
 
@@ -17,6 +18,7 @@ export function LessonScreen({
 }) {
   const { idea, plan } = attempt;
   const topicAddress = `/${accounting101.slug}`;
+  const lessonAddress = `${topicAddress}/${lesson}`;
 
   return (
     <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
@@ -32,7 +34,10 @@ export function LessonScreen({
         </h1>
       </header>
       <main className="grid min-h-0 grid-cols-[48%_52%]">
-        <WidgetStage>
+        <WidgetStage
+          saved={widgetsOnScreen(attempt.widgets)[0]}
+          amountsAddress={`${lessonAddress}/amounts`}
+        >
           <section aria-label="Chatbot" className="flex min-h-0 flex-col">
             <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
               <p className="text-sm text-muted-foreground">
@@ -43,7 +48,7 @@ export function LessonScreen({
               </h2>
             </div>
             <ChatbotPane
-              turnAddress={`${topicAddress}/${lesson}/turn`}
+              turnAddress={`${lessonAddress}/turn`}
               saved={attempt.conversation}
               toOpen={!hasOpenedIdea(attempt)}
             />

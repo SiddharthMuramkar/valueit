@@ -1,7 +1,8 @@
 // The server's side of Widgets: what the Chatbot is told about the Building
-// blocks, and the check on a reply before anything of it is shown. A reply is
-// read whole, so nothing of a Widget leaves the server until all of it is in
-// and has passed.
+// blocks, the check on a reply before anything of it is shown, reading it into
+// words, the Widget it built and the amounts it set, and checking a saved
+// Widget again as it opens. A reply is read whole, so nothing of a Widget
+// leaves the server until all of it is in and has passed.
 
 import {
   A2uiError,
@@ -11,12 +12,24 @@ import {
   CatalogConfig,
   DirectJsonFormatFactory,
   type SurfaceModel,
+  validatePayload,
 } from "@a2ui/agent";
+import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
 import type { z } from "zod";
+import {
+  type AmountSet,
+  amountAt,
+  controlsOf,
+  holds,
+  keptTo,
+  type SavedWidget,
+  startingAmounts,
+} from "./amounts";
 import {
   type BlockStacksApi,
   buildingBlockApis,
   buildingBlockInstructions,
+  buildingBlockSetNames,
   buildingBlocksId,
   financeRuleApis,
   rowsTakenBy,
@@ -24,21 +37,19 @@ import {
   widgetPaneRows,
 } from "./building-blocks";
 
+const buildingBlocks = new Catalog(
+  buildingBlocksId,
+  "1.0",
+  buildingBlockApis,
+  financeRuleApis,
+  { instructions: buildingBlockInstructions },
+);
+
 let processor: A2uiRequestProcessor | undefined;
 
 function widgetProcessor() {
   processor ??= new A2uiGenerator(
-    [
-      new CatalogConfig(
-        new Catalog(
-          buildingBlocksId,
-          "1.0",
-          buildingBlockApis,
-          financeRuleApis,
-          { instructions: buildingBlockInstructions },
-        ),
-      ),
-    ],
+    [new CatalogConfig(buildingBlocks)],
     undefined,
     new DirectJsonFormatFactory(),
   ).createProcessor({ supportedCatalogIds: [buildingBlocksId] });
@@ -53,33 +64,56 @@ export function describeBuildingBlocks() {
   return widgetProcessor().promptSnippet;
 }
 
-/**
- * A reply as checked: the words the Student reads, and the Widget it built if
- * that passed. A Widget that failed is not handed on, only why it failed.
- */
-export type CheckedReply =
-  | { words: string; widget?: WidgetMessages; failed?: never }
-  | { words: string; failed: string; widget?: never };
+/** What a reply that has passed the Widget check comes to. */
+export type ReadReply = {
+  /** The words the Student reads. */
+  words: string;
+  /** Each Widget the reply built, at its starting amounts. */
+  built: SavedWidget[];
+  /** The amounts it set on a Widget on screen. */
+  amountsSet: AmountSet[];
+};
 
 /**
- * Checks the Chatbot's reply before anything of it is shown: its Widget
- * against the Building blocks, against what is already on screen, and against
- * ValueIt's rules. OpenAI's own report that a reply was cut short is read at
- * the AI services boundary: such a reply never reaches the check.
+ * A reply as checked: the words the Student reads, with the Widget it built
+ * and the amounts it set if it passed. A Widget that failed is not handed on,
+ * only why it failed.
  */
-export function checkReply(reply: string): CheckedReply {
+export type CheckedReply =
+  | (ReadReply & { failed?: never })
+  | { words: string; failed: string; built?: never; amountsSet?: never };
+
+/**
+ * Checks the Chatbot's reply against the Widgets on screen before anything of
+ * it is shown: the Widget it builds against the Building blocks, against what
+ * is on screen, and against ValueIt's rules. OpenAI's own report that a reply
+ * was cut short is read at the AI services boundary: such a reply never
+ * reaches the check.
+ *
+ * Of the changes to a Widget on screen, only setting an amount is taken, and
+ * only on one of its sliders, inside the slider's range and on its step.
+ * Anything else the reply sends a Widget on screen changes nothing: a fixed or
+ * worked-out figure is never set.
+ */
+export function checkReply(
+  reply: string,
+  onScreen: SavedWidget[] = [],
+): CheckedReply {
   const { parser } = widgetProcessor();
   const parts = parser.unwrap(reply);
   const words = parts
     .flatMap((part) => (part.type === "text" ? [part.text.trim()] : []))
     .filter(Boolean)
     .join("\n\n");
-  if (!parts.some((part) => part.type === "a2ui")) return { words };
+  if (!parts.some((part) => part.type === "a2ui")) {
+    return { words, built: [], amountsSet: [] };
+  }
 
   const state = widgetProcessor().createState();
-  let widget: WidgetMessages;
+  for (const widget of onScreen) state.apply(widget.messages);
+  let messages: WidgetMessages;
   try {
-    widget = widgetProcessor()
+    messages = widgetProcessor()
       .parseResponse(reply, { state })
       .flatMap((part) => (part.type === "a2ui" ? part.a2ui : []));
   } catch (error) {
@@ -87,27 +121,130 @@ export function checkReply(reply: string): CheckedReply {
     throw error;
   }
 
+  const created = [
+    ...new Set(
+      messages.flatMap((message) =>
+        "createSurface" in message ? [message.createSurface.surfaceId] : [],
+      ),
+    ),
+  ];
   const failures = [
-    ...againstTheScreen(widget, state.surfaceIds),
-    ...state.surfaceIds.flatMap((id) => {
+    ...againstTheScreen(messages, created, onScreen),
+    ...created.flatMap((id) => {
       const surface = state.getSurface(id);
       return surface ? brokenRules(surface) : [];
     }),
   ];
-  return failures.length > 0
-    ? { words, failed: failures.join("\n") }
-    : { words, widget };
+  if (failures.length > 0) return { words, failed: failures.join("\n") };
+
+  const built = created.map((surfaceId) => {
+    const widget = messages.filter(
+      (message) => surfaceOf(message) === surfaceId,
+    );
+    return { surfaceId, messages: widget, amounts: startingAmounts(widget) };
+  });
+  const set = new Map<string, AmountSet>();
+  for (const message of messages) {
+    const widget = onScreen.find(
+      ({ surfaceId }) => surfaceId === surfaceOf(message),
+    );
+    const amountSet = widget && amountSetBy(widget, message);
+    // An amount set twice stands at the last.
+    if (amountSet) {
+      set.delete(`${amountSet.widget}/${amountSet.amount}`);
+      set.set(`${amountSet.widget}/${amountSet.amount}`, amountSet);
+    }
+  }
+  return { words, built, amountsSet: [...set.values()] };
+}
+
+/** The amount a message sets on a Widget on screen, if the Widget takes it. */
+function amountSetBy(
+  widget: SavedWidget,
+  message: AgentToRendererMessage,
+): AmountSet | undefined {
+  if (!("updateDataModel" in message)) return undefined;
+  const { path, value } = message.updateDataModel;
+  const amount = amountAt(path);
+  const control = amount && controlsOf(widget.messages).get(amount);
+  if (!control || !holds(control, value)) return undefined;
+  const { label } = control;
+  return { widget: widget.surfaceId, amount: control.amount, label, to: value };
+}
+
+function surfaceOf(message: AgentToRendererMessage) {
+  const [body] = Object.values(message).filter(
+    (part): part is { surfaceId: string } =>
+      typeof part === "object" && part !== null && "surfaceId" in part,
+  );
+  return body?.surfaceId;
 }
 
 /**
- * What a reply's Widget does against what is already on screen. The Chatbot
- * cannot change a Widget on screen, so a reply builds one new Widget whole.
- * A message to a Widget the reply did not build is refused by A2UI itself,
- * except one removing it.
+ * Checks a saved Widget again as it opens, and gives it as today's Building
+ * blocks show it. A Widget saved under an older name of the set opens with
+ * today's set, which holds everything the older one did. Gives nothing when
+ * the Widget fails: its set has no name ValueIt knows, the Building blocks
+ * cannot show it, or an amount on it is one no slider of it can hold.
  */
-function againstTheScreen(widget: WidgetMessages, built: string[]) {
-  const broken = widget.flatMap((message) =>
-    "deleteSurface" in message
+export function opened(saved: {
+  surfaceId: string;
+  messages: unknown;
+  amounts: unknown;
+}): SavedWidget | undefined {
+  if (!Array.isArray(saved.messages)) return undefined;
+  const messages: WidgetMessages = saved.messages.map((message) =>
+    message?.createSurface &&
+    buildingBlockSetNames.some(
+      (name) => name === message.createSurface.catalogId,
+    )
+      ? {
+          ...message,
+          createSurface: {
+            ...message.createSurface,
+            catalogId: buildingBlocksId,
+          },
+        }
+      : message,
+  );
+  const creates = messages.filter((message) => "createSurface" in message);
+  if (
+    creates.length !== 1 ||
+    !messages.every((message) => surfaceOf(message) === saved.surfaceId)
+  ) {
+    return undefined;
+  }
+  try {
+    validatePayload([buildingBlocks], messages);
+  } catch {
+    return undefined;
+  }
+  const amounts = keptTo(messages, saved.amounts);
+  const keptAll =
+    typeof saved.amounts === "object" &&
+    saved.amounts !== null &&
+    Object.keys(saved.amounts).length === Object.keys(amounts).length;
+  return keptAll
+    ? { surfaceId: saved.surfaceId, messages, amounts }
+    : undefined;
+}
+
+/**
+ * What a reply does against the Widgets on screen. A reply builds one new
+ * Widget whole, and may set amounts on the Widget on screen. A message to a
+ * Widget that is neither built by the reply nor on screen is refused by A2UI
+ * itself, except one removing it.
+ */
+function againstTheScreen(
+  messages: WidgetMessages,
+  built: string[],
+  onScreen: SavedWidget[],
+) {
+  const broken = messages.flatMap((message) =>
+    "deleteSurface" in message &&
+    !onScreen.some(
+      ({ surfaceId }) => surfaceId === message.deleteSurface.surfaceId,
+    )
       ? [
           `The reply removes the Widget "${message.deleteSurface.surfaceId}", which is not on screen to remove. Build one new Widget whole, and nothing else.`,
         ]

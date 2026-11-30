@@ -12,8 +12,23 @@ import { financeRules } from "./finance-rules";
 /** The A2UI messages that build one Widget. */
 export type WidgetMessages = AgentToRendererMessage[];
 
+/**
+ * Every name the Building block set has had, oldest first. Each version has
+ * its own name, and a saved Widget carries the name it was built under. A
+ * version only adds to the one before: a block or finance rule a saved Widget
+ * may use is never changed or taken away, so a Widget saved under an older
+ * name opens with today's set. A change that would alter one is a new block.
+ *
+ * 2 tells the Chatbot how to set an amount on a Widget on screen.
+ */
+export const buildingBlockSetNames = [
+  "https://value-it.xyz/building-blocks/1",
+  "https://value-it.xyz/building-blocks/2",
+] as const;
+
 /** The name of this version of the Building block set. */
-export const buildingBlocksId = "https://value-it.xyz/building-blocks/1";
+export const buildingBlocksId =
+  buildingBlockSetNames[buildingBlockSetNames.length - 1];
 
 const amount = CommonSchemas.DynamicNumber;
 
@@ -184,4 +199,6 @@ export const buildingBlockInstructions = `Build each Widget as one new surface w
 - Write a fixed figure as a plain number.
 - Work out every other figure by calling a finance rule by name, with its amounts in the order the brief's table gives them: {"@call": "subtract", "args": {"amounts": [{"@path": "/loan"}, 500]}}. An amount can itself be another rule's call. A percent is given in points: 10 means 10%.
 - Never write arithmetic, and never put a worked-out figure in the data model or write it as a fixed figure.
-- Fit the Widget pane: it holds ${widgetPaneRows} rows. A BlockStacks takes ${BlockStacksApi.rows} and an AmountSlider ${AmountSliderApi.rows}.`;
+- Fit the Widget pane: it holds ${widgetPaneRows} rows. A BlockStacks takes ${BlockStacksApi.rows} and an AmountSlider ${AmountSliderApi.rows}.
+
+To change a Widget already on screen, set an amount: send one updateDataModel for that Widget's surface, with the path its AmountSlider is bound to and a new value inside the slider's range and on its step: {"version": "1.0", "updateDataModel": {"surfaceId": "W2", "path": "/loan", "value": 800}}. Send one for each amount you set, and say in your words what you set and why. Setting an amount is the only change you can make to a Widget on screen: a fixed figure or a worked-out one is never set, and an amount outside its range is not taken.`;

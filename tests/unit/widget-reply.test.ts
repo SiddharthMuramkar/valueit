@@ -68,14 +68,19 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
 
   expect(checked).toEqual({
     words: "Here is the stand's day.",
-    widget: expect.any(Array),
+    built: [expect.any(Object)],
+    amountsSet: [],
   });
-  expect(checked.widget).toHaveLength(3);
+  expect(checked.built).toMatchObject([
+    { surfaceId: "W1", messages: { length: 3 }, amounts: { cups: 40 } },
+  ]);
 });
 
 test("a reply with no Widget is words alone", () => {
   expect(checkReply("Profit is what is left of sales.")).toEqual({
     words: "Profit is what is left of sales.",
+    built: [],
+    amountsSet: [],
   });
 });
 
@@ -157,7 +162,8 @@ test("a control may start at either end of its range", () => {
   for (const startsAt of [0, 100]) {
     expect(checkReply(replyWith({ dataModel: { cups: startsAt } }))).toEqual({
       words: "Here is the stand's day.",
-      widget: expect.any(Array),
+      built: [expect.objectContaining({ amounts: { cups: startsAt } })],
+      amountsSet: [],
     });
   }
 });
@@ -185,6 +191,37 @@ ${JSON.stringify([
   expect(checked).toEqual({
     words: "Cups are now 60.",
     failed: expect.stringContaining("W5"),
+  });
+});
+
+/** The stand's day, as it stands on screen. */
+const onScreen = () => checkReply(replyWith()).built ?? [];
+
+test("a new Widget under the name of the Widget on screen fails, and the reason names it", () => {
+  expect(checkReply(replyWith(), onScreen()).failed).toBe(
+    "Surface W1 already exists.",
+  );
+});
+
+test("removing the Widget on screen changes nothing, and setting one of its amounts is taken", () => {
+  const checked = checkReply(
+    `Cups are now 60.
+<a2ui-json>
+${JSON.stringify([
+  {
+    version: "1.0",
+    updateDataModel: { surfaceId: "W1", path: "/cups", value: 60 },
+  },
+  { version: "1.0", deleteSurface: { surfaceId: "W1" } },
+])}
+</a2ui-json>`,
+    onScreen(),
+  );
+
+  expect(checked).toEqual({
+    words: "Cups are now 60.",
+    built: [],
+    amountsSet: [{ widget: "W1", amount: "cups", label: "Cups sold", to: 60 }],
   });
 });
 

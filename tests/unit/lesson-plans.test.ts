@@ -233,7 +233,11 @@ describe("reading Lesson 1", () => {
       source: "Session 1, slide 2; video ≈0:00–1:00",
       holds:
         'the accountant\'s role: check, record, report; "an accountant is a historian"',
+      passages: ["accounting/s1/slide-2", "accounting/s1/accountant-historian"],
     });
+    expect(material.references.map(({ passages }) => passages.length)).toEqual([
+      1, 2, 2, 2, 2, 2, 2, 2, 2, 4,
+    ]);
     expect(material.links.map(({ label }) => label)).toEqual([
       "Class page",
       "Preview video",
@@ -448,6 +452,24 @@ describe("the Plan check", () => {
         "It comes after idea 1, but idea 1 does not lead to Test intuition 1.",
     },
     {
+      broken: "a row of Damodaran's material names no passage",
+      from: " `made-up/s1/slide-6` |",
+      to: " |",
+      at: "| 1 | Session 1, slide 6 |",
+      where: "Damodaran's material",
+      problem:
+        "Each row must name its passages, each in backticks, such as `accounting/s1/slide-2`.",
+    },
+    {
+      broken: "a passage is named in a way no reference is written",
+      from: "`made-up/s1/slide-6`",
+      to: "`Made up, slide 6`",
+      at: "| 1 | Session 1, slide 6 |",
+      where: "Damodaran's material",
+      problem:
+        '"Made up, slide 6" is not a passage\'s reference, which is lowercase words joined by "-" and "/".',
+    },
+    {
       broken: "an idea rests on none of Damodaran's material",
       from: "| 1 | Session 1, slide 6 |",
       to: "| 2 | Session 1, slide 6 |",
@@ -470,4 +492,29 @@ describe("the Plan check", () => {
       });
     },
   );
+
+  test("given the passages the course material holds, passes a Plan that names only those", () => {
+    const held = new Set(["made-up/s1/slide-6", "made-up/s1/slide-7"]);
+
+    expect(readLessonPlan(madeUp, held)).toMatchObject({ ok: true });
+  });
+
+  test("rejects a Plan that names a passage the course material does not hold", () => {
+    const plan = changed(
+      "`made-up/s1/slide-6` |",
+      "`made-up/s1/slide-6`, `made-up/s1/slide-99` |",
+    );
+
+    expect(readLessonPlan(plan, new Set(["made-up/s1/slide-6"]))).toEqual({
+      ok: false,
+      problems: [
+        {
+          line: lineOf(plan, "| 1 | Session 1, slide 6 |"),
+          where: "Damodaran's material",
+          problem:
+            "It names the passage made-up/s1/slide-99, which the course material does not hold.",
+        },
+      ],
+    });
+  });
 });

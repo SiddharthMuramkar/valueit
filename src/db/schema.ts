@@ -1,4 +1,15 @@
-import { boolean, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { StudentDid } from "@/lesson-attempts/exchange";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
 
@@ -14,3 +25,71 @@ export const people = pgTable("people", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * Every published version of a Lesson Plan. A version is never changed or
+ * removed, so an attempt can stay on the one it started on.
+ */
+export const lessonPlanVersions = pgTable(
+  "lesson_plan_versions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    topic: text().notNull(),
+    lesson: integer().notNull(),
+    /** The SHA-256 of the Plan as written: what tells one version from another. */
+    digest: text().notNull(),
+    /** The Plan as written. */
+    markdown: text().notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [unique().on(table.topic, table.lesson, table.digest)],
+);
+
+/** One Student's run through one Lesson. */
+export const lessonAttempts = pgTable(
+  "lesson_attempts",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    topic: text().notNull(),
+    lesson: integer().notNull(),
+    /** The Plan version the attempt started on. */
+    planVersionId: uuid("plan_version_id")
+      .notNull()
+      .references(() => lessonPlanVersions.id),
+    /** The number of the idea the Student is on. */
+    currentIdea: integer("current_idea").notNull().default(1),
+    startedAt: timestamp("started_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [unique().on(table.studentId, table.topic, table.lesson)],
+);
+
+/**
+ * The conversation of an attempt: one row for each turn that has ended, with
+ * what the Student did and the Chatbot's actual reply.
+ */
+export const exchanges = pgTable(
+  "exchanges",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    attemptId: uuid("attempt_id")
+      .notNull()
+      .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+    /** Its place in the conversation, counted from 1. */
+    place: integer().notNull(),
+    /** The idea the Student was on. */
+    idea: integer().notNull(),
+    did: jsonb().$type<StudentDid>().notNull(),
+    reply: text().notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [unique().on(table.attemptId, table.place)],
+);

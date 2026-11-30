@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "next dev",
-    "dev:test": "VALUEIT_SIGN_IN=stand-in next dev --hostname 127.0.0.1",
+    "dev:test": "VALUEIT_SIGN_IN=stand-in VALUEIT_AI_SERVICES=stand-in next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "lint": "biome ci .",
@@ -30,6 +30,7 @@
     "cn": "0.5.2",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
+    "openai": "7.65.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "3.25.76"

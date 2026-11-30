@@ -10,6 +10,7 @@ const opening: TeachingTurn = {
     title: "What the stand earns",
     widgetBrief: "W1",
   },
+  passages: [],
   buildingBlocks: "A labelled slider with its number.",
   conversation: [],
   did: { kind: "opened" },
@@ -137,6 +138,51 @@ test("the real path sends the standing rules, the Plan, the current idea and the
   ]);
   // Opening the Lesson was not something the Student said.
   expect(input.filter(({ role }) => role === "user")).toHaveLength(1);
+});
+
+test("the real path gives the model the idea's named passages, in the Plan's order, to teach from and never to show as a source", async () => {
+  const sent = inPlaceOfOpenAi(() => answered("What is left of sales."));
+  const common = { class: "Made-up Class (2020)", session: "Session 2" };
+
+  await modelPath().teach({
+    ...question,
+    passages: [
+      {
+        ...common,
+        reference: "made-up/s2/stand-figures",
+        kind: "workbook",
+        place: { sheet: "Year" },
+        text: "The made-up stand's year",
+        figures: [
+          { label: "Sales", value: 1_234.5, unit: "$", cell: "B4" },
+          { label: "Net income", value: -12, unit: "$", cell: "B9" },
+        ],
+      },
+      {
+        ...common,
+        reference: "made-up/s2/profit-is-left-over",
+        kind: "video",
+        place: { from: "4:05", to: "5:10" },
+        text: "Profit is what is left of sales once the lemons are paid for.",
+        figures: null,
+      },
+    ],
+  });
+
+  const { instructions, input } = sent[0].body as Sent;
+  const figures = instructions.indexOf("Sales: 1234.5 $ (cell B4)");
+  const words = instructions.indexOf(
+    "Profit is what is left of sales once the lemons are paid for.",
+  );
+  expect(figures).toBeGreaterThan(-1);
+  expect(words).toBeGreaterThan(figures);
+  expect(instructions).toContain("Net income: -12 $ (cell B9)");
+  expect(instructions).toContain("Made-up Class (2020), Session 2, 4:05–5:10");
+  expect(instructions).toContain(
+    "Never show a passage to the Student as a source",
+  );
+  // They reach the model as ValueIt's briefing, never as words in the conversation.
+  expect(JSON.stringify(input)).not.toContain("lemons are paid for");
 });
 
 test("the real path sends the description of the Building blocks with every turn", async () => {

@@ -14,6 +14,7 @@ import {
   hasOpenedIdea,
   saveExchange,
 } from "@/lesson-attempts/lesson-attempts";
+import { passagesForIdea } from "@/lesson-plans/published-plans";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
 import { standingRules } from "./standing-rules";
 
@@ -49,6 +50,7 @@ export async function takeTurn(
       title: attempt.idea.title,
       widgetBrief: attempt.idea.widgetBrief,
     },
+    passages: await passagesForIdea(attempt, attempt.idea.number),
     buildingBlocks: describeBuildingBlocks(),
     conversation: attempt.conversation,
     did,

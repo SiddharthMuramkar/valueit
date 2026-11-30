@@ -1,4 +1,5 @@
 import type { Person } from "@/access/access";
+import type { Passage } from "@/course-material/passage";
 import { database } from "@/db/database";
 import { usageRecords } from "@/db/schema";
 import type {
@@ -29,6 +30,11 @@ export type TeachingTurn = {
   plan: string;
   /** The idea the Student is on, and the Widget brief it opens beside. */
   idea: { number: number; of: number; title: string; widgetBrief: string };
+  /**
+   * The passages of Damodaran's material the Plan names for that idea, in the
+   * Plan's order: for the Chatbot to teach from, never to show as a source.
+   */
+  passages: Passage[];
   /** The description of the Building blocks a Widget is built from. */
   buildingBlocks: string;
   /** The exchanges saved so far, oldest first. */

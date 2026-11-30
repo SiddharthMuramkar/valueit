@@ -21,6 +21,8 @@ export type Attempt = {
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
+  /** The version of the course material that Plan rests on. */
+  materialVersionId: string | null;
   /** The idea the Student is on. */
   idea: Idea;
   /** Every turn that has ended, oldest first. */
@@ -97,6 +99,7 @@ async function findAttempt(
       id: lessonAttempts.id,
       currentIdea: lessonAttempts.currentIdea,
       planAsWritten: lessonPlanVersions.markdown,
+      materialVersionId: lessonPlanVersions.materialVersionId,
     })
     .from(lessonAttempts)
     .innerJoin(
@@ -131,6 +134,7 @@ async function findAttempt(
     id: found.id,
     plan,
     planAsWritten: found.planAsWritten,
+    materialVersionId: found.materialVersionId,
     idea,
     conversation,
   };

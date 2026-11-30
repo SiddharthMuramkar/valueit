@@ -1,20 +1,79 @@
+/* Every small label (docs/design-spec.md §6.6): Inter at the micro size and
+   the ui weight, 24px tall, radius 8, 8px at the sides. Solid is something
+   true now; dashed is something not real yet. */
 .tag {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+  block-size: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  white-space: nowrap;
+}
+
+.tag svg {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  vertical-align: 0;
+}
+
+/* True now: the strong wash, ink words. Its clear edge is what forced
+   colours draws in place of the wash. */
+.solid {
+  background-color: var(--color-wash-strong);
+  color: var(--color-ink);
+}
+
+/* Not real yet: a dashed edge, no fill, quiet words. */
+.dashed {
+  border-style: dashed;
+  border-color: var(--color-edge);
+  color: var(--color-ink-quiet);
+}
+
+/* A sample's or a recording's label: its own width, even as a flex or grid
+   item that would stretch it. */
+.label {
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+/* The first of its kind on a page: the full sentence beside the tag, its
+   first line on the tag's baseline, wrapping under itself in a narrow
+   measure so the label can sit on a title's line. */
+.withNote {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s2);
+  align-items: baseline;
+  max-inline-size: 18rem;
+}
+
+.wide {
+  max-inline-size: 100%;
+}
+
+/* On a narrow stage the label takes the full line, so it wraps less. */
+@container stage (width < 30rem) {
+  .withNote {
+    max-inline-size: 100%;
+  }
+}
+
+.note {
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
-  white-space: nowrap;
-
-  & svg {
-    inline-size: 1.1em;
-    block-size: 1.1em;
-    vertical-align: 0;
-  }
+  text-align: start;
+  text-wrap: pretty;
 }

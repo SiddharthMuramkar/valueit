@@ -73,7 +73,7 @@ test("a link to another site says so to a screen reader", () => {
 
 test("a button link carries its words and its icon", () => {
   const html = renderToStaticMarkup(
-    <ButtonLink href="/access" variant="quiet" icon={<ArrowRightIcon />}>
+    <ButtonLink href="/access" variant="secondary" icon={<TickIcon />}>
       How access works
     </ButtonLink>,
   );

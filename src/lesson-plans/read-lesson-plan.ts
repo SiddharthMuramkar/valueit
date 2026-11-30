@@ -1031,6 +1031,7 @@ function readTerms(section: Section | undefined, problems: Problems): Terms {
 }
 
 const materialHeader = ["Idea", "Source", "What it holds", "Passages"];
+const inMaterial = "Damodaran's material";
 
 function readMaterial(
   section: Section | undefined,
@@ -1039,7 +1040,7 @@ function readMaterial(
 ): Material {
   const material: Material = { references: [], links: [] };
   if (!section) return material;
-  const where = "Damodaran's material";
+  const where = inMaterial;
   const table = section.blocks.find((block) => block.kind === "table");
   if (table?.kind !== "table" || !headedBy(table, materialHeader)) {
     problems.add(
@@ -1094,7 +1095,7 @@ function readPassageNames(
   problems: Problems,
   heldPassages: ReadonlySet<string> | undefined,
 ) {
-  const where = "Damodaran's material";
+  const where = inMaterial;
   const named = [...cell.matchAll(/`([^`]*)`/g)].map(([, reference]) =>
     reference.trim(),
   );

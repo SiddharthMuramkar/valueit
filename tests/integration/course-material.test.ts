@@ -136,7 +136,8 @@ function madeUpList({ transcript, slides, workbook }: Sources): List {
         kind: "video",
         source: transcript.digest,
         place: { from: "0:26", to: "1:40" },
-        text: "A shop is its own thing, apart from the person who owns it.",
+        // Kept exactly, line break and spaces included.
+        text: "A shop is its own thing,\n  apart from the person who owns it. ",
         lessons: [1],
       },
       {

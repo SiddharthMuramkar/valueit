@@ -36,7 +36,10 @@ export type WrittenPassageList = {
   passages: (Omit<ListedPassage, "figures"> & { figures?: Figure[] })[];
 };
 
-const someText = z.string().trim().min(1, "It must not be empty.");
+/** Text kept exactly as written, so long as it says something. */
+const someText = z
+  .string()
+  .refine((text) => text.trim() !== "", "It must not be empty.");
 const timestamp = z
   .string()
   .regex(/^(?:\d+:)?[0-5]?\d:[0-5]\d$/, 'It must be a time, such as "1:05".');

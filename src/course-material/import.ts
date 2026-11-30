@@ -19,12 +19,7 @@ import {
   readPassageList,
 } from "./passage-list";
 import { type HeldPassage, passagesHeld } from "./passages";
-import {
-  FileRefused,
-  findSourceFile,
-  readSourceFile,
-  type SourceFile,
-} from "./source-files";
+import { FileRefused, readSourceFile, type SourceFile } from "./source-files";
 
 export type ImportOutcome =
   | { outcome: "published"; versionId: string }
@@ -71,7 +66,7 @@ export async function importMaterial(
 
   try {
     await startAgain(version.id);
-    const list = await read(listFile);
+    const list = await readList(listFile);
     await db
       .update(materialVersions)
       .set({ topic: list.topic })
@@ -147,7 +142,7 @@ async function startAgain(versionId: string) {
   ]);
 }
 
-async function read(listFile: SourceFile): Promise<PassageList> {
+async function readList(listFile: SourceFile): Promise<PassageList> {
   const reading = readPassageList(await readSourceFile(listFile));
   if (!reading.ok) throw new ImportRefused(reading.problems);
   return reading.list;
@@ -174,31 +169,38 @@ async function prepare(versionId: string, list: PassageList) {
   );
   if (missing.length > 0) throw new ImportRefused(missing);
 
-  for (const digest of named) {
-    const file = await findSourceFile(digest);
-    if (!file) throw new Error(`${digest} has left the private list`);
+  // In the order the list first names each file.
+  const files = named.flatMap((digest) =>
+    onList.filter((file) => file.digest === digest),
+  );
+  for (const file of files) {
     await readSourceFile(file);
-    const fromFile = list.passages.filter(({ source }) => source === digest);
+    const fromFile = list.passages.filter(
+      ({ source }) => source === file.digest,
+    );
     const kept = fromFile.map((passage) => keptAs(passage, file));
     await db.insert(passages).values(kept).onConflictDoNothing();
-    const ids = await db
-      .select({ id: passages.id, digest: passages.digest })
-      .from(passages)
-      .where(
-        inArray(
-          passages.digest,
-          kept.map((each) => each.digest),
-        ),
-      );
+    const ids = new Map(
+      (
+        await db
+          .select({ digest: passages.digest, id: passages.id })
+          .from(passages)
+          .where(
+            inArray(
+              passages.digest,
+              kept.map(({ digest }) => digest),
+            ),
+          )
+      ).map(({ digest, id }) => [digest, id]),
+    );
     await db
       .insert(materialPassages)
       .values(
-        fromFile.map(({ lessons }, index) => ({
-          versionId,
-          passageId: ids.find(({ digest }) => digest === kept[index].digest)
-            ?.id as string,
-          lessons,
-        })),
+        fromFile.map(({ reference, lessons }, index) => {
+          const passageId = ids.get(kept[index].digest);
+          if (!passageId) throw new Error(`${reference} was not kept`);
+          return { versionId, passageId, lessons };
+        }),
       )
       .onConflictDoNothing();
   }

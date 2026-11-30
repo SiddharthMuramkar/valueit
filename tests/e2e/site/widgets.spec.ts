@@ -221,10 +221,11 @@ test.describe("home, A wrong pick is a step", () => {
     await settle(page);
     const wrong = section(page, home.wrong.h2);
     const question = wrong.getByRole("group", { name: /Test intuition/ });
-    // Each answer is a button named by its figure, then its mark once picked.
+    // Each answer is a button named by its letter and figure; once picked, by
+    // its figure and its mark.
     const answer = (figure: string) =>
       question.getByRole("button", {
-        name: new RegExp(`^${figure}(?![\\d,])`),
+        name: new RegExp(`^(?:[a-d] )?${figure}(?![\\d,])`, "i"),
       });
     const { answers, explain } = home.wrong;
 

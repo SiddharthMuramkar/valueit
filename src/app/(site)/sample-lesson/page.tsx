@@ -14,7 +14,11 @@ export default function SampleLessonPage() {
       <div className={styles.page}>
         <Split
           align="end"
-          second={<p className={styles.webNote}>{sampleLesson.webNote}</p>}
+          second={
+            <p className={`${styles.webNote} ${styles.wideOnly}`}>
+              {sampleLesson.webNote}
+            </p>
+          }
         >
           <Heading level={1} size="headline" id="sample-lesson-title">
             {sampleLesson.h1}
@@ -22,6 +26,9 @@ export default function SampleLessonPage() {
           <p className={styles.lead}>{sampleLesson.lead}</p>
         </Split>
         <SamplePlayer />
+        <p className={`${styles.webNote} ${styles.narrowOnly}`}>
+          {sampleLesson.webNote}
+        </p>
       </div>
     </Section>
   );

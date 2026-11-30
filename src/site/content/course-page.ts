@@ -3,7 +3,7 @@
 
 export const coursePage = {
   h1: "The Course",
-  lead: "Five Topics, each a run of Lessons, all in a fixed order. Each Lesson is one sitting of about 25 minutes.",
+  lead: "Five Topics, each a run of Lessons, all in a fixed order. A Lesson is planned as one sitting of about 25 minutes.",
   /** Follows the date and status.line in the opening status line. */
   /** A no-break space ties "Lesson" to its "1" so a narrow line never strands the number. */
   statusAfter: "Lesson 1's Lesson Plan is written. No Lesson is open yet.",

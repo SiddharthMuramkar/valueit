@@ -538,6 +538,9 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
   await expect(owns).toContainText("Total 12,500");
   await expect(owes).toContainText("Total 12,500");
 
+  await page.getByRole("button", { name: "Save Widget" }).click();
+  await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
+
   // Back at what it cost, whatever the estimate.
   await recordedAt.getByRole("radio", { name: "What it cost" }).check();
   await expect(blockIn(owns, "Coffee machine")).toHaveText(
@@ -545,6 +548,14 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
   );
   await expect(blockIn(owes, "Left for Maya")).toHaveText(
     "Left for Maya 11,500",
+  );
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Widget/ }).click();
+  await expect(
+    page.getByRole("radio", { name: "Today's estimate" }),
+  ).toBeChecked();
+  await expect(page.getByRole("slider", { name: "Estimate" })).toHaveValue(
+    "1000",
   );
 });
 

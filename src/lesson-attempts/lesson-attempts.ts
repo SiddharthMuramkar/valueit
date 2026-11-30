@@ -229,7 +229,7 @@ export async function goOn(
 }
 
 /** A turn that has ended, as it is saved. */
-export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
+export type EndedTurn = Omit<Exchange, "place" | "idea" | "widget"> & {
   /** The reply exactly as the model wrote it. */
   replyAsWritten: string;
   /** The amounts on each Widget on screen, as the Chatbot was given them. */
@@ -257,6 +257,7 @@ export async function saveExchange(
   }: EndedTurn,
 ): Promise<Exchange | undefined> {
   const exchange = {
+    place: attempt.conversation.length + 1,
     idea: attempt.idea.number,
     did,
     ended,
@@ -270,9 +271,9 @@ export async function saveExchange(
         .insert(exchanges)
         .values({
           attemptId: attempt.id,
-          place: attempt.conversation.length + 1,
           ...exchange,
           replyAsWritten,
+          builtWidgets: built,
           amounts: given,
         }),
       ...built.map((widget) =>
@@ -370,6 +371,7 @@ export async function findAttempt(
   }
   const conversation = await db
     .select({
+      place: exchanges.place,
       idea: exchanges.idea,
       did: exchanges.did,
       ended: exchanges.ended,

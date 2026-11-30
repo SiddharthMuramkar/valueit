@@ -558,3 +558,37 @@ function amountsIn(value: unknown, at = ""): string[] {
   }
   return [at];
 }
+
+/** Older exchanges lack the Widget that passed the check. Only reconstruct
+ * independent builds that can still be verified from the recorded reply. */
+export function widgetsFromEarlierReply(
+  reply: string | null,
+): SavedWidget[] | null {
+  if (!reply) return null;
+  try {
+    const { parser } = widgetProcessor();
+    const messages: WidgetMessages = parser
+      .unwrap(reply)
+      .flatMap((part) =>
+        part.type === "a2ui" ? parser.compile(part.a2uiRaw) : [],
+      );
+    if (!messages.length) return [];
+    const [create] = messages.filter((message) => "createSurface" in message);
+    if (!create) return null;
+    const original = {
+      surfaceId: create.createSurface.surfaceId,
+      messages,
+      amounts: startingAmounts(messages),
+    };
+    // Retain the original catalog in the Note. Check the compatible replay
+    // exactly as a fresh standalone build, including the finance rules.
+    const compatible = opened(original);
+    if (!compatible) return null;
+    const checked = checkReply(
+      `<a2ui-json>\n${JSON.stringify(compatible.messages)}\n</a2ui-json>`,
+    );
+    return checked.built?.length === 1 ? [original] : null;
+  } catch {
+    return null;
+  }
+}

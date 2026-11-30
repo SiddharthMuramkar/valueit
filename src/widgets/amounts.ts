@@ -13,13 +13,18 @@ export type Amounts = Record<string, number | string>;
 /** The amounts of each Widget on screen, by the Widget's surface id. */
 export type AmountsOnScreen = Record<string, Amounts>;
 
+export const widgetAmounts: z.ZodType<Amounts> = z.record(
+  z.string(),
+  z.union([z.number().finite(), z.string()]),
+);
+
 /**
  * The amounts the browser sends from the Widgets on screen. Which of them may
  * stand on a Widget is the server's to decide.
  */
 export const amountsOnScreen: z.ZodType<AmountsOnScreen> = z.record(
   z.string(),
-  z.record(z.string(), z.union([z.number().finite(), z.string()])),
+  widgetAmounts,
 );
 
 /** A Widget, as saved: the messages that built it and the amounts on it now. */

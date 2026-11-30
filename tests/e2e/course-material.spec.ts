@@ -234,10 +234,12 @@ test("no passage reaches a Student's screen as a source", async ({
     "did",
     "ended",
     "idea",
+    "place",
     "reply",
   ];
   const first = await (await opening).json();
   const next = await (await answer).json();
+  expect([first.place, next.place]).toEqual([1, 2]);
   expect(first.citations).toEqual([]);
   expect(next.citations).toEqual([]);
   expect(Object.keys(first).sort()).toEqual([...exchangeKeys, "widget"]);

@@ -592,6 +592,21 @@ test("a question about today is answered with clickable links beside the claims 
 
   await page.reload();
   await expectWebAnswer(page, question);
+
+  const answer = saidOn(page).last();
+  await answer.getByRole("button", { name: "Save answer" }).click();
+  await expect(
+    answer.getByRole("button", { name: "Answer saved" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /Chatbot answer/ }).click();
+  const note = page.getByRole("region", { name: "Chatbot answer" });
+  for (const { title, address } of webSources) {
+    await expect(note.getByRole("link", { name: title })).toHaveAttribute(
+      "href",
+      address,
+    );
+  }
 });
 
 test("an opening and an ordinary Lesson question make zero web searches, counted from the route's own record, and show no links", async ({

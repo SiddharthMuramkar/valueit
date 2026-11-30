@@ -20,16 +20,18 @@ import {
   hasOpened,
   longestMessage,
   mayGoOn,
-  type StudentDid,
   type TryAgain,
   type TurnAsked,
+  whatTheStudentDid,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
+import { SaveNote } from "@/notes/save-note";
 import type { AmountsOnScreen } from "@/widgets/amounts";
 import { LinkedWords } from "@/widgets/linked-highlighting";
 import { useTurns } from "./widget-pane";
 
 type Props = {
+  attemptId: string;
   archived: boolean;
   attemptNumber: number;
   /** Where a Lesson turn is sent. */
@@ -51,6 +53,7 @@ type Props = {
  * stuck beside it, and Go on once the Student may move on.
  */
 export function ChatbotPane({
+  attemptId,
   archived,
   attemptNumber,
   turnAddress,
@@ -146,11 +149,10 @@ export function ChatbotPane({
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
             {conversation.map(
-              ({ did, ended, reply, citations, amountsSet }, place) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
+              ({ place, did, ended, reply, citations, amountsSet }) => (
                 <Fragment key={place}>
                   {did.kind !== "opened" && (
-                    <StudentWords words={inTheirWords(did)} />
+                    <StudentWords words={whatTheStudentDid(did)} />
                   )}
                   {ended === "declined" ? (
                     <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
@@ -164,6 +166,10 @@ export function ChatbotPane({
                     <li className="whitespace-pre-wrap">
                       <span className="sr-only">Chatbot: </span>
                       <WithSources reply={reply} citations={citations} />
+                      <SaveNote
+                        attemptId={attemptId}
+                        source={{ kind: "Chatbot answer", place }}
+                      />
                     </li>
                   )}
                   {amountsSet.map(({ widget, amount, label, to }) => (
@@ -194,6 +200,10 @@ export function ChatbotPane({
                   <li key={kept}>{kept}</li>
                 ))}
               </ol>
+              <SaveNote
+                attemptId={attemptId}
+                source={{ kind: "What to keep" }}
+              />
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
@@ -243,20 +253,6 @@ export function ChatbotPane({
       )}
     </>
   );
-}
-
-/** What the Student did, in their own words or as ValueIt puts it for them. */
-function inTheirWords(did: Exclude<StudentDid, { kind: "opened" }>) {
-  switch (did.kind) {
-    case "widget":
-      return did.label;
-    case "said":
-      return did.words;
-    case "picked":
-      return `I pick ${did.answer}: ${did.text}`;
-    case "stuck":
-      return "I’m stuck.";
-  }
 }
 
 /**
@@ -382,7 +378,7 @@ async function sendTurn(
  * The Chatbot's words, with a link to each web page they cite in place of the
  * citation, beside the claim it supports.
  */
-function WithSources({
+export function WithSources({
   reply,
   citations,
 }: {

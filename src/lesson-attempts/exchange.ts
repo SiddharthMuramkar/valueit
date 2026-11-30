@@ -40,6 +40,8 @@ export type TurnAsked =
 
 /** One ended turn: what the Student did and the Chatbot's actual reply. */
 export type Exchange = {
+  /** Its persisted place in the attempt, counted from 1. */
+  place: number;
   /** The idea the Student was on. */
   idea: number;
   did: StudentDid;
@@ -119,4 +121,20 @@ export function mayGoOn(
     return picksOn(idea.testIntuition, conversation).some(({ right }) => right);
   }
   return hasOpened(idea.number, conversation);
+}
+
+/** What the Student did, in their own words or as ValueIt puts it for them. */
+export function whatTheStudentDid(
+  did: Exclude<StudentDid, { kind: "opened" }>,
+) {
+  switch (did.kind) {
+    case "widget":
+      return did.label;
+    case "said":
+      return did.words;
+    case "picked":
+      return `I pick ${did.answer}: ${did.text}`;
+    case "stuck":
+      return "I’m stuck.";
+  }
 }

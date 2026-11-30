@@ -415,6 +415,18 @@ test("with every Test intuition right, the Student reaches What to keep, sees th
   await expect(
     page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
   ).toHaveText(whatToKeep);
+
+  await page.getByRole("button", { name: "Save What to keep" }).click();
+  await expect(page.getByText("Summary saved", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /What to keep/ }).click();
+  await expect(
+    page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
+  ).toHaveText(whatToKeep);
+  const source = page.getByRole("link", { name: /Lesson 1/ });
+  await expect(source).toHaveAttribute("href", `${lessonOne}?attempt=1`);
+  await source.click();
+  await expect(page.getByText("Lesson finished")).toBeVisible();
 });
 
 test("no score, grade or count of wrong picks is shown anywhere", async ({
@@ -533,6 +545,8 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await lessons.nth(1).getByRole("link").click();
     await expect(page).toHaveURL(lessonTwo);
     await expect(saidOn(page)).toHaveCount(1);
+    await page.getByRole("link", { name: "Notes", exact: true }).click();
+    await expect(page).toHaveURL("/notes");
 
     await anotherStudent.page.goto(lessonTwo);
     await expect(anotherStudent.page).toHaveURL(topic);
@@ -594,6 +608,17 @@ test("finishing opens the next published Lesson, and taking it again preserves t
     await expect(loan).toHaveValue("7000");
     expect(turns.length).toBe(beforeArchive);
     const archivedURL = page.url();
+    await page.getByRole("button", { name: "Save What to keep" }).click();
+    await expect(
+      page.getByText("Summary saved", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Notes", exact: true }).click();
+    await page.getByRole("link", { name: /What to keep/ }).click();
+    await page.getByRole("link", { name: /Lesson 1/ }).click();
+    await expect(page).toHaveURL(archivedURL);
+    await expect(loan).toHaveValue("7000");
+    expect(turns.length).toBe(beforeArchive);
+
     await anotherStudent.page.goto(archivedURL);
     await expect(saidOn(anotherStudent.page)).toHaveCount(0);
     await page.goto(lessonTwo);

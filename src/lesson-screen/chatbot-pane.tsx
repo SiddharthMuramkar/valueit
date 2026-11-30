@@ -49,8 +49,9 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
     async (did: StudentDid) => {
       setFailed(undefined);
       setAnswering(did);
-      turns.started(did);
-      const outcome = await sendTurn(turnAddress, did, turns.amounts());
+      const amounts = turns.amounts();
+      await turns.started(did);
+      const outcome = await sendTurn(turnAddress, did, amounts);
       // The Student was sent elsewhere, or the conversation has moved on in
       // another tab: the page itself shows where things stand.
       if (outcome === "moved on") {

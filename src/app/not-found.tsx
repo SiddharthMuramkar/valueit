@@ -28,7 +28,10 @@ export const metadata: Metadata = {
 
 const sheet = words["balance-sheet"];
 
-/** One empty stack: its name, its total of 0, and a dashed plan on the floor. */
+/**
+ * One empty stack: its name, its total of 0, and its plan on the floor,
+ * dashed because nothing in it is real yet.
+ */
 function EmptyStack({ name }: { name: string }) {
   return (
     <div className={styles.stack}>
@@ -36,16 +39,14 @@ function EmptyStack({ name }: { name: string }) {
         <span className={styles.name}>{name}</span>
         <span className={`${styles.total} amount`}>{notFound.zero}</span>
       </p>
-      <div className={styles.well}>
-        <div className={styles.plan} />
-      </div>
+      <div className={styles.plan} data-plan />
     </div>
   );
 }
 
 /**
- * The balance sheet fed zeros: two dashed, empty plans that still balance.
- * It is read as one picture.
+ * The balance sheet fed zeros: two empty plans that still balance, flat
+ * like every block. It is read as one picture.
  */
 function ZeroSheet() {
   return (
@@ -55,7 +56,9 @@ function ZeroSheet() {
       aria-label={notFound.pictureName}
     >
       <EmptyStack name={sheet.owns} />
-      <p className={`${styles.equals} amount`}>{notFound.equals}</p>
+      <p className={`${styles.equals} amount`}>
+        <span>{notFound.equals}</span>
+      </p>
       <EmptyStack name={sheet.owesAndLeft} />
     </figure>
   );
@@ -69,7 +72,7 @@ export default function NotFound() {
       <SiteHeader />
       <main id="main" tabIndex={-1} className={site.main}>
         <Section space="tight" labelledBy="not-found-title">
-          <Split second={<ZeroSheet />} className={styles.split}>
+          <Split second={<ZeroSheet />}>
             <Heading level={1} size="headline" id="not-found-title">
               {notFound.h1}
             </Heading>

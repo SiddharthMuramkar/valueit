@@ -19,15 +19,17 @@
   }
 }
 
-/* The balance sheet fed zeros, on the canvas: the two plans stand side by
-   side on one floor at every width, the totals over them and "=" between,
-   level with the totals, as the stacks stand everywhere else on the site. */
+/* The balance sheet fed zeros, on the canvas, drawn flat like every block:
+   two plans stand side by side on one floor at every width, each side's
+   name and total over its plan, and "=" between the totals. */
 .picture {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   block-size: 13rem;
   margin: 0;
+  /* The floor: one solid line under both plans and the gap between them. */
+  border-block-end: 1.5px solid var(--color-edge);
 }
 
 .stack {
@@ -38,8 +40,7 @@
   grid-template-areas:
     "name"
     "total"
-    "well";
-  align-items: start;
+    "plan";
 }
 
 .head {
@@ -48,85 +49,49 @@
 
 .name {
   grid-area: name;
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
 }
 
 .total,
 .equals {
-  margin: 0;
+  margin: var(--s2) 0 var(--s4);
   font-size: var(--text-total);
   line-height: var(--text-total--line-height);
   letter-spacing: var(--text-total--letter-spacing);
-  font-weight: var(--font-weight-focus);
-  color: var(--color-ink);
 }
 
 .total {
   grid-area: total;
-  margin-block: var(--s2) var(--s4);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-ink);
 }
 
+/* The "=" keeps a total's line, so it stands on the totals' baseline, and
+   is drawn smaller and lighter on it: sans 26px at 560, quiet ink. */
 .equals {
   grid-column: 2;
   grid-row: 2;
   justify-self: center;
-  margin-block-start: var(--s2);
   color: var(--color-ink-quiet);
+
+  & > span {
+    font-size: 1.625rem;
+    font-weight: 560;
+  }
 }
 
-/* The well: a dotted floor, and on it the plan of a stack with nothing in. */
-.well {
-  grid-area: well;
-  position: relative;
-  align-self: stretch;
-  margin-inline-end: var(--depth);
-}
-
-.well::after {
-  content: "";
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
-  border-block-end: 2px dotted var(--color-edge);
-}
-
-/* Dashed means not real yet: the face, its lit top and its shaded side are
-   outlines only. */
+/* A stack with nothing in it is a plan. Dashed means not real yet: an
+   outline standing open on the floor, with no top and no side. */
 .plan {
-  position: absolute;
-  inset: var(--rise) 0 0;
-  border: 1.5px dashed var(--color-edge);
+  grid-area: plan;
+  border: 1px dashed var(--color-edge);
   border-block-end: 0;
-}
-
-.plan::before {
-  content: "";
-  position: absolute;
-  inset-block-end: 100%;
-  inset-inline-start: -1.5px;
-  inline-size: calc(100% + 1.5px);
-  block-size: var(--rise);
-  transform-origin: 0 100%;
-  transform: skewX(-60deg);
-  border: 1.5px dashed var(--color-edge);
-  border-block-end: 0;
-}
-
-.plan::after {
-  content: "";
-  position: absolute;
-  inset-block-start: -1.5px;
-  inset-inline-start: 100%;
-  inline-size: var(--depth);
-  block-size: calc(100% + 1.5px);
-  transform-origin: 0 100%;
-  transform: skewY(-30deg);
-  border: 1.5px dashed var(--color-edge);
-  border-inline-start: 0;
+  border-start-start-radius: var(--radius-block, var(--radius-1));
+  border-start-end-radius: var(--radius-block, var(--radius-1));
 }
 
 /* Wide: the same picture, taller. */
@@ -136,7 +101,8 @@
     block-size: clamp(16rem, 20cqi, 20rem);
   }
 
-  .total {
+  .total,
+  .equals {
     margin-block-end: var(--s5);
   }
 }

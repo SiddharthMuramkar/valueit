@@ -1,0 +1,37 @@
+/* Which theme the page shows: Paper (light) or Slate (dark). Every colour in
+   royal.css holds both, and the colour scheme set here picks one.
+
+   With no data-theme on <html> the page follows the device's scheme, and
+   keeps following it, with no script. data-theme="light" or "dark" holds a
+   visitor's own choice.
+
+   Keep these rules on :root, outside any layer, and in this order. The build
+   rewrites light-dark() into a fallback that reads color-scheme from CSS
+   (never from the meta tag), and the tokens are worked out on :root, so a
+   colour scheme set on any other element changes its form controls but not
+   its colours. */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The live Lesson (the Lesson page, and a Note's replayed Widgets) stays on
+   Slate with its royal-blue accent, so it looks as it did before Ledger,
+   until its own ticket (#103) gives it Ledger's colours and removes this.
+   Its pages carry data-theme-pin="dark". */
+:root:has([data-theme-pin="dark"]) {
+  /* biome-ignore lint/complexity/noImportantStyles: the pin outranks a visitor's choice, wherever a later rule sets one */
+  color-scheme: dark !important;
+  --color-accent: var(--color-lesson-accent);
+  --color-accent-hi: var(--color-lesson-accent-hi);
+  --color-accent-lo: var(--color-lesson-accent-lo);
+  --color-accent-text: var(--color-lesson-accent-text);
+  --color-on-accent: var(--color-lesson-on-accent);
+}

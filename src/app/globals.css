@@ -2,8 +2,11 @@
 @import "shadcn/tailwind.css";
 @import "../styles/fonts.css";
 @import "../styles/royal.css";
+@import "../styles/theme.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Tokens carry the theme, so nothing uses dark:. It fires only on a chosen
+   Slate, never by accident. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 .standing-block {
   container-type: size;
@@ -101,12 +104,13 @@
 }
 
 :root {
-  color-scheme: dark;
   --background: var(--color-canvas);
   --foreground: var(--color-ink);
   --card: var(--color-raised);
   --card-foreground: var(--foreground);
   --primary: var(--color-accent);
+  /* Words on a primary fill, readable on the accent in either theme. */
+  --primary-foreground: var(--color-on-accent);
   --muted-foreground: var(--color-ink-quiet);
   --border: var(--color-line);
 
@@ -146,6 +150,7 @@
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-loss: var(--loss);

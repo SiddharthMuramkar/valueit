@@ -1,77 +1,98 @@
-/* Royal blocks: every token the public site draws from.
-   The values are the look chosen for the Lesson screen. No other file writes a colour. */
+/* Royal: every token the site draws from. Colour comes in two themes, Paper
+   (light) and Slate (dark): each colour token holds both, written
+   light-dark(<Paper>, <Slate>), and the colour scheme that
+   src/styles/theme.css sets on the page picks one. No other file writes a
+   colour; src/site/seo/palette.ts mirrors the few that CSS cannot reach. */
 
 @theme static {
-  /* Colour: three tones of one blue-black */
-  --color-canvas: #0a0f1c;
-  --color-raised: #121929;
-  --color-sunken: #060a14;
+  /* Colour: three tones of paper, three of slate */
+  --color-canvas: light-dark(#f5f7f9, #0a0f1c);
+  --color-raised: light-dark(#ffffff, #121929);
+  --color-sunken: light-dark(#ebeef3, #060a14);
 
   /* Colour: ink */
-  --color-ink: #edf0f7;
-  --color-ink-quiet: #9da7bd;
-  --color-line: #232b3e;
-  --color-edge: #5f697e;
-  --color-dot: #3a445a;
-  --color-wash: rgb(237 240 247 / 0.06);
-  --color-wash-strong: rgb(237 240 247 / 0.11);
+  --color-ink: light-dark(#151f32, #edf0f7);
+  --color-ink-quiet: light-dark(#525b6c, #9da7bd);
+  --color-line: light-dark(#dadee5, #232b3e);
+  --color-edge: light-dark(#79818e, #5f697e);
+  --color-wash: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --color-wash-strong: color-mix(in srgb, var(--color-ink) 10%, transparent);
 
-  /* Colour: the one accent, royal blue */
-  --color-accent: #3d63db;
-  --color-accent-hi: #4d73ea;
-  --color-accent-lo: #3152c0;
-  --color-accent-text: #9bb6ff;
-  --color-accent-wash: rgb(61 99 219 / 0.16);
-  --color-on-accent: #f6f8fd;
+  /* Colour: the accent is ink. Names kept so the parts that use them need not change. */
+  --color-accent: light-dark(#151f32, #edf0f7);
+  --color-accent-hi: light-dark(#26324a, #ffffff);
+  --color-accent-lo: light-dark(#0b1322, #cfd5e2);
+  --color-accent-text: var(--color-ink);
+  --color-accent-wash: var(--color-wash-strong);
+  --color-on-accent: light-dark(#ffffff, #0a0f1c);
 
-  /* Colour: data, inside Widgets only. Face, lit top, shaded side, tint for words. */
-  --color-equity: #3d63db;
-  --color-equity-top: #7a9aeb;
-  --color-equity-side: #213a86;
-  --color-equity-text: #9bb6ff;
-  --color-cash: #0f7c55;
-  --color-cash-top: #6fa88c;
-  --color-cash-side: #064a32;
-  --color-cash-text: #76d6ad;
-  --color-machine: #a8408f;
-  --color-machine-top: #c982b5;
-  --color-machine-side: #652456;
-  --color-machine-text: #eba4d6;
-  --color-owes: #b73c1c;
-  --color-owes-top: #d5826c;
-  --color-owes-side: #6f210d;
-  --color-owes-text: #f9a78d;
-  /* Cart is darker than in the Lesson look, and the four below are new: they
-     were measured so that touching blocks stay apart for a red-green
+  /* Colour: data, inside Widgets only. Face, its 1px edge, tint for words. */
+  --color-equity: light-dark(#305eb7, #4170cb);
+  --color-equity-edge: light-dark(#17439a, #6193f1);
+  --color-equity-text: light-dark(#284e99, #a4c5ff);
+  --color-cash: light-dark(#207b54, #2a835b);
+  --color-cash-edge: light-dark(#00603d, #4fa47a);
+  --color-cash-text: light-dark(#00633f, #88d8ae);
+  --color-machine: light-dark(#933e7f, #a75295);
+  --color-machine-edge: light-dark(#772264, #cb73b7);
+  --color-machine-text: light-dark(#7e306b, #eeabdd);
+  --color-owes: light-dark(#af4d22, #b45225);
+  --color-owes-edge: light-dark(#903300, #d97448);
+  --color-owes-text: light-dark(#8a3204, #fcaf90);
+  /* Cart and costs are darker than their neighbours, profit lighter, in both
+     themes: touching blocks stay apart by lightness for a red-green
      colour-blind Student (#56). */
-  --color-cart: #3f4552;
-  --color-cart-top: #6a707f;
-  --color-cart-side: #171b27;
-  --color-cart-text: #b9c5d5;
-  --color-grinder: #7652b4;
-  --color-grinder-top: #9f8cca;
-  --color-grinder-side: #472876;
-  --color-grinder-text: #cdaef2;
-  --color-sales: #866617;
-  --color-sales-top: #ac976a;
-  --color-sales-side: #4f3b09;
-  --color-sales-text: #ddb86b;
-  --color-costs: #603a2c;
-  --color-costs-top: #85695f;
-  --color-costs-side: #2c150c;
-  --color-costs-text: #d2b7ac;
-  --color-profit: #6abfd9;
-  --color-profit-top: #b7edff;
-  --color-profit-side: #338ba4;
-  --color-profit-text: #6ccdea;
-  --color-on-data: #f6f8fd;
-  /* A name on a Profit face: the one face too light for the off-white. */
+  --color-cart: light-dark(#363e49, #434b57);
+  --color-cart-edge: light-dark(#202731, #626976);
+  --color-cart-text: light-dark(#4c535f, #bcc5d3);
+  --color-grinder: light-dark(#644994, #795fac);
+  --color-grinder-edge: light-dark(#4b3079, #9a80d0);
+  --color-grinder-text: light-dark(#5c418b, #ccb6fd);
+  --color-sales: light-dark(#906b17, #936d1c);
+  --color-sales-edge: light-dark(#725200, #b58f42);
+  --color-sales-text: light-dark(#6b4c00, #e5be77);
+  --color-costs: light-dark(#5c3825, #65402d);
+  --color-costs-edge: light-dark(#43210e, #865f4a);
+  --color-costs-text: light-dark(#6e4835, #e6b9a3);
+  --color-profit: light-dark(#90d0e2, #6abfd9);
+  --color-profit-edge: light-dark(#127e96, #8ee3fd);
+  --color-profit-text: light-dark(#185c6c, #7ed2ed);
+  --color-on-data: #ffffff;
+  /* A name on a Profit face: the one face too light for white. */
   --color-on-profit: #0a0f1c;
 
   /* Colour: a right answer. A wrong one gets a broken edge and words, never red. */
-  --color-correct: #8fd98f;
-  --color-correct-wash: rgb(143 217 143 / 0.1);
-  --color-correct-edge: #4f9a5a;
+  --color-correct: light-dark(#16632a, #8fd98f);
+  --color-correct-edge: light-dark(#2f8543, #4f9a5a);
+  --color-correct-wash: color-mix(
+    in srgb,
+    var(--color-correct-edge) 10%,
+    transparent
+  );
+  --color-on-correct: light-dark(#ffffff, #0a0f1c);
+
+  /* Colour: retiring. The extrusion's lit top and shaded side and the dot grid
+     draw in a token that stays, until the blocks ticket (#96) and the scale
+     ticket (#102) stop using these names. */
+  --color-dot: var(--color-line);
+  --color-equity-top: var(--color-equity-edge);
+  --color-equity-side: var(--color-equity-edge);
+  --color-cash-top: var(--color-cash-edge);
+  --color-cash-side: var(--color-cash-edge);
+  --color-machine-top: var(--color-machine-edge);
+  --color-machine-side: var(--color-machine-edge);
+  --color-owes-top: var(--color-owes-edge);
+  --color-owes-side: var(--color-owes-edge);
+  --color-cart-top: var(--color-cart-edge);
+  --color-cart-side: var(--color-cart-edge);
+  --color-grinder-top: var(--color-grinder-edge);
+  --color-grinder-side: var(--color-grinder-edge);
+  --color-sales-top: var(--color-sales-edge);
+  --color-sales-side: var(--color-sales-edge);
+  --color-costs-top: var(--color-costs-edge);
+  --color-costs-side: var(--color-costs-edge);
+  --color-profit-top: var(--color-profit-edge);
+  --color-profit-side: var(--color-profit-edge);
 
   /* Type: size follows width, never height. The first seven steps are the Lesson's. */
   --text-micro: 0.78125rem;
@@ -213,8 +234,28 @@
   /* Depth: how far a block reaches back, and the same seen from the front */
   --depth: 0.75rem;
   --rise: calc(var(--depth) * 0.577);
-  --shadow-contact: 0 0.5rem 0.75rem -0.25rem rgb(0 0 0 / 0.55);
-  --shadow-chip: 0 0.375rem 1rem rgb(2 4 10 / 0.55);
+
+  /* Shadows hold colour, so they are written here, for both themes. Only a
+     stage on paper, a block in the hand, and the phone menu cast one. */
+  --shadow-stage:
+    0 1px 2px light-dark(rgb(21 31 50 / 0.04), transparent),
+    0 12px 32px -16px light-dark(rgb(21 31 50 / 0.14), transparent);
+  --shadow-lift:
+    0 2px 4px light-dark(rgb(21 31 50 / 0.1), rgb(0 0 0 / 0.4)),
+    0 14px 28px -8px light-dark(rgb(21 31 50 / 0.28), rgb(0 0 0 / 0.6));
+  --shadow-pop:
+    0 4px 12px light-dark(rgb(21 31 50 / 0.08), rgb(0 0 0 / 0.45)),
+    0 24px 48px -16px light-dark(rgb(21 31 50 / 0.22), rgb(0 0 0 / 0.65));
+  --shadow-thumb: 0 1px 3px rgb(0 0 0 / 0.25);
+
+  /* The live Lesson's royal blue, for the pin in src/styles/theme.css that
+     keeps the live Lesson on Slate as it looked before Ledger. Its own ticket
+     (#103) gives it Ledger's colours and removes these with the pin. */
+  --color-lesson-accent: #3d63db;
+  --color-lesson-accent-hi: #4d73ea;
+  --color-lesson-accent-lo: #3152c0;
+  --color-lesson-accent-text: #9bb6ff;
+  --color-lesson-on-accent: #f6f8fd;
 
   /* Motion: times */
   --t-press: 90ms;

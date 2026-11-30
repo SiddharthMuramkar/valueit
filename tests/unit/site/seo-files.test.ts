@@ -1,10 +1,12 @@
 // The search and sharing files: the sitemap names every public page once,
-// robots.txt keeps search engines out of the signed-in areas, and the manifest
-// and the icon draw only with the site's own colours.
+// robots.txt keeps search engines out of the signed-in areas, and the
+// manifest, the browser's theme colours and the icon draw only with the
+// site's own colours, Paper's and Slate's each where they belong.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { viewport } from "@/app/layout";
 import manifest from "@/app/manifest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -46,11 +48,19 @@ test("robots.txt allows the site and disallows the private areas", () => {
   expect(map).toBe(`${siteUrl}/sitemap.xml`);
 });
 
-test("the manifest's colours are the palette's", () => {
+test("the manifest holds one theme, Slate, since it can hold one colour", () => {
   const m = manifest();
-  expect(m.background_color).toBe(palette.canvas);
-  expect(m.theme_color).toBe(palette.canvas);
+  expect(m.background_color).toBe(palette.dark.canvas);
+  expect(m.theme_color).toBe(palette.dark.canvas);
   expect(m.name).toBe("ValueIt");
+});
+
+test("the page offers both schemes, with each theme's canvas as the browser's colour", () => {
+  expect(viewport.colorScheme).toBe("light dark");
+  expect(viewport.themeColor).toEqual([
+    { media: "(prefers-color-scheme: light)", color: palette.light.canvas },
+    { media: "(prefers-color-scheme: dark)", color: palette.dark.canvas },
+  ]);
 });
 
 test("every icon the manifest names is a public address", () => {
@@ -59,14 +69,37 @@ test("every icon the manifest names is a public address", () => {
   }
 });
 
-test("the icon draws only with palette colours", () => {
+test("the tab icon draws in Paper, and in Slate when the browser is dark", () => {
   const svg = readFileSync(join(repo, "src/app/icon.svg"), "utf8");
-  const used = [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) =>
-    m[0].toLowerCase(),
+  const dark = /@media \(prefers-color-scheme: dark\) \{([\s\S]*?\})\s*\}/.exec(
+    svg,
   );
-  expect(used.length).toBeGreaterThan(0);
-  const allowed = new Set<string>(Object.values(palette));
-  for (const colour of used) expect(allowed).toContain(colour);
+  expect(dark, "a prefers-color-scheme: dark block in icon.svg").not.toBeNull();
+  const fills = (css: string) =>
+    new Map(
+      [...css.matchAll(/\.([a-z-]+) \{ fill: (#[0-9a-f]{6}); \}/g)].map(
+        (rule) => [rule[1], rule[2]] as const,
+      ),
+    );
+  const slate = fills(dark?.[1] ?? "");
+  const paper = fills(svg.replace(dark?.[0] ?? "", ""));
+  expect(paper.size).toBeGreaterThan(0);
+  expect([...slate.keys()]).toEqual([...paper.keys()]);
+  // Each class swaps one palette colour's Paper value for its Slate value.
+  const keys = Object.keys(palette.light) as (keyof typeof palette.light)[];
+  for (const [name, colour] of paper) {
+    expect(
+      keys.some(
+        (key) =>
+          palette.light[key] === colour &&
+          palette.dark[key] === slate.get(name),
+      ),
+      `.${name} is ${colour}, then ${slate.get(name)} when dark: one palette colour's two values`,
+    ).toBe(true);
+  }
+  // Nothing in the icon paints outside those classes.
+  const painted = [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].length;
+  expect(painted).toBe(paper.size + slate.size);
 });
 
 test("every file Next.js serves here is in publicPaths", () => {

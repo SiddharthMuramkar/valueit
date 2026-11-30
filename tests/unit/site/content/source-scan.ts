@@ -26,6 +26,13 @@ export const allowedInlineText: readonly {
   why: string;
 }[] = [];
 
+/**
+ * Files at the top of src/app that the scan leaves out for now. globals.css
+ * still writes the live Lesson's own tones; the live Lesson's ticket (#103)
+ * moves them into royal.css and brings the file into the scan.
+ */
+const notYetScanned: ReadonlySet<string> = new Set(["src/app/globals.css"]);
+
 /** Every source file of the public site. */
 export function siteSourceFiles(): string[] {
   const files: string[] = [];
@@ -42,11 +49,14 @@ export function siteSourceFiles(): string[] {
   for (const entry of readdirSync(join(repoRoot, "src/app"), {
     withFileTypes: true,
   })) {
-    if (entry.isFile() && /\.tsx?$/.test(entry.name)) {
+    if (entry.isFile() && /\.(?:tsx?|css)$/.test(entry.name)) {
       files.push(join(repoRoot, "src/app", entry.name));
     }
   }
-  return files.map((path) => relative(repoRoot, path)).sort();
+  return files
+    .map((path) => relative(repoRoot, path))
+    .filter((file) => !notYetScanned.has(file))
+    .sort();
 }
 
 export function readSource(file: string): string {
@@ -59,7 +69,8 @@ function lineAt(text: string, offset: number): number {
 
 const hexColour =
   /(?<![\w&#])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/giu;
-const colourFunction = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/giu;
+const colourFunction =
+  /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|light-dark)\(/giu;
 
 /**
  * Hex colours and colour functions. A run of digits alone, such as an issue
@@ -79,6 +90,24 @@ export function rawColours(file: string, text: string): SourceProblem[] {
     problems.push({ file, line: lineAt(text, match.index), found: match[0] });
   }
   return problems;
+}
+
+/**
+ * A colour scheme set as a CSS property or by Tailwind's scheme- utilities.
+ * The tokens are worked out on :root, so a scheme set anywhere else changes
+ * form controls and scroll bars but not the colours: the theme is chosen in
+ * src/styles/theme.css alone. A prefers-color-scheme query is not a setting,
+ * and neither is the viewport's colorScheme, which names the meta tag.
+ */
+const colourScheme =
+  /(?<![\w-])(?:color-scheme|scheme-(?:normal|light|dark|light-dark|only-light|only-dark))(?![\w-])/gu;
+
+export function colourSchemes(file: string, text: string): SourceProblem[] {
+  return [...text.matchAll(colourScheme)].map((match) => ({
+    file,
+    line: lineAt(text, match.index),
+    found: match[0],
+  }));
 }
 
 /** Typographic marks Unicode counts as pictographs; they are not emoji. */

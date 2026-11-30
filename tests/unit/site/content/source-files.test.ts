@@ -1,11 +1,13 @@
-// Guard: the public site's source files (src/site/**, src/app/(site)/**,
-// src/app/*.ts(x)) write no raw colour outside the token files, no emoji, and
-// no visitor sentence inline in a component. A failure reads:
+// Guard: the public site's source files (src/site/**, src/app/(site)/**, and
+// the top level of src/app) write no raw colour outside the token files, set
+// no colour scheme, and write no emoji and no visitor sentence inline in a
+// component. A failure reads:
 //   <file>:<line> "<found>"  under a heading that names the rule.
 
 import { describe, expect, test } from "vitest";
 import {
   colourFiles,
+  colourSchemes,
   emoji,
   inlineSentences,
   rawColours,
@@ -23,6 +25,7 @@ function listed(problems: SourceProblem[]): string[] {
 test("the guard finds the site's source", () => {
   expect(files).toContain("src/site/content/routes.ts");
   expect(files).toContain("src/app/layout.tsx");
+  expect(files).toContain("src/app/not-found.module.css");
 });
 
 describe.each(files)("%s", (file) => {
@@ -40,6 +43,13 @@ describe.each(files)("%s", (file) => {
     expect(
       colours,
       "Raw colour: use a token from src/styles/royal.css (var(--color-…) or its Tailwind utility); outside CSS, import palette from src/site/seo/palette.ts",
+    ).toEqual([]);
+  });
+
+  test("sets no colour scheme", () => {
+    expect(
+      listed(colourSchemes(file, text)),
+      "Colour scheme: the tokens are worked out on :root, so a scheme set here changes form controls but not colours. The theme is chosen in src/styles/theme.css only",
     ).toEqual([]);
   });
 
@@ -73,6 +83,30 @@ describe("the scan itself", () => {
       ),
     ).toEqual([]);
     expect(rawColours("x.tsx", 'const c = "#fff";')).toHaveLength(1);
+    expect(
+      listed(
+        rawColours("x.module.css", ".a { color: light-dark(red, blue); }"),
+      ),
+    ).toEqual(['x.module.css:1 "light-dark("']);
+  });
+
+  test("finds a colour scheme set in CSS or by a utility, and lets the media query through", () => {
+    const css = [
+      ".a { color-scheme: dark; }",
+      "@media (prefers-color-scheme: dark) { .b { color: var(--color-ink); } }",
+    ].join("\n");
+    expect(listed(colourSchemes("x.module.css", css))).toEqual([
+      'x.module.css:1 "color-scheme"',
+    ]);
+    expect(
+      listed(colourSchemes("x.tsx", '<div className="flex scheme-dark" />')),
+    ).toEqual(['x.tsx:1 "scheme-dark"']);
+    expect(
+      colourSchemes(
+        "x.tsx",
+        'export const viewport = { colorScheme: "light dark" };',
+      ),
+    ).toEqual([]);
   });
 
   test("finds emoji and lets typographic marks through", () => {

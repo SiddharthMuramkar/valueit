@@ -190,6 +190,9 @@ function sectionOf(anchor: string): string {
   return html.slice(start, html.indexOf("</section>", start));
 }
 
+/** The tag's word: the first of the Sample sentence, "Sample". */
+const sampleTag = shared.sampleLabel.slice(0, shared.sampleLabel.indexOf("."));
+
 test("each stage carries the tag alone and Reset", () => {
   for (const { anchor } of sampleOrder) {
     const section = sectionOf(anchor);
@@ -202,7 +205,7 @@ test("each stage carries the tag alone and Reset", () => {
         dashed: /(^|\s)_dashed_/.test(classes),
         words,
       }));
-    expect(tags, anchor).toEqual([{ dashed: true, words: "Sample" }]);
+    expect(tags, anchor).toEqual([{ dashed: true, words: sampleTag }]);
     expect(stage).not.toContain(shared.sampleLabel.split(". ")[1]);
     expect(
       stage.match(

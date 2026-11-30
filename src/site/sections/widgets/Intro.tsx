@@ -44,6 +44,8 @@ export function Intro() {
         <Prose size="lead" quiet>
           <p>{widgetsPage.lead}</p>
         </Prose>
+        {/* The page's one Sample sentence: the opening says it, so every
+            stage carries the tag alone and its sample points here (§6.6). */}
         <p id={sampleNoteId} className={styles.runsHere}>
           {widgetsPage.runsHere}
         </p>

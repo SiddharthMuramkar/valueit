@@ -16,10 +16,10 @@ export function sampleInView(
   seen: ReadonlyMap<string, RowSeen>,
   order: readonly string[],
   line: number,
-  lastWhole: boolean,
+  lastRowWhole: boolean,
 ): string | null {
   const last = order.at(-1) ?? null;
-  if (lastWhole) return last;
+  if (lastRowWhole) return last;
   const crossing = order.filter((anchor) => seen.get(anchor)?.crossing);
   if (crossing.length > 0) return crossing.at(-1) ?? null;
   const first = seen.get(order[0]);

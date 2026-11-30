@@ -1,12 +1,13 @@
 /* In one column nothing sticks, so there is no bar below a 64rem page. */
-.room {
+.stickyRoom {
   display: none;
 }
 
 /* The bar's room after the opening: it sticks under the header once the
-   opening has scrolled away, which is when the bar shows in it. */
+   opening has scrolled away, which is when the bar shows in it. Under the
+   header (5), over the samples scrolling beneath it. */
 @container page (width >= 64rem) {
-  .room {
+  .stickyRoom {
     position: sticky;
     inset-block-start: var(--header-height);
     z-index: 4;
@@ -30,9 +31,11 @@
   display: none;
 }
 
+/* 24px apart, closing to 16px near 64rem, as the header's links do, so the
+   seven names fit from the first two-column page. */
 .list {
   display: flex;
-  column-gap: 1.5rem;
+  column-gap: clamp(var(--s4), 10cqi - 5.5rem, var(--s5));
   block-size: 100%;
   margin: 0;
   padding: 0;
@@ -74,6 +77,8 @@
   border-block-end: 2px solid currentColor;
 }
 
+/* The ring stands inside the bar, which it would otherwise spill out of,
+   over the header and the page. */
 .link:focus-visible {
   outline-offset: -2px;
 }

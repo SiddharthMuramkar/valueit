@@ -7,9 +7,9 @@ import { type RowSeen, sampleInView } from "./in-view";
 import { sampleOrder } from "./samples";
 
 /** Where the bar ends while it sticks: the header's height and its own. */
-function lineUnder(room: HTMLElement): number {
-  const top = Number.parseFloat(getComputedStyle(room).insetBlockStart);
-  return (Number.isNaN(top) ? 0 : top) + room.offsetHeight;
+function lineUnder(stickyRoom: HTMLElement): number {
+  const top = Number.parseFloat(getComputedStyle(stickyRoom).insetBlockStart);
+  return (Number.isNaN(top) ? 0 : top) + stickyRoom.offsetHeight;
 }
 
 /**
@@ -20,11 +20,11 @@ function lineUnder(room: HTMLElement): number {
  * Until they have seen the page, the bar stays out of sight and marks none.
  */
 export function IndexBar() {
-  const room = useRef<HTMLDivElement>(null);
+  const stickyRoom = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
-    const element = room.current;
+    const element = stickyRoom.current;
     if (!element) return;
     const order = sampleOrder.map(({ anchor }) => anchor);
     const rows = order.flatMap((anchor) => {
@@ -35,21 +35,22 @@ export function IndexBar() {
     if (!lastRow) return;
     const seen = new Map<string, RowSeen>();
     let line = 0;
-    let lastWhole = false;
-    const update = () => setCurrent(sampleInView(seen, order, line, lastWhole));
+    let lastRowWhole = false;
+    const update = () =>
+      setCurrent(sampleInView(seen, order, line, lastRowWhole));
 
     // A 1px band at the line under the bar: the row that crosses it is the
     // one in view. The band moves with the window's height, so it is drawn
     // again when the window changes.
-    let crossings: IntersectionObserver | undefined;
+    let crossingWatcher: IntersectionObserver | undefined;
     const watchCrossings = () => {
-      crossings?.disconnect();
+      crossingWatcher?.disconnect();
       line = lineUnder(element);
       const below = Math.max(
         0,
         document.documentElement.clientHeight - line - 1,
       );
-      crossings = new IntersectionObserver(
+      crossingWatcher = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             seen.set(entry.target.id, {
@@ -61,30 +62,31 @@ export function IndexBar() {
         },
         { rootMargin: `-${line}px 0px -${below}px 0px` },
       );
-      for (const row of rows) crossings.observe(row);
+      for (const row of rows) crossingWatcher.observe(row);
     };
 
-    const whole = new IntersectionObserver(
+    const lastRowWatcher = new IntersectionObserver(
       ([entry]) => {
-        lastWhole = entry.intersectionRatio >= 0.999;
+        lastRowWhole = entry.intersectionRatio >= 0.999;
         update();
       },
       { threshold: 1 },
     );
 
     watchCrossings();
-    whole.observe(lastRow);
+    lastRowWatcher.observe(lastRow);
     window.addEventListener("resize", watchCrossings);
     return () => {
-      crossings?.disconnect();
-      whole.disconnect();
+      crossingWatcher?.disconnect();
+      lastRowWatcher.disconnect();
       window.removeEventListener("resize", watchCrossings);
     };
   }, []);
 
-  // The room is what sticks, so the page never moves when the bar shows.
+  // The sticky room keeps the bar's place, so the page never moves when the
+  // bar shows in it.
   return (
-    <div ref={room} className={styles.room}>
+    <div ref={stickyRoom} className={styles.stickyRoom}>
       <nav
         aria-label={widgetsPage.h1}
         className={styles.bar}

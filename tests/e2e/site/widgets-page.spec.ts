@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { shared } from "../../../src/site/content/shared";
 import { widgetsPage } from "../../../src/site/content/widgets";
 import { sampleOrder } from "../../../src/site/sections/widgets/samples";
 import { settle } from "./visit";
@@ -67,6 +68,9 @@ async function inks(page: Page) {
 }
 
 const bar = (page: Page) => page.locator("[data-index-bar]");
+
+/** The tag every stage carries: the first word of the Sample sentence. */
+const sampleTag = shared.sampleLabel.slice(0, shared.sampleLabel.indexOf("."));
 
 test.describe("the opening, 1180 wide", () => {
   test.use({ viewport: laptop });
@@ -234,6 +238,30 @@ test.describe("the index bar, 1180 wide", () => {
     );
   });
 
+  test("fits its seven names on a 64rem page, and the page does not scroll sideways", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 820 });
+    await page.goto("/widgets");
+    await settle(page);
+    await scrollTo(sampleNamed(page, widgetsPage.twoMachines.name));
+    await expect(bar(page)).toBeVisible();
+    const room = await bar(page).evaluate((nav) => {
+      const end =
+        nav.getBoundingClientRect().right -
+        Number.parseFloat(getComputedStyle(nav).paddingRight);
+      const names = nav.querySelector("li:last-child")?.getBoundingClientRect();
+      return {
+        spare: end - (names?.right ?? Number.POSITIVE_INFINITY),
+        sideways:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      };
+    });
+    expect(room.spare).toBeGreaterThanOrEqual(0);
+    expect(room.sideways).toBe(0);
+  });
+
   test("at the foot of a window too tall to bring the last sample up to the bar, marks the last", async ({
     page,
   }) => {
@@ -300,6 +328,23 @@ test.describe("on a phone, 390 wide", () => {
       "static",
     );
   });
+
+  test("the payment split's line that answers keeps its room as it grows to say Maya gets nothing", async ({
+    page,
+  }) => {
+    await page.goto("/widgets");
+    await settle(page);
+    const section = sampleNamed(page, widgetsPage.saleSplit.name);
+    await scrollTo(section);
+    const answer = section.getByRole("status");
+    const before = (await boxOf(answer)).height;
+    await section.getByRole("slider").focus();
+    await page.keyboard.press("Home");
+    await expect(answer).toContainText(
+      widgetsPage.saleSplit.resultNothing.split(". ")[1],
+    );
+    expect((await boxOf(answer)).height).toBe(before);
+  });
 });
 
 test.describe("each sample, 1180 wide", () => {
@@ -348,7 +393,7 @@ test.describe("each sample, 1180 wide", () => {
       const section = sampleNamed(page, widgetsPage[key].name);
       await expect(section).toHaveAccessibleDescription(widgetsPage.runsHere);
       const stage = section.locator("[data-stage]");
-      const tag = stage.getByText("Sample", { exact: true });
+      const tag = stage.getByText(sampleTag, { exact: true });
       await expect(tag).toHaveCSS("border-top-style", "dashed");
       await expect(
         stage.getByRole("button", { name: widgetsPage.reset, exact: true }),

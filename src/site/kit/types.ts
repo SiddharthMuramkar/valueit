@@ -31,7 +31,16 @@ export type Kind =
  * `-top` for the lit top, `-side` for the shaded side and `-text` for words
  * about the amount. "cart" is the neutral grey.
  */
-export type Series = "equity" | "cash" | "machine" | "owes" | "cart";
+export type Series =
+  | "equity"
+  | "cash"
+  | "machine"
+  | "owes"
+  | "cart"
+  | "grinder"
+  | "sales"
+  | "costs"
+  | "profit";
 
 /** What the amounts of one Widget count. */
 export type Unit = "dollars" | "lessons" | "minutes";
@@ -41,6 +50,13 @@ export type MovedBy = "student" | "chatbot";
 
 /** Where a Widget is in its "being built" entrance. */
 export type BuildPhase = "plan" | "landing" | "done";
+
+/**
+ * How a Widget is laid out. "stand" stands its stacks up where its box is
+ * wide enough and lies them down where it is not; "flat" lies them down at
+ * any width, for a page that wants the bars.
+ */
+export type Lay = "stand" | "flat";
 
 /** Control values by control key. A switch holds 0 or 1. */
 export type Values = Readonly<Record<string, number>>;
@@ -238,6 +254,8 @@ export type KindProps<K extends Kind = Kind> = {
   lastBy: MovedBy | null;
   /** The "being built" phase; "done" draws everything. */
   build: BuildPhase;
+  /** Standing where there is room, or lying flat at any width. */
+  lay: Lay;
 };
 
 /** One row of a ledger: every name and amount again, in words and figures. */

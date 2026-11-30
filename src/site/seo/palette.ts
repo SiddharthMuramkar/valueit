@@ -25,7 +25,7 @@ export const palette = {
   owes: "#b73c1c",
   owesTop: "#d5826c",
   owesSide: "#6f210d",
-  cart: "#5e6a79",
-  cartTop: "#929aa5",
-  cartSide: "#343b45",
+  cart: "#3f4552",
+  cartTop: "#6a707f",
+  cartSide: "#171b27",
 } as const;

@@ -19,8 +19,13 @@ export function contentFiles(): string[] {
     }
   };
   walk(join(repoRoot, "src/site/content"));
-  const kitWords = join(repoRoot, "src/site/kit/words.ts");
-  if (existsSync(kitWords)) files.push(kitWords);
+  for (const words of [
+    "src/site/kit/words.ts",
+    "src/site/lesson/parts/words.ts",
+  ]) {
+    const path = join(repoRoot, words);
+    if (existsSync(path)) files.push(path);
+  }
   return files.map((path) => relative(repoRoot, path)).sort();
 }
 

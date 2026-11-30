@@ -41,11 +41,32 @@
   --color-owes-top: #d5826c;
   --color-owes-side: #6f210d;
   --color-owes-text: #f9a78d;
-  --color-cart: #5e6a79;
-  --color-cart-top: #929aa5;
-  --color-cart-side: #343b45;
+  /* Cart is darker than in the Lesson look, and the four below are new: they
+     were measured so that touching blocks stay apart for a red-green
+     colour-blind Student (#56). */
+  --color-cart: #3f4552;
+  --color-cart-top: #6a707f;
+  --color-cart-side: #171b27;
   --color-cart-text: #b9c5d5;
+  --color-grinder: #7652b4;
+  --color-grinder-top: #9f8cca;
+  --color-grinder-side: #472876;
+  --color-grinder-text: #cdaef2;
+  --color-sales: #866617;
+  --color-sales-top: #ac976a;
+  --color-sales-side: #4f3b09;
+  --color-sales-text: #ddb86b;
+  --color-costs: #603a2c;
+  --color-costs-top: #85695f;
+  --color-costs-side: #2c150c;
+  --color-costs-text: #d2b7ac;
+  --color-profit: #6abfd9;
+  --color-profit-top: #b7edff;
+  --color-profit-side: #338ba4;
+  --color-profit-text: #6ccdea;
   --color-on-data: #f6f8fd;
+  /* A name on a Profit face: the one face too light for the off-white. */
+  --color-on-profit: #0a0f1c;
 
   /* Colour: a right answer. A wrong one gets a broken edge and words, never red. */
   --color-right: #8fd98f;

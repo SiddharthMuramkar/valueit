@@ -22,9 +22,11 @@ import { startingValues, startState, widgetReducer } from "./state";
 import { formatControl, formatIn } from "./sums/format";
 import { amountsOf, changedKeys, gripsOf, resolveLit } from "./sums/links";
 import type {
+  BuildPhase,
   Change,
   ControlDef,
   KindModule,
+  Lay,
   MovedBy,
   Picture,
   Values,
@@ -51,6 +53,13 @@ export type WidgetProps = {
   showTitle?: boolean;
   /** When the Widget is built in front of the visitor. */
   arrival?: "never" | "in-view" | "now";
+  /**
+   * Hold the Widget at one phase of being built, whatever `arrival` says:
+   * "plan" shows dashed outlines only, until the page moves it on.
+   */
+  build?: BuildPhase;
+  /** Lie the stacks down at any width. They stand where there is room by default. */
+  lay?: Lay;
   /** Called after each committed change. */
   onChange?: (values: Values, change: Change) => void;
   /** For placing the Widget in a page's layout. */
@@ -71,6 +80,8 @@ export function Widget({
   headingLevel = 3,
   showTitle = true,
   arrival = "never",
+  build: heldBuild,
+  lay = "stand",
   onChange,
   className,
 }: WidgetProps) {
@@ -81,7 +92,8 @@ export function Widget({
   const initial = startingValues(def.controls, start);
   const [state, dispatch] = useReducer(widgetReducer, initial, startState);
   const rootRef = useRef<HTMLElement>(null);
-  const build = useArrival(rootRef, { when: arrival });
+  const arrived = useArrival(rootRef, { when: arrival });
+  const build = heldBuild ?? arrived;
   const linked = useLinked();
   const titleId = useId();
 
@@ -156,6 +168,7 @@ export function Widget({
       data-widget={id}
       data-kind={def.kind}
       data-build={build}
+      data-lay={lay}
     >
       <Heading
         id={titleId}
@@ -184,6 +197,7 @@ export function Widget({
           set={commit}
           lastBy={last?.by ?? null}
           build={build}
+          lay={lay}
         />
       </div>
       {ledger ? (

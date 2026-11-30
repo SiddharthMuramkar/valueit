@@ -53,6 +53,14 @@ export function floorOf(frame: Frame): number {
   return (0 - frame.min) / (frame.max - frame.min);
 }
 
+/**
+ * Which block is a stack's free end, where its corners are rounded: the last
+ * one, from the floor, that has a size. -1 when none has.
+ */
+export function freeEnd(amounts: readonly { value: number }[]): number {
+  return amounts.findLastIndex((amount) => amount.value > 0);
+}
+
 /** A head rides over its stack, and over any dashed outline standing taller. */
 function headOver(
   stack: Stack,
@@ -100,8 +108,10 @@ export type BlockProps = {
   /** A note under the name: its group, or the words for a hole. */
   note?: string;
   lit: boolean;
-  /** The lit top is dashed: the amount is a guess. */
+  /** The amount is a guess, such as today's estimate: its free end is dashed. */
   guess?: boolean;
+  /** The free end of its stack: its corners are rounded there. */
+  end?: boolean;
   grip?: Grip;
   values: Values;
   span: number;
@@ -111,7 +121,7 @@ export type BlockProps = {
   children?: ReactNode;
 };
 
-/** One solid block: a face, a lit top and a shaded side, or a hole. */
+/** One flat block, a face with its edge, or a hole. */
 export function Block({
   amount,
   part,
@@ -119,6 +129,7 @@ export function Block({
   note,
   lit,
   guess,
+  end,
   grip,
   values,
   span,
@@ -145,6 +156,7 @@ export function Block({
       data-series={amount.series}
       data-hole={part.hole || undefined}
       data-empty={amount.value === 0 || undefined}
+      data-end={end || undefined}
       data-lit={lit || undefined}
       data-held={drag.held || undefined}
       data-guess={guess || undefined}
@@ -156,6 +168,7 @@ export function Block({
           {note ? <span className={styles.note}>{note}</span> : null}
         </span>
       </div>
+      {grip ? <span className={styles.grip} /> : null}
       {children}
     </div>
   );
@@ -194,6 +207,8 @@ export type SheetProps = {
   ticks?: readonly { on: string; value: number }[];
   /** Hold the heads at the top of the scale, clear of ticks above a stack. */
   headsAtTop?: boolean;
+  /** Faces carry their names only; groups and amounts stay in the Ledger. */
+  namesOnly?: boolean;
 };
 
 /**
@@ -215,6 +230,7 @@ export function Sheet({
   was,
   ticks,
   headsAtTop = false,
+  namesOnly = false,
 }: SheetProps) {
   const span = frame.max - frame.min;
   const laid = picture.stacks.map((stack) => {
@@ -247,6 +263,7 @@ export function Sheet({
           guesses={guesses}
           was={was}
           ticks={ticks}
+          namesOnly={namesOnly}
         />
       ))}
       {picture.equal && laid.length === 2 ? (
@@ -255,7 +272,7 @@ export function Sheet({
           data-spring={`equals:${laid[0]?.stack.key}`}
           style={vars({ "--top": level })}
         >
-          =
+          <span className={styles.equalsMark}>=</span>
         </span>
       ) : null}
     </div>
@@ -289,8 +306,10 @@ function StackColumn({
   guesses,
   was,
   ticks,
+  namesOnly = false,
 }: ColumnProps) {
   const wellRef = useRef<HTMLDivElement>(null);
+  const end = freeEnd(stack.amounts);
   const ghosts = was
     ? layStack(
         stack.amounts.map((each) => ({
@@ -334,9 +353,12 @@ function StackColumn({
               amount={amount}
               part={part}
               face={part.hole ? (amount.belowZero ?? amount.name) : faceName}
-              note={part.hole ? undefined : (faceNote ?? amount.group)}
+              note={
+                part.hole || namesOnly ? undefined : (faceNote ?? amount.group)
+              }
               lit={lit.has(amount.key)}
               guess={guesses?.has(amount.key)}
+              end={index === end}
               grip={grips[amount.key]}
               values={values}
               span={span}
@@ -354,7 +376,9 @@ function StackColumn({
               className={styles.tick}
               data-spring={`tick:${tick.on}`}
               style={vars({ "--o": parts[index].o, "--v": tick.value / span })}
-            />,
+            >
+              <span className={styles.offer}>{formatAmount(tick.value)}</span>
+            </span>,
           ];
         })}
       </div>

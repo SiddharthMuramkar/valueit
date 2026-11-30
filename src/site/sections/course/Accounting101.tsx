@@ -6,16 +6,21 @@ import {
 } from "@/site/content/course";
 import { coursePage } from "@/site/content/course-page";
 import { Widget } from "@/site/kit/Widget";
-import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { type RuledRow, RuledRows } from "@/site/ui/RuledRows";
 import { Section } from "@/site/ui/Section";
 import { Split } from "@/site/ui/Split";
+import { Tag } from "@/site/ui/Tag";
 import styles from "./Accounting101.module.css";
+import { TopicName } from "./TopicName";
 import { writtenLessons } from "./written-lessons";
 
 const accounting101 = topics[0];
 
+/**
+ * A Lesson's state as tags: dashed while it is not open yet (not real yet),
+ * solid once it is open; and a solid tag once its Lesson Plan is written.
+ */
 function LessonState({
   number,
   written,
@@ -23,12 +28,13 @@ function LessonState({
   number: number;
   written: boolean;
 }) {
+  const open = isLessonOpen(number);
   return (
     <span className={styles.state}>
-      {isLessonOpen(number) ? courseMarks.open : courseMarks.notOpenYet}
-      {written ? (
-        <span className={styles.written}> {coursePage.state.planWritten}</span>
-      ) : null}
+      <Tag dashed={!open}>
+        {open ? courseMarks.open : courseMarks.notOpenYet}
+      </Tag>
+      {written ? <Tag>{coursePage.state.planWritten}</Tag> : null}
     </span>
   );
 }
@@ -62,9 +68,9 @@ function lessonRows(written: readonly number[]): RuledRow[] {
 export function Accounting101() {
   const rows = lessonRows(writtenLessons(accounting101.key));
   return (
-    <Section labelledBy="topic-accounting-101">
+    <Section labelledBy={accounting101.key}>
       <Split
-        className={styles.split}
+        sticky="text"
         second={
           <RuledRows
             as="ol"
@@ -73,16 +79,14 @@ export function Accounting101() {
             valueTone="quiet"
             ruleAbove
             ruleBelow
-            labelledBy="topic-accounting-101"
+            labelledBy={accounting101.key}
             rows={rows}
             className={styles.lessons}
           />
         }
       >
         <div className={styles.name}>
-          <Heading level={2} size="title" id="topic-accounting-101">
-            {accounting101.name}
-          </Heading>
+          <TopicName topic={accounting101} />
           <Prose quiet>
             <p>{coursePage.accounting101.about}</p>
             <p>{coursePage.accounting101.example}</p>

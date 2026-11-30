@@ -456,11 +456,13 @@ test("while a turn runs, the Chatbot shows it is thinking, with the time so far"
 
   await ask(page, "What is equity?");
 
+  // One row: the time so far, the thinking mark, and the sentence.
   const thinking = page
     .getByRole("region", { name: "Chatbot" })
-    .getByText("The Chatbot is thinking");
-  await expect(thinking).toHaveText("The Chatbot is thinking… 0:00");
-  await expect(thinking).toHaveText("The Chatbot is thinking… 0:02");
+    .locator("p")
+    .filter({ hasText: "The Chatbot is thinking" });
+  await expect(thinking).toHaveText("0:00 The Chatbot is thinking…");
+  await expect(thinking).toHaveText("0:02 The Chatbot is thinking…");
   answer();
   await expect(saidOn(page).last()).toHaveText(
     "Chatbot: Scripted reply 2: you said “What is equity?”. It was given W1’s amounts: loan 5000, price 11000.",

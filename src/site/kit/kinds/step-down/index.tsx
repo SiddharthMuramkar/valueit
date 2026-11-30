@@ -149,9 +149,11 @@ type Shared = {
 
 /**
  * The cart's year as the statement reads it: eleven lines lying down on one
- * scale, sales at the top and each cost taking a layer off what is left. The
- * line that just changed says by how much; the profit lines it did not touch
- * say "unchanged". A profit line below zero is a hole named "Loss".
+ * scale, sales at the top and each cost taking a layer off what is left,
+ * hanging from where the line above ended. Each bar is flat, 28px tall,
+ * rounded at its free end. The line that just changed says by how much; the
+ * profit lines it did not touch say "unchanged". A profit line below zero is
+ * a hole named "Loss".
  */
 export function StepDownDrawing({
   id,
@@ -177,7 +179,10 @@ export function StepDownDrawing({
   const targets: Record<string, Record<`--${string}`, number>> = {
     "": { "--floor": floor },
   };
-  for (const { line, o, v } of laid) targets[line.key] = { "--o": o, "--v": v };
+  for (const { line, o, v } of laid) {
+    targets[line.key] = { "--o": o, "--v": v };
+    if (line.role === "cost") targets[`drop:${line.key}`] = { "--x": o + v };
+  }
   useSpringVars(stageRef, targets satisfies SpringTargets, { by: lastBy });
 
   const changeOf = (line: StepLine): string => {
@@ -280,6 +285,13 @@ function Row({
       </span>
       <div ref={trackRef} className={styles.track}>
         <Bar laid={laid} trackRef={trackRef} shared={shared} />
+        {line.role === "cost" ? (
+          <span
+            className={styles.drop}
+            data-spring={`drop:${line.key}`}
+            style={vars({ "--x": laid.o + laid.v })}
+          />
+        ) : null}
       </div>
       <span className={styles.amount} data-wide={laid.wide || undefined}>
         {laid.text}
@@ -323,8 +335,8 @@ function Bar({
       data-held={drag.held || undefined}
       style={vars({ "--o": laid.o, "--v": laid.v })}
     >
-      {line.role === "cost" ? <span className={styles.drop} /> : null}
       {laid.loss ? <span className={styles.plate}>−</span> : null}
+      {grip ? <span className={styles.grip} /> : null}
     </div>
   );
 }

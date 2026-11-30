@@ -22,8 +22,10 @@ export const home = {
       "Opening, by invitation",
     ],
     factsName: "Facts",
+    /** The way in that needs no account, the hero's one button. */
     sampleLink: "Go through a sample Lesson",
-    askNote: "By invitation. Ask with your Google account.",
+    /** Beside it, the Access page under its own name. */
+    accessLink: "How access works",
   },
 
   problem: {

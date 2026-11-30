@@ -4,11 +4,13 @@
   row-gap: var(--s5);
 }
 
+/* The dated status line: a sentence set small, at the ui size, and never
+   under 16px on a phone (--text-note). */
 .status {
   margin: 0;
   max-inline-size: 40em;
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
   font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
@@ -17,20 +19,6 @@
   text-wrap: pretty;
 }
 
-/* On a phone the status line is reading text, not a caption: body size. */
-@container page (width < 40rem) {
-  .status {
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    letter-spacing: var(--text-body--letter-spacing);
-  }
-}
-
 .date {
   color: var(--color-ink);
-}
-
-/* The lit object runs gutter to gutter, clear of the words above it. */
-.scale {
-  margin-block-start: var(--s8);
 }

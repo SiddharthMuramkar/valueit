@@ -15,8 +15,8 @@ import styles from "./Floor.module.css";
  * The year-end balance sheet with the coffee machine recorded one of two
  * ways. The two-way switch is the Widget's own control, a radio pair; here
  * the picture follows it. On today's estimate the machine's face says so,
- * its lit top is dashed, and dashed outlines keep where it and Left for Maya
- * stood at what it cost.
+ * its free end is dashed, and dashed outlines keep where it and Left for
+ * Maya stood at what it cost.
  */
 export function SwitchDrawing({
   picture,

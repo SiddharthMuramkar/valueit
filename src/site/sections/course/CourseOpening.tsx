@@ -1,13 +1,12 @@
 import { coursePage } from "@/site/content/course-page";
 import { status } from "@/site/content/status";
-import { Widget } from "@/site/kit/Widget";
 import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { writtenDate } from "@/site/ui/written-date";
 import styles from "./CourseOpening.module.css";
 
-/** The h1, the lead, the dated status line, then the Course to scale. */
+/** The opening: the h1, the lead and the dated status line. */
 export function CourseOpening() {
   return (
     <Section space="tight" labelledBy="course-title">
@@ -25,13 +24,6 @@ export function CourseOpening() {
           . {status.line} {coursePage.statusAfter}
         </p>
       </div>
-      <Widget
-        id="course-scale"
-        headingLevel={2}
-        showTitle={false}
-        arrival="in-view"
-        className={styles.scale}
-      />
     </Section>
   );
 }

@@ -114,12 +114,13 @@ export function checkReply(
   let read = 0;
   const citations: Citation[] = [];
   for (const part of parts) {
-    if (part.type !== "text") continue;
-    // Each text part is a piece of the reply as written, trimmed.
-    const text = part.text.trim();
+    // Advance past the markup too: text following a Widget can also appear
+    // inside its payload, where a citation can never be shown.
+    const text = part.type === "text" ? part.text.trim() : part.a2uiRaw;
     if (!text) continue;
     const at = reply.indexOf(text, read);
     if (at >= 0) read = at + text.length;
+    if (part.type !== "text") continue;
     if (words) words += "\n\n";
     const moved = words.length - at;
     for (const { start, end, ...page } of cited) {

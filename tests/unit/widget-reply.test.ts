@@ -433,11 +433,19 @@ test("the description of the Building blocks names the new blocks and says how w
 test("each web citation keeps its place in the words, on either side of a Widget", () => {
   const before = "Stands sold more ([a.test](https://a.test)).";
   const after = "Carts paid down loans ([b.test](https://b.test)).";
-  const widget = replyWith().replace("Here is the stand's day.", before);
+  // The Widget title repeats the later words. Only their occurrence outside
+  // its A2UI block is a displayed passage to which a citation can belong.
+  const widget = replyWith({
+    components: [
+      { ...frame("sales", "cups"), title: after },
+      sales(),
+      slider(),
+    ],
+  }).replace("Here is the stand's day.", before);
   const reply = `${widget}\n\n  ${after}`;
   const cite = (text: string, link: string, address: string) => ({
-    start: reply.indexOf(text) + text.indexOf(link),
-    end: reply.indexOf(text) + text.indexOf(link) + link.length,
+    start: reply.lastIndexOf(text) + text.indexOf(link),
+    end: reply.lastIndexOf(text) + text.indexOf(link) + link.length,
     title: address,
     address,
   });

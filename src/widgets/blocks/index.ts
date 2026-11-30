@@ -35,6 +35,9 @@ import type { ReactComponentImplementation } from "@a2ui/react";
 import { FigureTableApi } from "./figure-table/api";
 import { figureTableSample } from "./figure-table/sample";
 import { FigureTableView } from "./figure-table/view";
+import { HistogramApi } from "./histogram/api";
+import { histogramSample } from "./histogram/sample";
+import { HistogramView } from "./histogram/view";
 import { LabelledBarsApi } from "./labelled-bars/api";
 import { labelledBarsSample } from "./labelled-bars/sample";
 import { LabelledBarsView } from "./labelled-bars/view";
@@ -57,4 +60,5 @@ export const registeredBlocks: RegisteredBlock[] = [
   { api: FigureTableApi, view: FigureTableView, sample: figureTableSample },
   { api: LabelledBarsApi, view: LabelledBarsView, sample: labelledBarsSample },
   { api: LineChartApi, view: LineChartView, sample: lineChartSample },
+  { api: HistogramApi, view: HistogramView, sample: histogramSample },
 ];

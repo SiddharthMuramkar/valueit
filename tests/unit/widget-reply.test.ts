@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { scriptedWidgets } from "@/ai-services/scripted-widgets";
+import type { LessonPlan } from "@/lesson-plans/read-lesson-plan";
 import { buildingBlocksId, readWords } from "@/widgets/building-blocks";
+import { financeRuleNames } from "@/widgets/finance-rules";
 import { checkReply, describeBuildingBlocks } from "@/widgets/widget-reply";
 
 // A lemonade stand's day, built the way the Chatbot is told to: cups sold is
@@ -333,8 +335,25 @@ for (const standardPiece of [
 /** A Lesson Plan whose tables name no finance rule: the base rules alone. */
 const namingNoRules = { widgetBriefs: [] };
 
+/**
+ * A Lesson Plan whose one table names every finance rule. A turn is told only
+ * the rules its Plan's tables name, so only such a Plan is told them all.
+ */
+const namingEveryRule = {
+  widgetBriefs: [
+    {
+      amounts: financeRuleNames.map((rule) => ({
+        kind: "rule",
+        name: rule,
+        rule,
+        from: [],
+      })),
+    },
+  ],
+} as unknown as Pick<LessonPlan, "widgetBriefs">;
+
 test("the description of the Building blocks names every block and finance rule", () => {
-  const description = describeBuildingBlocks(namingNoRules);
+  const description = describeBuildingBlocks(namingEveryRule);
 
   for (const name of [
     "Widget",

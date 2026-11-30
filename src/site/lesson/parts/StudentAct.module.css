@@ -1,0 +1,16 @@
+/* A solid tag, something true now, on the Student's side. 24px tall for one
+   line. Its edge is invisible here; forced colours draw it. */
+.act {
+  inline-size: fit-content;
+  max-inline-size: min(100%, 27em);
+  margin-inline-start: auto;
+  padding: 0.1875rem var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  background-color: var(--color-wash-strong);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+}

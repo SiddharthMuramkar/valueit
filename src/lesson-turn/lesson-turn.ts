@@ -60,7 +60,7 @@ export async function takeTurn(
   if ((did.kind === "opened") === hasOpenedIdea(attempt)) return undefined;
 
   // The amounts the Student left are theirs, whatever the turn comes to.
-  await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
+
   const widgets = widgetsOnScreen(attempt.widgets, amounts).sort(
     (a, b) =>
       Number(b.surfaceId === activeWidget) -
@@ -71,6 +71,7 @@ export async function takeTurn(
     if (!source || !hasChatbotControl(source.messages, did.label))
       return undefined;
   }
+  await saveAmountsLeft(attempt.id, attempt.widgets, amounts);
   const turn: TeachingTurn = {
     standingRules: standingRules(),
     plan: attempt.planAsWritten,

@@ -113,8 +113,14 @@ export async function saveExchange(
           replyAsWritten,
           amounts: given,
         }),
+      ...built.map((widget) =>
+        saveBuilt(
+          attempt.id,
+          widget,
+          attempt.widgets.some((w) => w.surfaceId === widget.surfaceId),
+        ),
+      ),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
-      ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
   } catch (error) {
     if (tookThePlace(error)) return undefined;

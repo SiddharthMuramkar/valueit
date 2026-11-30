@@ -345,3 +345,22 @@ test("a replacement piece is checked with the other pieces and keeps the Student
   });
   expect(checkReply(patch(sales(99)), [saved]).failed).toContain("fixed");
 });
+
+test("an edit cannot reset the Student's other amounts by resending the model", () => {
+  const [saved] = onScreen();
+  const reply = `<a2ui-json>${JSON.stringify([
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: "W1",
+        components: [slider({ label: "Cups today" })],
+      },
+    },
+    {
+      version: "1.0",
+      updateDataModel: { surfaceId: "W1", path: "/", value: { cups: 40 } },
+    },
+  ])}</a2ui-json>`;
+  const result = checkReply(reply, [{ ...saved, amounts: { cups: 80 } }]);
+  expect(result.built?.[0]?.amounts).toEqual({ cups: 80 });
+});

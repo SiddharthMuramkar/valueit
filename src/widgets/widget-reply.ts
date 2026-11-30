@@ -22,6 +22,7 @@ import {
   controlsOf,
   holds,
   keptTo,
+  piecesOf,
   type SavedWidget,
   startingAmounts,
 } from "./amounts";
@@ -90,10 +91,8 @@ export type CheckedReply =
  * was cut short is read at the AI services boundary: such a reply never
  * reaches the check.
  *
- * Of the changes to a Widget on screen, only setting an amount is taken, and
- * only on one of its sliders, inside the slider's range and on its step.
- * Anything else the reply sends a Widget on screen changes nothing: a fixed or
- * worked-out figure is never set.
+ * A changed piece is checked with its whole surface. Only an existing
+ * amount may be set, within its range and on its step.
  */
 export function checkReply(
   reply: string,
@@ -193,7 +192,19 @@ export function checkReply(
         "The changed Widget must keep every amount inside its range and on its step.",
       );
     }
-    built.push({ ...prior, messages: widget, amounts: kept });
+    const preserved = keptTo(widget, prior.amounts);
+    for (const amount of Object.keys(kept)) {
+      if (amount in prior.amounts && !(amount in preserved)) {
+        failures.push(
+          `The changed control for ${amount} cannot keep the Student's current amount.`,
+        );
+      }
+    }
+    built.push({
+      ...prior,
+      messages: widget,
+      amounts: { ...kept, ...preserved },
+    });
   }
   if (failures.length > 0) return { words, failed: failures.join("\n") };
   const set = new Map<string, AmountSet>();
@@ -201,9 +212,14 @@ export function checkReply(
     const widget = onScreen.find(
       ({ surfaceId }) => surfaceId === surfaceOf(message),
     );
-    const amountSet = widget && amountSetBy(widget, message);
+    if (!widget) continue;
+    const changed = built.find(
+      (builtWidget) => builtWidget.surfaceId === widget.surfaceId,
+    );
+    const amountSet = amountSetBy(changed ?? widget, message);
     // An amount set twice stands at the last.
     if (amountSet) {
+      if (changed) changed.amounts[amountSet.amount] = amountSet.to;
       set.delete(`${amountSet.widget}/${amountSet.amount}`);
       set.set(`${amountSet.widget}/${amountSet.amount}`, amountSet);
     }
@@ -216,15 +232,13 @@ function changesExistingFigures(
   prior: SavedWidget,
   pieces: Record<string, unknown>[],
 ) {
-  const original = widgetProcessor().createState();
-  original.apply(prior.messages);
-  const surface = original.getSurface(prior.surfaceId);
+  const original = piecesOf(prior.messages);
   for (const piece of pieces) {
     if (piece.component !== "BlockStacks") continue;
-    const old = surface?.componentsModel.get(String(piece.id));
-    if (old?.type !== "BlockStacks") continue;
-    const before = (old.properties as BlockStacks).stacks.flatMap(
-      (s) => s.blocks,
+    const old = original.get(String(piece.id));
+    if (old?.component !== "BlockStacks") continue;
+    const before = (old.stacks as BlockStacks["stacks"]).flatMap(
+      (stack) => stack.blocks,
     );
     for (const block of (piece.stacks as BlockStacks["stacks"]).flatMap(
       (s) => s.blocks,

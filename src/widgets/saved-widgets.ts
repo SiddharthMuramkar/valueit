@@ -11,6 +11,7 @@ import { widgets } from "@/db/schema";
 import {
   type AmountSet,
   type AmountsOnScreen,
+  controlsOf,
   keptTo,
   type SavedWidget,
 } from "./amounts";
@@ -38,7 +39,7 @@ export async function widgetsSavedWith(
 
 /**
  * The Widgets on screen, with the amounts the Student has just left on them.
- * The Widget pane shows the latest Widget built. Of the amounts sent, only
+ * The pane shows its latest Lesson Widget beside those built for the Student. Only
  * those its sliders can hold are kept.
  */
 export function widgetsOnScreen(
@@ -57,11 +58,31 @@ export function widgetsOnScreen(
     }));
 }
 
+/** Keep live amounts that the edited Widget still supports, including moves
+ * saved by another tab while the model was working. SQL reads the locked row
+ * within the same transaction that writes the checked pieces. */
+function currentAmountsForEdit(widget: SavedWidget) {
+  const controls = [...controlsOf(widget.messages).values()];
+  return sql`excluded.amounts || coalesce((
+    select jsonb_object_agg(control.amount, live.value::numeric)
+    from jsonb_each_text(${widgets.amounts}) as live(amount,value)
+    join jsonb_to_recordset(${JSON.stringify(controls)}::jsonb)
+      as control(amount text, min numeric, max numeric, step numeric)
+      on control.amount = live.amount
+    where live.value::numeric between control.min and control.max
+      and mod(live.value::numeric - control.min, control.step) = 0
+  ), '{}'::jsonb)`;
+}
+
 /**
  * Saves a Widget the Chatbot has just built. One built under the surface id of
  * an earlier one takes its place.
  */
-export function saveBuilt(attemptId: string, widget: SavedWidget) {
+export function saveBuilt(
+  attemptId: string,
+  widget: SavedWidget,
+  editing: boolean,
+) {
   return database()
     .insert(widgets)
     .values({ attemptId, ...widget })
@@ -69,7 +90,9 @@ export function saveBuilt(attemptId: string, widget: SavedWidget) {
       target: [widgets.attemptId, widgets.surfaceId],
       set: {
         messages: sql`excluded.messages`,
-        amounts: sql`excluded.amounts`,
+        amounts: editing
+          ? currentAmountsForEdit(widget)
+          : sql`excluded.amounts`,
         builtForYou: sql`excluded.built_for_you`,
       },
     });

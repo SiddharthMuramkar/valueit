@@ -51,20 +51,27 @@ export type Control = {
   step: number;
 };
 
-/** The sliders of a Widget, by the name of the amount each is bound to. */
-export function controlsOf(widget: WidgetMessages): Map<string, Control> {
-  const controls = new Map<string, Control>();
-  for (const message of widget) {
+/** The Widget's current pieces. An A2UI component update replaces the earlier piece with that id. */
+export function piecesOf(messages: WidgetMessages) {
+  const pieces = new Map<string, Record<string, unknown>>();
+  for (const message of messages) {
     const components =
       "updateComponents" in message
         ? message.updateComponents.components
         : "createSurface" in message
           ? (message.createSurface.components ?? [])
           : [];
-    for (const component of components) {
-      const control = asControl(component);
-      if (control) controls.set(control.amount, control);
-    }
+    for (const piece of components) pieces.set(piece.id, piece);
+  }
+  return pieces;
+}
+
+/** The sliders of a Widget, by the name of the amount each is bound to. */
+export function controlsOf(widget: WidgetMessages): Map<string, Control> {
+  const controls = new Map<string, Control>();
+  for (const piece of piecesOf(widget).values()) {
+    const control = asControl(piece);
+    if (control) controls.set(control.amount, control);
   }
   return controls;
 }
@@ -148,15 +155,7 @@ export function startingAmounts(widget: WidgetMessages): Amounts {
 
 /** A Widget event must come from a button that actually belongs to this saved Widget. */
 export function hasChatbotControl(messages: WidgetMessages, label: string) {
-  return messages.some((message) => {
-    const pieces =
-      "createSurface" in message
-        ? message.createSurface.components
-        : "updateComponents" in message
-          ? message.updateComponents.components
-          : [];
-    return pieces?.some(
-      (piece) => piece.component === "AskChatbot" && piece.label === label,
-    );
-  });
+  return [...piecesOf(messages).values()].some(
+    (piece) => piece.component === "AskChatbot" && piece.label === label,
+  );
 }

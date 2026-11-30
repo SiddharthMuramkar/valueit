@@ -49,6 +49,7 @@ const PaneContext = createContext<{
   building: boolean;
   tabs: Shown[];
   selected?: string;
+  arriving?: string;
   select: (id: string) => void;
 }>({ building: false, tabs: [], select: () => {} });
 
@@ -76,6 +77,7 @@ export function WidgetStage({
   const [building, setBuilding] = useState(false);
   const [tabs, setTabs] = useState<Shown[]>([]);
   const [selected, setSelected] = useState<string>();
+  const [arriving, setArriving] = useState<string>();
   const [answering, setAnswering] = useState(false);
   const turnInProgress = useRef(false);
   const saving = useRef(Promise.resolve());
@@ -86,6 +88,7 @@ export function WidgetStage({
   const select = useCallback((id: string) => {
     active.current = id;
     setSelected(id);
+    setArriving(undefined);
   }, []);
   const turns = useMemo<Turns>(
     () => ({
@@ -137,6 +140,7 @@ export function WidgetStage({
           current.current = after;
           setTabs(after);
           select(next.surface.id);
+          if (!prior) setArriving(next.surface.id);
         }
         for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
           current.current
@@ -202,7 +206,7 @@ export function WidgetStage({
 
   return (
     <TurnsContext value={turns}>
-      <PaneContext value={{ building, tabs, selected, select }}>
+      <PaneContext value={{ building, tabs, selected, select, arriving }}>
         <AskFromWidget
           value={
             answering
@@ -267,7 +271,8 @@ function drawn({ messages, amounts, builtForYou = false }: SavedWidget) {
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
 export function WidgetPane() {
-  const { building, tabs, selected, select } = useContext(PaneContext);
+  const { building, tabs, selected, select, arriving } =
+    useContext(PaneContext);
   const shown = tabs.find((tab) => tab.surface.id === selected);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -327,7 +332,7 @@ export function WidgetPane() {
           aria-labelledby={
             tabbed ? `widget-tab-${tabs.indexOf(shown)}` : undefined
           }
-          className="widget-arrives flex min-h-0 flex-1 flex-col"
+          className={`flex min-h-0 flex-1 flex-col ${arriving === selected ? "widget-arrives" : ""}`}
         >
           <A2uiSurface surface={shown.surface} />
         </div>

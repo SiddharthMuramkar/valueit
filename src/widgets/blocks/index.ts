@@ -50,6 +50,9 @@ import { LineChartView } from "./line-chart/view";
 import { OutcomeTreeApi } from "./outcome-tree/api";
 import { outcomeTreeSample } from "./outcome-tree/sample";
 import { OutcomeTreeView } from "./outcome-tree/view";
+import { PaymentTimelineApi } from "./payment-timeline/api";
+import { paymentTimelineSample } from "./payment-timeline/sample";
+import { PaymentTimelineView } from "./payment-timeline/view";
 import { ScatterPlotApi } from "./scatter-plot/api";
 import { scatterPlotSample } from "./scatter-plot/sample";
 import { ScatterPlotView } from "./scatter-plot/view";
@@ -73,4 +76,9 @@ export const registeredBlocks: RegisteredBlock[] = [
   { api: HistogramApi, view: HistogramView, sample: histogramSample },
   { api: ScatterPlotApi, view: ScatterPlotView, sample: scatterPlotSample },
   { api: OutcomeTreeApi, view: OutcomeTreeView, sample: outcomeTreeSample },
+  {
+    api: PaymentTimelineApi,
+    view: PaymentTimelineView,
+    sample: paymentTimelineSample,
+  },
 ];

@@ -36,8 +36,14 @@ function listen(onChange: () => void) {
   return () => window.removeEventListener(changed, onChange);
 }
 
-/** Reads the choice this page shows, off its <html>. */
-const readShownChoice = () => shownChoice(document.documentElement);
+/** A choice just made, while its fade has not yet changed the page. */
+let pendingChoice: ThemeChoice | null = null;
+
+/**
+ * Reads the choice the groups check: one just made, or else the one this
+ * page shows, off its <html>.
+ */
+const readChoice = () => pendingChoice ?? shownChoice(document.documentElement);
 
 /** The server cannot know the choice: it draws Match the device. */
 const serverChoice = (): ThemeChoice => "device";
@@ -54,8 +60,8 @@ function choose(choice: ThemeChoice) {
   const change = () => {
     storeChoice(choice);
     showChoice(choice, thisPage());
-    // The groups redraw inside the change, so the fade shows them settled.
-    flushSync(tell);
+    if (pendingChoice === choice) pendingChoice = null;
+    tell();
   };
   if (
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -64,6 +70,11 @@ function choose(choice: ThemeChoice) {
     change();
     return;
   }
+  // The page changes only once the fade has its picture of the old one, a
+  // frame or more later. The radio pressed is checked from the press on: its
+  // fill follows <html>, so the fade still starts from the page as it was.
+  pendingChoice = choice;
+  flushSync(tell);
   const root = document.documentElement;
   running += 1;
   root.dataset.themeSwitching = "";
@@ -171,7 +182,7 @@ export function ThemeGroup({
   name: string;
   className?: string;
 }) {
-  const shown = useSyncExternalStore(listen, readShownChoice, serverChoice);
+  const shown = useSyncExternalStore(listen, readChoice, serverChoice);
   return (
     <fieldset className={cn(styles.group, className)}>
       <legend className={styles.legend}>{chrome.theme.groupLabel}</legend>

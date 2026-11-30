@@ -450,6 +450,40 @@ test("a change of theme fades the old page into the new in 180ms", async ({
   await expect(canvas(page)).not.toHaveAttribute("data-theme-switching");
 });
 
+test("a pressed choice is checked at once, however long the fade takes to change the page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await settle(page);
+  // Each fade changes the page two seconds late, as on a slow device.
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update?: () => void) =>
+      start(
+        () =>
+          new Promise<void>((done) => {
+            setTimeout(() => {
+              update?.();
+              done();
+            }, 2000);
+          }),
+      )) as typeof document.startViewTransition;
+  });
+  const footer = page.getByRole("contentinfo");
+
+  // check() fails unless the radio is checked as soon as it is pressed.
+  await footer.getByRole("radio", { name: chrome.theme.dark }).check();
+  await expect(canvas(page)).toHaveCSS(
+    "background-color",
+    computed(palette.dark.canvas),
+  );
+  await expect(
+    footer.getByRole("radio", { name: chrome.theme.dark }),
+  ).toBeChecked();
+  expect(await kept(page)).toBe("dark");
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 

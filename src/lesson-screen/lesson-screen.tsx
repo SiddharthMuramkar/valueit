@@ -5,6 +5,7 @@ import {
   hasOpenedIdea,
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
+import { notesLabel } from "@/notes/note";
 import { onScreen } from "@/widgets/saved-widgets";
 import { ChatbotPane } from "./chatbot-pane";
 import { TestIntuition } from "./test-intuition";
@@ -40,6 +41,9 @@ export function LessonScreen({
         <h1 className="font-semibold">
           Lesson {lesson}: {plan.title}
         </h1>
+        <a href="/notes" className="ml-auto underline">
+          {notesLabel}
+        </a>
       </header>
       {/* Going on starts the screen afresh, on the next idea or on What to keep. */}
       <main
@@ -62,6 +66,7 @@ export function LessonScreen({
               </h2>
             </div>
             <ChatbotPane
+              attemptId={attempt.id}
               turnAddress={`${lessonAddress}/turn`}
               saved={attempt.conversation}
               toOpen={!hasOpenedIdea(attempt)}
@@ -79,7 +84,7 @@ export function LessonScreen({
             aria-label="Widget"
             className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-card"
           >
-            <WidgetPane />
+            <WidgetPane attemptId={attempt.id} />
             {testIntuition && (
               <TestIntuition
                 number={testIntuition.asked.number}

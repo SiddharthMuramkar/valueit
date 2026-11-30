@@ -29,6 +29,27 @@
       "when": 1796032095569,
       "tag": "0003_finished_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796033774796,
+      "tag": "0004_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796033858660,
+      "tag": "0005_answer_widgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796033998801,
+      "tag": "0006_student_line",
+      "breakpoints": true
     }
   ]
 }

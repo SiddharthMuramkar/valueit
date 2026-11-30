@@ -17,13 +17,15 @@ import {
   type Exchange,
   longestMessage,
   mayGoOn,
-  type StudentDid,
   type TurnAsked,
+  whatTheStudentDid,
 } from "@/lesson-attempts/exchange";
 import { writeFigure } from "@/lesson-plans/figures";
+import { SaveNote } from "@/notes/save-note";
 import { useTurns } from "./widget-pane";
 
 type Props = {
+  attemptId: string;
   /** Where a Lesson turn is sent. */
   turnAddress: string;
   /** The conversation as saved. */
@@ -43,6 +45,7 @@ type Props = {
  * stuck beside it, and Go on once the Student may move on.
  */
 export function ChatbotPane({
+  attemptId,
   turnAddress,
   saved,
   toOpen,
@@ -151,6 +154,14 @@ export function ChatbotPane({
                 <li className="whitespace-pre-wrap">
                   <span className="sr-only">Chatbot: </span>
                   {reply}
+                  <SaveNote
+                    attemptId={attemptId}
+                    kind="Chatbot answer"
+                    source={() => ({
+                      kind: "Chatbot answer",
+                      place: place + 1,
+                    })}
+                  />
                 </li>
                 {amountsSet.map(({ widget, amount, label, to }) => (
                   <li
@@ -176,6 +187,11 @@ export function ChatbotPane({
                   <li key={kept}>{kept}</li>
                 ))}
               </ol>
+              <SaveNote
+                kind="What to keep"
+                attemptId={attemptId}
+                source={() => ({ kind: "What to keep" })}
+              />
             </section>
           )}
           {!whatToKeep && !answering && mayGoOn(idea, conversation) && (
@@ -234,18 +250,6 @@ export function ChatbotPane({
       </form>
     </>
   );
-}
-
-/** What the Student did, in their own words or as ValueIt puts it for them. */
-function whatTheStudentDid(did: Exclude<StudentDid, { kind: "opened" }>) {
-  switch (did.kind) {
-    case "said":
-      return did.words;
-    case "picked":
-      return `I pick ${did.answer}: ${did.text}`;
-    case "stuck":
-      return "I’m stuck.";
-  }
 }
 
 /**

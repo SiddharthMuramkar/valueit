@@ -413,6 +413,14 @@ test("with every Test intuition right, the Student reaches What to keep, sees th
   await expect(
     page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
   ).toHaveText(whatToKeep);
+
+  await page.getByRole("button", { name: "Save What to keep" }).click();
+  await expect(page.getByText("Summary saved", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Notes", exact: true }).click();
+  await page.getByRole("link", { name: /What to keep/ }).click();
+  await expect(
+    page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
+  ).toHaveText(whatToKeep);
 });
 
 test("no score, grade or count of wrong picks is shown anywhere", async ({

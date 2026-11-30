@@ -193,6 +193,7 @@ export async function saveExchange(
           place: attempt.conversation.length + 1,
           ...exchange,
           replyAsWritten,
+          builtWidgets: built,
           amounts: given,
         }),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),

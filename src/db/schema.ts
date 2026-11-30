@@ -10,7 +10,13 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { StudentDid } from "@/lesson-attempts/exchange";
-import type { AmountSet, Amounts, AmountsOnScreen } from "@/widgets/amounts";
+import type { NoteContent } from "@/notes/note";
+import type {
+  AmountSet,
+  Amounts,
+  AmountsOnScreen,
+  SavedWidget,
+} from "@/widgets/amounts";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 
 export const access = pgEnum("access", ["awaiting", "approved", "removed"]);
@@ -103,6 +109,8 @@ export const exchanges = pgTable(
      * before replies were kept whole.
      */
     replyAsWritten: text("reply_as_written"),
+    /** The Widgets actually shown by this answer, including a successful repair. Null on older exchanges. */
+    builtWidgets: jsonb("built_widgets").$type<SavedWidget[]>(),
     /** The amounts the reply set on a Widget on screen. */
     amountsSet: jsonb("amounts_set").$type<AmountSet[]>().notNull().default([]),
     endedAt: timestamp("ended_at", { withTimezone: true })
@@ -134,3 +142,15 @@ export const widgets = pgTable(
   },
   (table) => [unique().on(table.attemptId, table.surfaceId)],
 );
+
+/** The saved material is a snapshot. Its Lesson attempt supplies ownership and context. */
+export const notes = pgTable("notes", {
+  id: uuid().primaryKey().defaultRandom(),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .references(() => lessonAttempts.id, { onDelete: "cascade" }),
+  idea: integer().notNull(),
+  line: text().notNull().default(""),
+  content: jsonb().$type<NoteContent>().notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+});

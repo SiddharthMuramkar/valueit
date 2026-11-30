@@ -78,3 +78,17 @@ export function mayGoOn(
     ({ idea: on, did }) => on === idea.number && did.kind === "opened",
   );
 }
+
+/** What the Student did, in their own words or as ValueIt puts it for them. */
+export function whatTheStudentDid(
+  did: Exclude<StudentDid, { kind: "opened" }>,
+) {
+  switch (did.kind) {
+    case "said":
+      return did.words;
+    case "picked":
+      return `I pick ${did.answer}: ${did.text}`;
+    case "stuck":
+      return "I’m stuck.";
+  }
+}

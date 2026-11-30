@@ -16,6 +16,7 @@ import type {
   StudentDid,
   TurnAsked,
 } from "@/lesson-attempts/exchange";
+import { SaveNote } from "@/notes/save-note";
 import type { Amounts, AmountsOnScreen, SavedWidget } from "@/widgets/amounts";
 import { buildingBlockViews } from "@/widgets/building-block-views";
 
@@ -44,7 +45,7 @@ type PaneTurns = {
 };
 
 type Surface = SurfaceModel<ReactCatalogComponent>;
-type Shown = { surface: Surface; arrival: number };
+type Shown = { surface: Surface; widget: SavedWidget; arrival: number };
 
 const TurnsContext = createContext<Turns>({
   started() {},
@@ -95,10 +96,11 @@ export function WidgetStage({
   const dropUnsaved = useRef<() => void>(undefined);
 
   const turns = useMemo<Turns>(() => {
-    const show = (surface: Surface) => {
+    const show = (surface: Surface, widget: SavedWidget) => {
       onScreen.current = surface;
       setShown((before) => ({
         surface,
+        widget,
         arrival: (before?.arrival ?? 0) + 1,
       }));
     };
@@ -120,7 +122,7 @@ export function WidgetStage({
         setAnswering(undefined);
         if (exchange) setEndedHere((before) => [...before, exchange.did]);
         const surface = exchange?.widget && drawn(exchange.widget);
-        if (surface) show(surface);
+        if (surface && exchange?.widget) show(surface, exchange.widget);
         // The blocks move by themselves to the amounts the Chatbot set.
         for (const { widget, amount, to } of exchange?.amountsSet ?? []) {
           if (onScreen.current?.id === widget) {
@@ -141,9 +143,9 @@ export function WidgetStage({
   // Replayed in the browser, with no call to the Chatbot.
   useEffect(() => {
     const surface = saved && drawn(saved);
-    if (!surface) return;
+    if (!surface || !saved) return;
     onScreen.current = surface;
-    setShown({ surface, arrival: 0 });
+    setShown({ surface, widget: saved, arrival: 0 });
   }, [saved]);
 
   useEffect(() => {
@@ -232,7 +234,7 @@ function drawn({ messages, amounts }: SavedWidget) {
  * While one is being built in an empty pane, the pane shows its outline and the
  * Chatbot's thinking mark. A Widget on screen stays in use meanwhile.
  */
-export function WidgetPane() {
+export function WidgetPane({ attemptId }: { attemptId: string }) {
   const { building, shown } = useContext(PaneContext);
   if (shown) {
     return (
@@ -240,6 +242,17 @@ export function WidgetPane() {
         key={shown.arrival}
         className="widget-arrives flex min-h-0 flex-1 flex-col"
       >
+        <div className="px-8 pt-3">
+          <SaveNote
+            kind="Widget"
+            attemptId={attemptId}
+            source={() => ({
+              ...shown.widget,
+              kind: "Widget",
+              amounts: amountsOn(shown.surface),
+            })}
+          />
+        </div>
         <A2uiSurface surface={shown.surface} />
       </div>
     );
@@ -258,4 +271,13 @@ export function WidgetPane() {
       The Chatbot is building the Widget…
     </div>
   );
+}
+
+/** Playing a Note changes only its local copy. */
+export function ReplayedWidget({ widget }: { widget: SavedWidget }) {
+  const [surface, setSurface] = useState<Surface>();
+  useEffect(() => {
+    setSurface(drawn(widget));
+  }, [widget]);
+  return surface && <A2uiSurface surface={surface} />;
 }

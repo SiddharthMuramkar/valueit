@@ -187,3 +187,30 @@ export function opened(saved: {
     ? { surfaceId: saved.surfaceId, messages, amounts }
     : undefined;
 }
+
+/** Before exchanges kept their accepted Widgets, the original reply retained
+ * the messages that created them. Ignore changes addressed to earlier Widgets. */
+export function widgetsFromEarlierReply(reply: string | null): SavedWidget[] {
+  if (!reply) return [];
+  try {
+    const { parser } = widgetProcessor();
+    const messages = parser
+      .unwrap(reply)
+      .flatMap((part) =>
+        part.type === "a2ui" ? parser.compile(part.a2uiRaw) : [],
+      );
+    return messages.flatMap((message) => {
+      if (!("createSurface" in message)) return [];
+      const surfaceId = message.createSurface.surfaceId;
+      const widget = messages.filter((part) => surfaceOf(part) === surfaceId);
+      const saved = {
+        surfaceId,
+        messages: widget,
+        amounts: startingAmounts(widget),
+      };
+      return opened(saved) ? [saved] : [];
+    });
+  } catch {
+    return [];
+  }
+}

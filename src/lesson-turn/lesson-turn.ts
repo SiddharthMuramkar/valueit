@@ -12,6 +12,7 @@ import {
   saveExchange,
   testIntuitionOn,
 } from "@/lesson-attempts/lesson-attempts";
+import { readPlan, replacedQuestions } from "@/lesson-plans/published-plans";
 import { type AmountsOnScreen, amountsOf } from "@/widgets/amounts";
 import { onScreen, saveAmountsLeft } from "@/widgets/saved-widgets";
 import { describeBuildingBlocks, readReply } from "@/widgets/widget-reply";
@@ -39,32 +40,53 @@ export async function takeTurn(
   if (!did || (did.kind === "opened") === hasOpenedIdea(attempt)) {
     return undefined;
   }
+  const correction = !attempt.finished && attempt.corrections.at(-1);
+  const plan = correction ? readPlan(correction.markdown) : attempt.plan;
+  const idea = plan.ideas[Math.min(attempt.idea.number, plan.ideas.length) - 1];
+  const replaced = correction ? replacedQuestions(attempt.plan, plan) : [];
+  const recorded = replaced.length
+    ? { ...did, replacedQuestions: replaced }
+    : did;
+  const testIntuition = testIntuitionOn({ ...attempt, plan, idea });
+  if (testIntuition && replaced.includes(testIntuition.asked.number))
+    testIntuition.picks = [];
   const widgets = onScreen(attempt.widgets, amounts);
   const reply = await aiServices().teach({
     standingRules: standingRules(),
-    plan: attempt.planAsWritten,
+    plan: correction ? correction.markdown : attempt.planAsWritten,
     idea: {
-      number: attempt.idea.number,
-      of: attempt.plan.ideas.length,
-      title: attempt.idea.title,
-      widgetBrief: attempt.idea.widgetBrief,
+      number: idea.number,
+      of: plan.ideas.length,
+      title: idea.title,
+      widgetBrief: idea.widgetBrief,
     },
-    testIntuition: testIntuitionOn(attempt),
+    testIntuition,
     buildingBlocks: describeBuildingBlocks(),
     onScreen: widgets,
     conversation: attempt.conversation,
-    did,
+    did: recorded,
   });
   // Read whole before anything is saved: a turn whose Widget cannot be shown
   // has not ended.
   const { words, built, amountsSet } = readReply(reply, widgets);
   const exchange = await saveExchange(attempt, {
-    did,
-    reply: words,
+    did: recorded,
+    reply: correction
+      ? [...attempt.corrections.map(({ sentence }) => sentence), words].join(
+          "\n\n",
+        )
+      : words,
+    correctedIdea: correction ? idea.number : undefined,
     amountsSet,
     replyAsWritten: reply,
     given: amountsOf(widgets),
     built,
   });
-  return exchange && { ...exchange, ...(built[0] && { widget: built[0] }) };
+  return (
+    exchange && {
+      ...exchange,
+      ...(correction && { planChanged: true }),
+      ...(built[0] && { widget: built[0] }),
+    }
+  );
 }

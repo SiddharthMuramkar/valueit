@@ -118,6 +118,7 @@ export type Material = {
 };
 
 export type LessonPlan = {
+  correction?: string;
   topic: string;
   lesson: number;
   title: string;
@@ -221,6 +222,7 @@ export function readLessonPlan(markdown: string): PlanReading {
   );
 
   const plan = {
+    correction: readCorrection(lesson, problems),
     topic: named?.[1] ?? "",
     lesson: Number(named?.[2]),
     title: named?.[3] ?? "",
@@ -236,6 +238,35 @@ export function readLessonPlan(markdown: string): PlanReading {
     return { ok: false, problems: problems.found };
   }
   return { ok: true, plan };
+}
+
+function readCorrection(lesson: Section, problems: Problems) {
+  const sections = lesson.sections.filter(
+    ({ title }) => title === "Correction",
+  );
+  const [section] = sections;
+  if (!section) return;
+  const [paragraph] = section.blocks;
+  if (
+    sections.length === 1 &&
+    section.level === 2 &&
+    !section.sections.length &&
+    section.blocks.length === 1 &&
+    paragraph.kind === "paragraph" &&
+    /[.!?][”’"']?$/.test(paragraph.text) &&
+    /\p{L}/u.test(paragraph.text) &&
+    Array.from(
+      new Intl.Segmenter("en", { granularity: "sentence" }).segment(
+        paragraph.text,
+      ),
+    ).length === 1
+  )
+    return paragraph.text;
+  problems.add(
+    section.line,
+    "Correction",
+    "Write one plain sentence saying what was wrong.",
+  );
 }
 
 function part(lesson: Section, title: string, problems: Problems) {

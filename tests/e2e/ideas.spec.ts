@@ -1,7 +1,16 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
+import { publishPlans } from "../../src/lesson-plans/publish-plans";
 import { test } from "./made-up-people";
 
 test.skip(
@@ -473,4 +482,136 @@ test("the position and the picks survive a closed tab", async ({
   await again.page.reload();
   await expect(again.page.getByText("Idea 3 of 3")).toBeVisible();
   await expect(saidOn(again.page)).toHaveCount(7);
+});
+
+const correction =
+  "We said the owner was paid first, but the bank is paid first.";
+const correctedLesson =
+  madeUpLesson.replace("Maya's cart, idea by idea", "The corrected cart") +
+  `\n## Correction\n\n${correction}\n`;
+
+// Give this attempt its own publication history so other Students in this run
+// can keep taking the real Lesson. A null cursor exercises pre-deployment attempts.
+async function onEarlierPlan(
+  email: string,
+  run: (publish: (markdown: string) => Promise<void>) => Promise<void>,
+) {
+  const folder = mkdtempSync(path.join(tmpdir(), "valueit-cart-"));
+  const topic = `made-up-${randomUUID()}`;
+  mkdirSync(path.join(folder, topic));
+  async function publish(markdown: string) {
+    writeFileSync(path.join(folder, topic, "01-cart.md"), markdown);
+    await publishPlans(folder);
+  }
+  try {
+    await publish(madeUpLesson);
+    await sql()`
+      insert into lesson_attempts (student_id, topic, lesson, plan_version_id)
+      select people.id, 'accounting-101', 1, v.id from people, lesson_plan_versions v
+      where people.email = ${email} and v.topic = ${topic}
+    `;
+    await run(publish);
+  } finally {
+    await sql()`delete from lesson_attempts where plan_version_id in (select id from lesson_plan_versions where topic = ${topic})`;
+    await sql()`delete from lesson_plan_versions where topic = ${topic}`;
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+test("an ordinary deployment leaves an attempt pinned; the next turn adopts a correction, keeping the saved Widget and pick", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await onEarlierPlan(email, async (publish) => {
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveCount(1);
+    await goOnTo(page, 2);
+    await pick(page, firstB);
+    await publish(
+      madeUpLesson.replace("Maya's cart, idea by idea", "A revised cart"),
+    );
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: /Maya's cart, idea by idea/ }),
+    ).toBeVisible();
+    await stuckOn(page).click();
+    await expect(saidOn(page).last()).toContainText("a hint");
+    await publish(correctedLesson);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: /Maya's cart, idea by idea/ }),
+    ).toBeVisible();
+    await stuckOn(page).click();
+    await expect(saidOn(page).last()).toContainText(correction);
+    await expect(
+      page.getByRole("heading", { name: /The corrected cart/ }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      widgetPaneOn(page).getByRole("heading", {
+        name: "The cart's balance sheet",
+      }),
+    ).toBeVisible();
+    await expect(answerOn(page, firstB)).toContainText("✗ Wrong");
+    await stuckOn(page).click();
+    await expect(saidOn(page)).toHaveCount(10);
+    await expect(saidOn(page).filter({ hasText: correction })).toHaveCount(1);
+  });
+});
+
+test("a finished attempt reopens with the correction beside its original summary and saved work", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await onEarlierPlan(email, async (publish) => {
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveCount(1);
+    await goOnTo(page, 2);
+    await pick(page, firstRight);
+    await goOnTo(page, 3);
+    await pick(page, secondRight);
+    await goOnOn(page).click();
+    await expect(page.getByText("Lesson finished")).toBeVisible();
+    const exchanges = await saidOn(page).allTextContents();
+    await publish(correctedLesson);
+    await page.reload();
+    await expect(page.getByText(correction, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Maya's cart, idea by idea/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "What to keep" }).getByRole("listitem"),
+    ).toHaveText(whatToKeep);
+    await expect(saidOn(page)).toHaveText(exchanges);
+    await expect(answerOn(page, secondRight)).toContainText("✓ Right");
+    await expect(
+      widgetPaneOn(page).getByRole("heading", {
+        name: "The cart's balance sheet",
+      }),
+    ).toBeVisible();
+  });
+});
+
+test("a correction changing a Test intuition keeps the old pick in the conversation and lets the Student answer the corrected question", async ({
+  newStudent,
+}) => {
+  const { page, email } = newStudent;
+  await onEarlierPlan(email, async (publish) => {
+    await page.goto(lessonOne);
+    await expect(saidOn(page)).toHaveCount(1);
+    await goOnTo(page, 2);
+    const newQuestion =
+      "After the lender has been paid, what can Maya receive?";
+    await publish(correctedLesson.replace(first.question, newQuestion));
+    await answerOn(page, firstRight).click();
+    await expect(testIntuitionOn(page)).toContainText(newQuestion);
+    await expect(saidOn(page)).toContainText([
+      `I pick c: ${firstRight}`,
+      correction,
+    ]);
+    await expect(answerOn(page, firstRight)).toBeEnabled();
+    await expect(goOnOn(page)).toHaveCount(0);
+    await pick(page, firstRight);
+    await expect(goOnOn(page)).toBeVisible();
+  });
 });

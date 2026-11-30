@@ -61,6 +61,17 @@ export function LessonScreen({
                 {finished ? "What to keep" : idea.title}
               </h2>
             </div>
+            {finished && attempt.corrections.length > 0 && (
+              <section
+                aria-label="Lesson Plan corrections"
+                className="px-8 py-3"
+              >
+                <h3 className="font-semibold">Correction to this Lesson</h3>
+                {attempt.corrections.map(({ number, sentence }) => (
+                  <p key={number}>{sentence}</p>
+                ))}
+              </section>
+            )}
             <ChatbotPane
               turnAddress={`${lessonAddress}/turn`}
               saved={attempt.conversation}

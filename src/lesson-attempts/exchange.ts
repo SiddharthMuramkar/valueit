@@ -1,7 +1,7 @@
 import type { AmountSet, SavedWidget } from "@/widgets/amounts";
 
 /** What a Student did to start a Lesson turn. */
-export type StudentDid =
+type StudentAction =
   /** Opened the idea they are on: the Lesson's first, or the next after Go on. */
   | { kind: "opened" }
   /** Typed a message. */
@@ -21,6 +21,11 @@ export type StudentDid =
     }
   /** Pressed I'm stuck. */
   | { kind: "stuck" };
+
+export type StudentDid = StudentAction & {
+  /** Earlier picks stay in the conversation when a correction replaces their question. */
+  replacedQuestions?: number[];
+};
 
 /** A pick, as code recorded it. */
 export type Picked = Extract<StudentDid, { kind: "picked" }>;
@@ -47,6 +52,8 @@ export type Exchange = {
    * Widgets.
    */
   widget?: SavedWidget;
+  /** The page must show the corrected Plan after this turn. */
+  planChanged?: boolean;
 };
 
 /** The longest message a Student can send, in characters. */
@@ -57,9 +64,14 @@ export function picksOn(
   testIntuition: number,
   conversation: Pick<Exchange, "did">[],
 ): Picked[] {
-  return conversation.flatMap(({ did }) =>
-    did.kind === "picked" && did.testIntuition === testIntuition ? [did] : [],
+  const replaced = conversation.findLastIndex(({ did }) =>
+    did.replacedQuestions?.includes(testIntuition),
   );
+  return conversation
+    .slice(replaced + 1)
+    .flatMap(({ did }) =>
+      did.kind === "picked" && did.testIntuition === testIntuition ? [did] : [],
+    );
 }
 
 /**

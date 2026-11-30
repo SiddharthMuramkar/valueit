@@ -114,7 +114,10 @@ function whereTheTestIntuitionStands(
   const { asked } = testIntuition;
   const picks = [
     ...testIntuition.picks,
-    ...(did.kind === "picked" ? [did] : []),
+    ...(did.kind === "picked" &&
+    !did.replacedQuestions?.includes(did.testIntuition)
+      ? [did]
+      : []),
   ];
   if (picks.some(({ right }) => right)) {
     return `The Student has picked the right answer to Test intuition ${asked.number}. They can press Go on when they are ready to move on.`;
@@ -160,6 +163,9 @@ function whatTheStudentDid(
 }
 
 function aPick(did: Picked, testIntuition: TeachingTurn["testIntuition"]) {
+  if (did.replacedQuestions?.includes(did.testIntuition)) {
+    return `The Student picked "${did.text}" on the earlier Plan. A correction replaced that question. Help them continue on the corrected idea.`;
+  }
   const verdict = did.right ? "right" : "wrong";
   const picked = `The Student picked answer ${did.answer} to Test intuition ${did.testIntuition}: "${did.text}" ValueIt has marked it ${verdict}.`;
   const answer =

@@ -4,12 +4,16 @@
 // Every function here takes the Student and reads only that Student's records,
 // so no request can reach another Student's conversation.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Person } from "@/access/access";
 import { accounting101 } from "@/course/accounting-101";
 import { database } from "@/db/database";
 import { exchanges, lessonAttempts, lessonPlanVersions } from "@/db/schema";
-import { latestPlanVersion, readPlan } from "@/lesson-plans/published-plans";
+import {
+  correctionsSince,
+  latestPublication,
+  readPlan,
+} from "@/lesson-plans/published-plans";
 import type {
   Idea,
   LessonPlan,
@@ -35,7 +39,9 @@ const topic = accounting101.slug;
 
 export type Attempt = {
   id: string;
-  /** The Plan version the attempt started on, and stays on. */
+  versionId: string;
+  corrections: Awaited<ReturnType<typeof correctionsSince>>;
+  /** The pinned Plan, including any correction adopted on a turn. */
   plan: LessonPlan;
   /** That Plan as written. */
   planAsWritten: string;
@@ -71,10 +77,10 @@ export async function attemptAt(
   const attempt = await findAttempt(student, lesson);
   if (attempt) return attempt;
 
-  const planVersionId = await latestPlanVersion(topic, lesson);
+  const published = await latestPublication(topic, lesson);
   await database()
     .insert(lessonAttempts)
-    .values({ studentId: student.id, topic, lesson, planVersionId })
+    .values({ studentId: student.id, topic, lesson, ...published })
     // Two first requests at once: the other one started it.
     .onConflictDoNothing();
   const started = await findAttempt(student, lesson);
@@ -157,6 +163,7 @@ export async function goOn(student: Person, lesson: number) {
         eq(lessonAttempts.id, attempt.id),
         // Pressed twice, or in two tabs: the Student goes on once.
         eq(lessonAttempts.currentIdea, attempt.idea.number),
+        eq(lessonAttempts.planVersionId, attempt.versionId),
         isNull(lessonAttempts.finishedAt),
       ),
     )
@@ -172,6 +179,8 @@ export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
   given: AmountsOnScreen;
   /** Each Widget the reply built. */
   built: SavedWidget[];
+  /** The corrected idea taught on this turn, when a correction was due. */
+  correctedIdea?: number;
 };
 
 /**
@@ -181,20 +190,63 @@ export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
  */
 export async function saveExchange(
   attempt: Attempt,
-  { did, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
+  {
+    did,
+    reply,
+    amountsSet,
+    replyAsWritten,
+    given,
+    built,
+    correctedIdea,
+  }: EndedTurn,
 ): Promise<Exchange | undefined> {
-  const exchange = { idea: attempt.idea.number, did, reply, amountsSet };
+  const exchange = {
+    idea: correctedIdea ?? attempt.idea.number,
+    did,
+    reply,
+    amountsSet,
+  };
+  const correction = correctedIdea !== undefined && attempt.corrections.at(-1);
+  const db = database();
+  const samePosition = db
+    .select({ id: lessonAttempts.id })
+    .from(lessonAttempts)
+    .where(
+      and(
+        eq(lessonAttempts.id, attempt.id),
+        eq(lessonAttempts.planVersionId, attempt.versionId),
+        eq(lessonAttempts.currentIdea, attempt.idea.number),
+        attempt.finished
+          ? isNotNull(lessonAttempts.finishedAt)
+          : isNull(lessonAttempts.finishedAt),
+      ),
+    )
+    .for("update");
   try {
     await database().batch([
       database()
         .insert(exchanges)
         .values({
-          attemptId: attempt.id,
+          // A stale tab cannot append to an idea or version the Student has left.
+          // A missing id makes the whole batch roll back, including its Widgets.
+          attemptId: sql`(${samePosition})`,
           place: attempt.conversation.length + 1,
           ...exchange,
           replyAsWritten,
           amounts: given,
         }),
+      ...(correction
+        ? [
+            db
+              .update(lessonAttempts)
+              .set({
+                planVersionId: correction.versionId,
+                publicationNumber: correction.number,
+                currentIdea: correctedIdea,
+              })
+              .where(eq(lessonAttempts.id, attempt.id)),
+          ]
+        : []),
       ...amountsSet.map((amountSet) => saveAmountSet(attempt.id, amountSet)),
       ...built.map((widget) => saveBuilt(attempt.id, widget)),
     ]);
@@ -207,15 +259,17 @@ export async function saveExchange(
 
 /** Whether saving failed because another turn had saved that place first. */
 function tookThePlace(error: unknown) {
-  const uniqueViolation = (cause: unknown) =>
+  const conflict = (cause: unknown) =>
     typeof cause === "object" &&
     cause !== null &&
     "code" in cause &&
-    cause.code === "23505";
-  return (
-    uniqueViolation(error) ||
-    (error instanceof Error && uniqueViolation(error.cause))
-  );
+    (cause.code === "23505" ||
+      (cause.code === "23502" &&
+        "column" in cause &&
+        cause.column === "attempt_id" &&
+        "table" in cause &&
+        cause.table === "exchanges"));
+  return conflict(error) || (error instanceof Error && conflict(error.cause));
 }
 
 /**
@@ -240,6 +294,9 @@ async function findAttempt(
     .select({
       id: lessonAttempts.id,
       currentIdea: lessonAttempts.currentIdea,
+      versionId: lessonPlanVersions.id,
+      planTopic: lessonPlanVersions.topic,
+      publication: lessonAttempts.publicationNumber,
       finishedAt: lessonAttempts.finishedAt,
       planAsWritten: lessonPlanVersions.markdown,
     })
@@ -274,6 +331,12 @@ async function findAttempt(
     .orderBy(asc(exchanges.place));
   return {
     id: found.id,
+    versionId: found.versionId,
+    corrections: await correctionsSince(
+      found.planTopic,
+      lesson,
+      found.publication,
+    ),
     plan,
     planAsWritten: found.planAsWritten,
     idea,

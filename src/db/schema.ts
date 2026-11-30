@@ -49,6 +49,17 @@ export const lessonPlanVersions = pgTable(
   (table) => [unique().on(table.topic, table.lesson, table.digest)],
 );
 
+/** Deployments in order. Republishing older text reuses its immutable version. */
+export const lessonPlanPublications = pgTable("lesson_plan_publications", {
+  number: integer()
+    .primaryKey()
+    .generatedAlwaysAsIdentity({ name: "lesson_plan_publication_order" }),
+  correction: text(),
+  versionId: uuid("version_id")
+    .notNull()
+    .references(() => lessonPlanVersions.id, { onDelete: "cascade" }),
+});
+
 /** One Student's run through one Lesson. */
 export const lessonAttempts = pgTable(
   "lesson_attempts",
@@ -63,6 +74,10 @@ export const lessonAttempts = pgTable(
     planVersionId: uuid("plan_version_id")
       .notNull()
       .references(() => lessonPlanVersions.id),
+    /** Absent on attempts that predate deployment-time publication. */
+    publicationNumber: integer("publication_number").references(
+      () => lessonPlanPublications.number,
+    ),
     /** The number of the idea the Student is on. */
     currentIdea: integer("current_idea").notNull().default(1),
     startedAt: timestamp("started_at", { withTimezone: true })

@@ -82,6 +82,10 @@ export function ChatbotPane({
         if (!response.ok)
           throw new Error(`The turn ended in ${response.status}`);
         const exchange: Exchange = await response.json();
+        if (exchange.planChanged) {
+          window.location.reload();
+          return;
+        }
         setConversation((before) => [...before, exchange]);
         ended = exchange;
       } catch {

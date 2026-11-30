@@ -17,7 +17,10 @@ import {
   lessonsWithPlans,
 } from "@/lesson-plans/published-plans";
 import { testCopy } from "../made-up-accounts";
-import { putMadeUpMaterialInPlace } from "../made-up-material";
+import {
+  putMadeUpMaterialInPlace,
+  removeMadeUpTopic,
+} from "../made-up-material";
 
 const testWithDatabase = test.skipIf(
   !process.env.DATABASE_URL &&
@@ -69,6 +72,7 @@ testWithDatabase(
     } finally {
       rmSync(folder, { recursive: true, force: true });
       await sql`delete from lesson_plan_versions where topic = ${topic}`;
+      await removeMadeUpTopic(process.env.DATABASE_URL ?? "", topic);
     }
   },
 );
@@ -122,6 +126,7 @@ testWithDatabase(
       warning.mockRestore();
       rmSync(folder, { recursive: true, force: true });
       await sql`delete from lesson_plan_versions where topic = ${topic}`;
+      await removeMadeUpTopic(process.env.DATABASE_URL ?? "", topic);
     }
   },
 );
@@ -160,6 +165,7 @@ testWithDatabase(
     } finally {
       rmSync(folder, { recursive: true, force: true });
       await sql`delete from lesson_plan_versions where topic = ${topic}`;
+      await removeMadeUpTopic(process.env.DATABASE_URL ?? "", topic);
     }
   },
 );

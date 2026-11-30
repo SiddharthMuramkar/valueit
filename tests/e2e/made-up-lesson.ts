@@ -14,12 +14,14 @@ export async function startOnPlan(email: string, markdown: string) {
     VALUES ('made-up', 1, ${digest}, ${markdown})
     ON CONFLICT DO NOTHING
   `;
-  await sql`
+  const [attempt] = await sql`
     INSERT INTO lesson_attempts (student_id, topic, lesson, plan_version_id)
     SELECT people.id, 'accounting-101', 1, version.id
     FROM people, lesson_plan_versions AS version
     WHERE people.email = ${email}
       AND version.topic = 'made-up' AND version.lesson = 1
       AND version.digest = ${digest}
+    RETURNING plan_version_id
   `;
+  return attempt.plan_version_id as string;
 }

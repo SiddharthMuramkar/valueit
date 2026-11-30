@@ -154,6 +154,7 @@ describe("the line that answers", () => {
       <Widget
         id="balance-sheet"
         controls={["loan"]}
+        sample
         answer={said}
         answerLines={3}
       />,
@@ -161,7 +162,8 @@ describe("the line that answers", () => {
     const status = markup.match(/<p [^>]*role="status"[^>]*>(.*?)<\/p>/);
     expect(status?.[0]).toContain("--lines:3");
     expect(status?.[1]).toContain("Both sides grew by <strong>1,000</strong>");
-    // After the ledger and the controls, with nothing else to read below it.
+    // After the ledger, the controls and Reset, and after the sample note's
+    // footnote on a phone too: nothing else below it.
     const at = markup.indexOf('role="status"');
     expect(at).toBeGreaterThan(markup.indexOf('type="range"'));
     expect(at).toBeGreaterThan(markup.indexOf("Left for Maya"));

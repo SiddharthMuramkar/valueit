@@ -34,7 +34,7 @@ export function Ledger({
               <li
                 key={row.key}
                 className={styles.row}
-                data-key={row.key}
+                data-ledger-row={row.key}
                 data-series={row.series}
                 data-lit={lit.has(row.key) || undefined}
                 data-changed={changed.has(row.key) || undefined}

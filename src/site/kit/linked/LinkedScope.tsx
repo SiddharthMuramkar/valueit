@@ -14,7 +14,7 @@ const nothing: ReadonlySet<string> = new Set();
 /**
  * Words and Widgets inside one scope are one teacher: pressing a Term lights
  * the amounts it names in every Widget inside the same scope, and focus or a
- * pointer on it lights them while it stays. Pointing at a part of a Widget
+ * pointer on it lights them while it stays. Pointing at a block in a Widget
  * lights the words for it in turn. Escape lets go. It adds no element of its
  * own.
  */

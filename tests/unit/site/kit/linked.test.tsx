@@ -33,20 +33,21 @@ describe("what pointing at a part of the balance sheet lights", () => {
     expect(sorted(echo.controls)).toEqual(["loan", "lost"]);
   });
 
-  test("the bank loan's Ledger row: its block, its row and its control", () => {
+  test("the bank loan's Ledger row: its block, its row and its control, and no word", () => {
     const echo = echoOf(def, values, { from: "row", key: "owes" });
     expect(sorted(echo.blocks)).toEqual(["owes"]);
     expect(sorted(echo.rows)).toEqual(["owes"]);
     expect(sorted(echo.controls)).toEqual(["loan"]);
+    expect(sorted(echo.words)).toEqual([]);
   });
 
-  test("the bank loan's control: the blocks and rows it moves, and no control", () => {
+  test("the bank loan's control: the blocks and rows it moves, no control and no word", () => {
     // The loan bought the coffee machine, so both move with it.
     const echo = echoOf(def, values, { from: "control", key: "loan" });
     expect(sorted(echo.blocks)).toEqual(["machine", "owes"]);
     expect(sorted(echo.rows)).toEqual(["machine", "owes"]);
     expect(sorted(echo.controls)).toEqual([]);
-    expect(sorted(echo.words)).toEqual(["loan", "machine", "owes"]);
+    expect(sorted(echo.words)).toEqual([]);
   });
 
   test("a word for a case lights from either case's block", () => {

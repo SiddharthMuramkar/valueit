@@ -168,6 +168,89 @@ test.describe("what lights what", () => {
     await expect(bank).toHaveAttribute("data-lit", lit);
   });
 
+  test("a Ledger row lights its block, not the words for it", async ({
+    page,
+  }) => {
+    await page.goto("/widgets");
+    await settle(page);
+    const sample = sampleOn(page, widgetsPage.linked.name);
+    const word = sample.getByRole("button", {
+      name: "owes the bank",
+      exact: true,
+    });
+    await sample
+      .getByRole("listitem")
+      .filter({ hasText: "Owes the bank" })
+      .hover();
+    await expect(sample.locator('[data-spring="owes"]')).toHaveAttribute(
+      "data-lit",
+      lit,
+    );
+    await expect(word).not.toHaveAttribute("data-lit", lit);
+    await sample.locator('[data-spring="owes"]').hover({ force: true });
+    await expect(word).toHaveAttribute("data-lit", lit);
+  });
+
+  // One way of lighting for every kind: each sample's block lights the
+  // control that moves it, and side by side's Ledger row lights its block.
+  for (const { sample, kind, block, control } of [
+    {
+      sample: widgetsPage.costOrEstimate.name,
+      kind: "switch",
+      block: "machine",
+      control: "estimate",
+    },
+    {
+      sample: widgetsPage.saleSplit.name,
+      kind: "split",
+      block: "maya.gets",
+      control: "price",
+    },
+    {
+      sample: widgetsPage.yearStepDown.name,
+      kind: "step-down",
+      block: "rent",
+      control: "rent",
+    },
+    {
+      sample: widgetsPage.cashBridge.name,
+      kind: "bridge",
+      block: "operations.net-income",
+      control: "sales",
+    },
+    {
+      sample: widgetsPage.balanceSheet.name,
+      kind: "stacks",
+      block: "cash",
+      control: "own",
+    },
+  ]) {
+    test(`on a ${kind} Widget, pointing at a block lights its control`, async ({
+      page,
+    }) => {
+      await page.goto("/widgets");
+      await settle(page);
+      const region = sampleOn(page, sample);
+      const moves = region.locator(`[data-control="${control}"]`);
+      await expect(moves).not.toHaveAttribute("data-lit", lit);
+      await region.locator(`[data-spring="${block}"]`).hover({ force: true });
+      await expect(moves).toHaveAttribute("data-lit", lit);
+    });
+  }
+
+  test("on a side-by-side Widget, pointing at a Ledger row lights its block", async ({
+    page,
+  }) => {
+    await page.goto("/widgets");
+    await settle(page);
+    const region = sampleOn(page, widgetsPage.twoMachines.name);
+    await region.getByRole("listitem").filter({ hasText: "Cash" }).hover();
+    await expect(region.locator('[data-spring="top.cash"]')).toHaveAttribute(
+      "data-lit",
+      lit,
+    );
+  });
+
   test("a coloured word, pressed, lights its block, its Ledger row and its control", async ({
     page,
   }) => {

@@ -14,11 +14,11 @@ export type Linked = {
   /** Let go of everything. */
   clear: () => void;
   /**
-   * The keys a Widget's pointed-at block, row or control stands for: any
-   * word naming one of them lights while it is pointed at. Empty otherwise.
+   * The keys that name a block pointed at in a Widget: any word naming one
+   * of them lights while it is pointed at. Empty otherwise.
    */
   echoed: ReadonlySet<string>;
-  /** Say which keys the pointed-at part stands for; null once nothing is pointed at. */
+  /** Say which keys name the pointed-at block; null once none is pointed at. */
   echo: (keys: ReadonlySet<string> | null) => void;
 };
 

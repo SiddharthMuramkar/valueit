@@ -4,24 +4,25 @@ import { type RefObject, useEffect, useState } from "react";
 import type { Pointed } from "./pointing";
 
 /**
- * Parts of a picture that stand for one amount though they carry a role
- * before its key: a split's end label, slot and shortfall name their share.
+ * The roles a picture part can carry before a share's key and still stand
+ * for that share: a split's end label, slot and shortfall. A part with any
+ * other role (a stack's head, a tick, the equals mark) names no amount.
  */
-const partOf = ["end:", "slot:", "hole:"];
+const shareParts = ["end:", "slot:", "hole:"];
 
 /** The amount a picture part names by its `data-spring`, or null. */
 function amountOf(spring: string): string | null {
   const colon = spring.indexOf(":");
   if (colon < 0) return spring === "" || spring === "equals" ? null : spring;
-  return partOf.includes(spring.slice(0, colon + 1))
+  return shareParts.includes(spring.slice(0, colon + 1))
     ? spring.slice(colon + 1)
     : null;
 }
 
 /**
  * The part of a Widget an element is in: a control (`data-control`), a
- * Ledger row (`data-key`), or a block of the picture (`data-spring` naming an
- * amount). Null for anything else, and for anything outside `root`.
+ * Ledger row (`data-ledger-row`), or a block of the picture (`data-spring`
+ * naming an amount). Null for anything else, and for anything outside `root`.
  */
 export function pointedAt(
   target: EventTarget | null,
@@ -32,9 +33,9 @@ export function pointedAt(
   if (control && root.contains(control)) {
     return { from: "control", key: control.getAttribute("data-control") ?? "" };
   }
-  const row = target.closest("[data-key]");
+  const row = target.closest("[data-ledger-row]");
   if (row && root.contains(row)) {
-    return { from: "row", key: row.getAttribute("data-key") ?? "" };
+    return { from: "row", key: row.getAttribute("data-ledger-row") ?? "" };
   }
   for (
     let part = target.closest("[data-spring]");

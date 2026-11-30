@@ -90,8 +90,8 @@
   --c-edge: var(--color-profit-edge);
 }
 
-/* Lit (its block, its control or a word for it is pointed at): a wash
-   across the row. */
+/* Lit: a wash across the row, while it, its block or its control is
+   pointed at, or a word for it is pressed or pointed at. */
 .row[data-lit] {
   background: var(--color-wash-strong);
 }

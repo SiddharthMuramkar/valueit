@@ -181,10 +181,12 @@ export function Widget({
   onChange,
   answer,
   answerLines = 2,
-  announce: announceChanges = answer === undefined || answer === null,
+  announce: announceAsked,
   className,
   controlsFirst = false,
 }: WidgetProps) {
+  const answers = answer !== undefined && answer !== null;
+  const announceChanges = announceAsked ?? !answers;
   const def = registry[id];
   const shown = controls
     ? controls.flatMap((key) => def.controls.filter((c) => c.key === key))
@@ -206,7 +208,7 @@ export function Widget({
   });
   const build = heldBuild ?? arrived;
   const linked = useLinked();
-  const pointed = usePointing(rootRef);
+  const studentPointsAt = usePointing(rootRef);
   const titleId = useId();
 
   const commit = useCallback(
@@ -274,9 +276,10 @@ export function Widget({
     ...state.lit,
     ...(linked?.active ? [linked.active] : []),
   ]);
-  // What the Student points at lights the rest of it: a block its row and
-  // control, a row its block and control, a control its blocks and rows.
-  const echo = echoOf(def, state.values, pointed);
+  // What the Student points at lights the rest of it: a block its row,
+  // control and words, a row its block and control, a control its blocks and
+  // rows. (`state.pointed` is the Chatbot's pointing, which marks a control.)
+  const echo = echoOf(def, state.values, studentPointsAt);
   const blocksLit =
     echo.blocks.size > 0 ? new Set([...lit, ...echo.blocks]) : lit;
   const rowsLit = echo.rows.size > 0 ? new Set([...lit, ...echo.rows]) : lit;
@@ -287,7 +290,7 @@ export function Widget({
     echo.controls.has(key) ||
     (controlLinks?.[key] ?? []).some((link) => lit.has(link.key));
 
-  // The words for what is pointed at light too, wherever they are in the scope.
+  // The words for a pointed block light too, wherever they are in the scope.
   const echoWords = linked?.echo;
   const wordKeys = [...echo.words].sort().join("\n");
   useEffect(() => {
@@ -446,7 +449,12 @@ export function Widget({
           {words.shell.reset}
         </button>
       ) : null}
-      {answer === undefined || answer === null ? null : (
+      {sample && sampleNote === "full" ? (
+        <p className={shell.sampleFoot} aria-hidden="true">
+          {sampleRest}
+        </p>
+      ) : null}
+      {answers ? (
         <div className={shell.answer}>
           <span className={shell.answerMark} aria-hidden="true">
             ↳
@@ -455,11 +463,6 @@ export function Widget({
             {answer}
           </ResultSentence>
         </div>
-      )}
-      {sample && sampleNote === "full" ? (
-        <p className={shell.sampleFoot} aria-hidden="true">
-          {sampleRest}
-        </p>
       ) : null}
     </figure>
   );

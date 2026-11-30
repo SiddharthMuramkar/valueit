@@ -1,0 +1,13 @@
+.second {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--s5);
+}
+
+.device {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+}

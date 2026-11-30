@@ -1,0 +1,160 @@
+.sentence {
+  margin-block-start: var(--s4);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s5);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+}
+
+/* The balance sheet fed zeros, on the canvas. One column: two dashed bars
+   lying down, each total on the right edge, "=" between them. */
+.picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s2);
+  margin: 0;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name"
+    "well total";
+  column-gap: var(--s5);
+  align-items: end;
+}
+
+.head {
+  display: contents;
+}
+
+.name {
+  grid-area: name;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+.total,
+.equals {
+  margin: 0;
+  font-size: var(--text-total);
+  line-height: var(--text-total--line-height);
+  letter-spacing: var(--text-total--letter-spacing);
+  font-weight: var(--font-weight-focus);
+  color: var(--color-ink);
+}
+
+.total {
+  grid-area: total;
+}
+
+.equals {
+  justify-self: end;
+  color: var(--color-ink-quiet);
+}
+
+/* The well: a dotted floor, and on it the plan of a stack with nothing in. */
+.well {
+  grid-area: well;
+  position: relative;
+  block-size: calc(3rem + var(--rise));
+  margin-inline-end: var(--depth);
+}
+
+.well::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: -0.25rem calc(var(--depth) * -1 - 0.25rem);
+  border-block-end: 2px dotted var(--color-edge);
+}
+
+/* Dashed means not real yet: the face, its lit top and its shaded side are
+   outlines only. */
+.plan {
+  position: absolute;
+  inset: var(--rise) 0 0;
+  border: 1.5px dashed var(--color-edge);
+  border-block-end: 0;
+}
+
+.plan::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -1.5px;
+  inline-size: calc(100% + 1.5px);
+  block-size: var(--rise);
+  transform-origin: 0 100%;
+  transform: skewX(-60deg);
+  border: 1.5px dashed var(--color-edge);
+  border-block-end: 0;
+}
+
+.plan::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1.5px;
+  inset-inline-start: 100%;
+  inline-size: var(--depth);
+  block-size: calc(100% + 1.5px);
+  transform-origin: 0 100%;
+  transform: skewY(-30deg);
+  border: 1.5px dashed var(--color-edge);
+  border-inline-start: 0;
+}
+
+/* Two columns: the two plans stand side by side on one floor, the totals
+   over them and "=" between, level with the totals. */
+@container page (width >= 64rem) {
+  .picture {
+    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    row-gap: 0;
+    block-size: clamp(16rem, 20cqi, 20rem);
+  }
+
+  .stack {
+    grid-row: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-template-areas:
+      "name"
+      "total"
+      "well";
+    align-items: start;
+  }
+
+  .total {
+    margin-block: var(--s2) var(--s5);
+  }
+
+  .equals {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+    margin-block-start: var(--s2);
+  }
+
+  .well {
+    block-size: auto;
+    align-self: stretch;
+  }
+}

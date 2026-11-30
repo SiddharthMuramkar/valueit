@@ -1,0 +1,19 @@
+.independence {
+  color: var(--color-ink-quiet);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s5);
+  margin-block-start: var(--s5);
+}
+
+/* Two columns: the colophon stays in view beside the body. */
+@container page (width >= 64rem) {
+  .colophon {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--s5));
+  }
+}

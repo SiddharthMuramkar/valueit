@@ -12,12 +12,13 @@ import Home from "@/app/(site)/page";
 import { home } from "@/site/content/home";
 import { shared } from "@/site/content/shared";
 import { accessButton } from "@/site/content/status";
+import { heroId } from "@/site/sections/home/Hero";
 import { sampleNoteId } from "@/site/ui/Tag";
 import { readSource } from "./content/source-scan";
 
-const page = renderToStaticMarkup(<Home />);
-const heroStart = page.indexOf('<section id="hero"');
-const hero = page.slice(heroStart, page.indexOf("</section>", heroStart));
+const html = renderToStaticMarkup(<Home />);
+const heroStart = html.indexOf(`<section id="${heroId}"`);
+const hero = html.slice(heroStart, html.indexOf("</section>", heroStart));
 
 test("the left column holds the h1 and its lead, the way to the sample Lesson and how access works, then the four facts", () => {
   const places = [
@@ -53,36 +54,34 @@ test("the line that answers is the Widget's own, the one status region in the he
 
 test("the hero prints the Sample tag's full sentence, the first on Home, under the id later samples point to", () => {
   expect(heroStart).toBeGreaterThanOrEqual(0);
-  expect(page.indexOf(shared.sampleLabel)).toBe(
+  expect(html.indexOf(shared.sampleLabel)).toBe(
     heroStart + hero.indexOf(shared.sampleLabel),
   );
-  expect(page.match(new RegExp(` id="${sampleNoteId}"`, "g"))).toHaveLength(1);
+  expect(html.match(new RegExp(` id="${sampleNoteId}"`, "g"))).toHaveLength(1);
   expect(hero).toMatch(
     new RegExp(`<span id="${sampleNoteId}"[^>]*>${shared.sampleLabel}</span>`),
   );
 });
 
 test("the hero's stylesheet anchors nothing, runs nothing past the gutter, squares no corner, sizes nothing by the window's height and clips nothing", () => {
+  // Every rule, at whatever depth: the hero's live inside @container blocks,
+  // which cssRules() in ui/css-rules.ts does not read.
   const stylesheet = postcss.parse(
     readSource("src/site/sections/home/Hero.module.css"),
   );
-  const said: string[] = [];
+  const written: string[] = [];
   stylesheet.walkAtRules((rule) => {
-    said.push(`@${rule.name} ${rule.params}`);
+    written.push(`@${rule.name} ${rule.params}`);
   });
   stylesheet.walkDecls((declaration) => {
-    said.push(`${declaration.prop}: ${declaration.value}`);
+    written.push(`${declaration.prop}: ${declaration.value}`);
   });
+  const lines = (pattern: RegExp) =>
+    written.filter((line) => pattern.test(line));
 
-  expect(
-    said.filter((line) => /anchor|position-area|position-try/.test(line)),
-  ).toEqual([]);
-  expect(said.filter((line) => /^margin[\w-]*: calc\(\s*-/.test(line))).toEqual(
-    [],
-  );
-  expect(said.filter((line) => /radius: 0/.test(line))).toEqual([]);
-  expect(said.filter((line) => /\d(?:s|d|l)?vh\b/.test(line))).toEqual([]);
-  expect(
-    said.filter((line) => /^overflow[\w-]*: (?!visible)/.test(line)),
-  ).toEqual([]);
+  expect(lines(/anchor|position-area|position-try/)).toEqual([]);
+  expect(lines(/^margin[\w-]*: calc\(\s*-/)).toEqual([]);
+  expect(lines(/radius: 0/)).toEqual([]);
+  expect(lines(/\d(?:s|d|l)?vh\b/)).toEqual([]);
+  expect(lines(/^overflow[\w-]*: (?!visible)/)).toEqual([]);
 });

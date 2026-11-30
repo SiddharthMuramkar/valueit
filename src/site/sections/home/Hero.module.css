@@ -88,7 +88,8 @@
 
 /* The line that answers keeps two lines, room for every sentence it says,
    except on a narrow stage, where a change takes three while the sentence at
-   rest takes two: it keeps three there, so nothing under it jumps. */
+   rest takes two: there it keeps three, so nothing under it jumps. The
+   Widget sets the lines it keeps inline, so the room is raised here. */
 @container stage (width < 23rem) {
   .widget [role="status"] {
     min-block-size: calc(3 * var(--text-prose--line-height) * 1em);
@@ -96,12 +97,13 @@
 }
 
 /* The instruction at the grip, in a row of its own over the picture, so it
-   never covers a total. Where the stacks stand it sits over the stack the
-   loan tops; where they lie down, at the start. It goes after the first
-   move, and its room stays. */
+   never covers a total. It ends where the loan's grips are: over the stack
+   the loan tops where the stacks stand, over the bars' far ends where they
+   lie down. It goes after the first move, and its room stays. */
 .instruction {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--s2);
   margin: 0;
   font-size: var(--text-ui);
@@ -140,13 +142,6 @@
 @container stage (width < 30rem) {
   .icon {
     rotate: 90deg;
-  }
-}
-
-/* Where the stacks stand, over the right-hand one, which the loan tops. */
-@container stage (width >= 30rem) {
-  .instruction {
-    justify-content: flex-end;
   }
 }
 

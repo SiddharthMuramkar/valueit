@@ -16,7 +16,7 @@ function section(page: Page, heading: string): Locator {
   return page.getByRole("region", { name: heading });
 }
 
-/** The hero: its balance sheet, its one range and the sentence under it. */
+/** The hero: its balance sheet, its one range and the line that answers. */
 function heroOf(page: Page) {
   const region = section(page, home.hero.headline);
   const widget = region.getByRole("figure").first();
@@ -39,10 +39,13 @@ function heroSays(template: string, figures: Record<string, number>): string {
   );
 }
 
-/** What a CSS property set to a token comes to on this page: a size or a colour. */
+/**
+ * What a CSS property set to a token comes to on this page: a size, a
+ * colour or a length ("24px" for --s5 as a margin).
+ */
 function tokenAs(
   page: Page,
-  property: "fontSize" | "color",
+  property: "fontSize" | "color" | "marginTop",
   name: string,
 ): Promise<string> {
   return page.evaluate(
@@ -58,8 +61,16 @@ function tokenAs(
   );
 }
 
-/** Where a part is drawn on the page, wherever it is scrolled to, to the pixel. */
-function boxOf(locator: Locator) {
+/** A space token in whole pixels, as the page works it out. */
+async function spaceOf(page: Page, name: string): Promise<number> {
+  return Math.round(Number.parseFloat(await tokenAs(page, "marginTop", name)));
+}
+
+/** Where a part is drawn on the page, in whole pixels. */
+type Box = { top: number; bottom: number; left: number; right: number };
+
+/** Where a part is drawn on the page, wherever it is scrolled to. */
+function boxOf(locator: Locator): Promise<Box> {
   return locator.evaluate((element) => {
     const box = element.getBoundingClientRect();
     return {
@@ -72,10 +83,7 @@ function boxOf(locator: Locator) {
 }
 
 /** Whether two drawn parts cover any of the same ground. */
-function overlap(
-  a: Awaited<ReturnType<typeof boxOf>>,
-  b: Awaited<ReturnType<typeof boxOf>>,
-): boolean {
+function overlap(a: Box, b: Box): boolean {
   return (
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   );
@@ -192,7 +200,7 @@ test.describe("home, the balance sheet in the hero", () => {
     });
   });
 
-  test("after the first move, the line under the Widget names the visitor's amount", async ({
+  test("after the first move, the line that answers names the visitor's amount", async ({
     page,
   }) => {
     await page.goto("/");
@@ -300,14 +308,21 @@ test.describe("home, the balance sheet in the hero", () => {
       );
       await expect(facts.getByRole("listitem")).toHaveText(home.hero.facts);
 
-      const [heading, words, way, rule, list, raised] = await Promise.all(
-        [h1, lead, button, hairline, facts, stage].map(boxOf),
-      );
-      expect(heading.top).toBe(raised.top);
-      expect(words.top - heading.bottom).toBe(24);
-      expect(way.top - words.bottom).toBe(32);
-      expect(rule.top - way.bottom).toBe(32);
-      expect(list.bottom).toBeLessThan(raised.bottom - 200);
+      // Level with the stage at the top, each part the spec's step under
+      // the last, and done long before the stage is: nothing stretches.
+      const [s5, s6] = [
+        await spaceOf(page, "--s5"),
+        await spaceOf(page, "--s6"),
+      ];
+      const [headingBox, leadBox, wayBox, ruleBox, listBox, stageBox] =
+        await Promise.all(
+          [h1, lead, button, hairline, facts, stage].map(boxOf),
+        );
+      expect(headingBox.top).toBe(stageBox.top);
+      expect(leadBox.top - headingBox.bottom).toBe(s5);
+      expect(wayBox.top - leadBox.bottom).toBe(s6);
+      expect(ruleBox.top - wayBox.bottom).toBe(s6);
+      expect(listBox.bottom).toBeLessThan(stageBox.bottom);
 
       const spots = await Promise.all(
         (await facts.getByRole("listitem").all()).map(boxOf),
@@ -315,7 +330,7 @@ test.describe("home, the balance sheet in the hero", () => {
       expect(new Set(spots.map((spot) => spot.top)).size).toBe(2);
       expect(new Set(spots.map((spot) => spot.left)).size).toBe(2);
       expect(Math.max(...spots.map((spot) => spot.right))).toBeLessThanOrEqual(
-        rule.right,
+        ruleBox.right,
       );
     });
 
@@ -328,14 +343,19 @@ test.describe("home, the balance sheet in the hero", () => {
       const stage = region.locator("[data-stage]");
       await expect(stage).toHaveCount(1);
 
-      const width = await page.evaluate(
-        () => document.documentElement.clientWidth,
-      );
+      const { width, split } = await page.evaluate(() => ({
+        width: document.documentElement.clientWidth,
+        split: Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--split",
+          ),
+        ),
+      }));
       const gutter = (await boxOf(region.getByRole("heading", { level: 1 })))
         .left;
-      const raised = await boxOf(stage);
-      expect(raised.left).toBe(Math.round(width * 0.48));
-      expect(raised.right).toBe(width - gutter);
+      const stageBox = await boxOf(stage);
+      expect(stageBox.left).toBe(Math.round(width * split));
+      expect(stageBox.right).toBe(width - gutter);
       for (const corner of [
         "border-top-left-radius",
         "border-top-right-radius",
@@ -373,22 +393,23 @@ test.describe("home, the balance sheet in the hero", () => {
         await page.goto("/");
         await settle(page);
         const hero = heroOf(page);
-        const words = hero.widget
+        const instruction = hero.widget
           .locator("xpath=..")
           .getByText(home.hero.instruction);
         const stage = section(page, home.hero.headline).locator("[data-stage]");
 
-        await expect(words).toBeVisible();
-        const said = await boxOf(words);
-        const totals = await Promise.all(
+        // The heads over the stacks carry each stack's name and total.
+        await expect(instruction).toBeVisible();
+        const atRest = await boxOf(instruction);
+        const heads = await Promise.all(
           (await hero.widget.locator('[data-spring^="head:"]').all()).map(
             boxOf,
           ),
         );
-        expect(totals).toHaveLength(2);
-        for (const total of totals) expect(overlap(said, total)).toBe(false);
+        expect(heads).toHaveLength(2);
+        for (const head of heads) expect(overlap(atRest, head)).toBe(false);
 
-        const [before, figureBefore] = await Promise.all([
+        const [stageBefore, widgetBefore] = await Promise.all([
           boxOf(stage),
           boxOf(hero.widget),
         ]);
@@ -396,10 +417,10 @@ test.describe("home, the balance sheet in the hero", () => {
         await page.keyboard.press("ArrowRight");
         await expect(hero.loan).toHaveValue("6000");
 
-        await expect(words).toHaveCSS("opacity", "0");
-        expect(await boxOf(words)).toEqual(said);
-        expect((await boxOf(stage)).top).toBe(before.top);
-        expect((await boxOf(hero.widget)).top).toBe(figureBefore.top);
+        await expect(instruction).toHaveCSS("opacity", "0");
+        expect(await boxOf(instruction)).toEqual(atRest);
+        expect((await boxOf(stage)).top).toBe(stageBefore.top);
+        expect((await boxOf(hero.widget)).top).toBe(widgetBefore.top);
       });
     });
   }

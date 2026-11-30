@@ -21,3 +21,14 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+
+/* The visitor's choice (src/site/ui/ThemeSwitch.tsx). A change of theme
+   fades the old page into the new in 180ms, through a view transition, where
+   the browser has one and motion is allowed. The switch marks <html> while it
+   runs, so this times every part that fades, including parts that run view
+   transitions of their own, and leaves those at their own pace otherwise. */
+:root[data-theme-switching]::view-transition-group(*),
+:root[data-theme-switching]::view-transition-old(*),
+:root[data-theme-switching]::view-transition-new(*) {
+  animation-duration: 180ms;
+}

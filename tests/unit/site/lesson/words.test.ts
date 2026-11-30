@@ -24,6 +24,10 @@ test("words.ts holds only the Lesson's own labels, written one way", () => {
     ownLine: "Your own line",
     pause: "Pause",
     play: "Play",
+    widgetFailed: "This Widget could not be built.",
+    tryAgain: "Try again",
+    replyFailed: "The reply did not arrive.",
+    askAgain: "Ask again",
   });
 });
 

@@ -21,8 +21,8 @@ import { fill, withoutVerdict } from "./fill";
 import { motionAllowed, narrowQuery, useMedia } from "./media";
 import { PartNav } from "./PartNav";
 import {
-  LessonButton,
   lessonWords,
+  MessageBox,
   RecordingLabel,
   TestIntuition,
   type TestIntuitionAnswers,
@@ -300,10 +300,17 @@ export function SamplePlayer() {
                   save: () => doAct({ type: "save" }),
                   goOn: () => play({ type: "goOn" }, { focusOwn: true }),
                   restart: () => play({ type: "restart" }, { focusOwn: true }),
+                  showTab: (id) =>
+                    setChosenTab({ visit, part: screen.part, tab: id }),
                 }}
               />
             </div>
-            <MessageBox />
+            <div className={styles.messageBox}>
+              <MessageBox
+                label={t.messageBox.placeholder}
+                closed={t.messageBox.closed}
+              />
+            </div>
           </section>
           <section
             ref={paneRef}
@@ -339,27 +346,4 @@ export function SamplePlayer() {
 
 function top(element: Element): number {
   return element.getBoundingClientRect().top;
-}
-
-/** The product's message box, shown closed: a recording takes no words. */
-function MessageBox() {
-  const closedId = useId();
-  return (
-    <div className={styles.messageBox}>
-      <div className={styles.messageRow}>
-        <input
-          className={styles.messageField}
-          type="text"
-          disabled
-          placeholder={t.messageBox.placeholder}
-          aria-label={t.messageBox.placeholder}
-          aria-describedby={closedId}
-        />
-        <LessonButton kind="send" disabled />
-      </div>
-      <p id={closedId} className={styles.closed}>
-        {t.messageBox.closed}
-      </p>
-    </div>
-  );
 }

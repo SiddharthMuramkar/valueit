@@ -1,0 +1,107 @@
+/* Three flat bars in quiet ink, 4px tall and 1px apart: 8, 12 and 16px wide
+   from the top down. Drawn as borders, so forced colours keep them. */
+.bars {
+  display: inline-block;
+  flex: none;
+  inline-size: 1rem;
+  color: var(--color-ink-quiet);
+}
+
+.bar {
+  display: block;
+  block-size: 0;
+  margin-inline: auto;
+  border-block-start: 0.25rem solid currentColor;
+  border-radius: 1px;
+}
+
+.bar + .bar {
+  margin-block-start: 1px;
+}
+
+.bar:nth-child(1) {
+  inline-size: 0.5rem;
+}
+
+.bar:nth-child(2) {
+  inline-size: 0.75rem;
+}
+
+.bar:nth-child(3) {
+  inline-size: 1rem;
+}
+
+/* Moving: six beats of 400ms. One empty beat, then a bar a beat from the
+   bottom up, all three for two beats, then clear. With reduced motion the
+   bars stand still, all three shown. */
+@media (prefers-reduced-motion: no-preference) {
+  .bars[data-moving] .bar {
+    animation-duration: calc(var(--t-slow) * 6);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+  }
+
+  .bars[data-moving] .bar:nth-child(3) {
+    animation-name: bottom-bar;
+  }
+
+  .bars[data-moving] .bar:nth-child(2) {
+    animation-name: middle-bar;
+  }
+
+  .bars[data-moving] .bar:nth-child(1) {
+    animation-name: top-bar;
+  }
+}
+
+@keyframes bottom-bar {
+  0%,
+  16.67% {
+    opacity: 0;
+  }
+
+  20.83%,
+  83.33% {
+    opacity: 1;
+  }
+
+  87.5%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes middle-bar {
+  0%,
+  33.33% {
+    opacity: 0;
+  }
+
+  37.5%,
+  83.33% {
+    opacity: 1;
+  }
+
+  87.5%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes top-bar {
+  0%,
+  50% {
+    opacity: 0;
+  }
+
+  54.17%,
+  83.33% {
+    opacity: 1;
+  }
+
+  87.5%,
+  100% {
+    opacity: 0;
+  }
+}

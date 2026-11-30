@@ -12,7 +12,10 @@ export type LedgerProps = {
   lastBy?: MovedBy | null;
 };
 
-/** Every name and amount of a picture again, in words and figures. */
+/**
+ * Every name and amount of a picture again, in words and figures. Each row
+ * carries its amount's key, so pointing at it lights its block and control.
+ */
 export function Ledger({
   groups,
   unit,
@@ -31,6 +34,7 @@ export function Ledger({
               <li
                 key={row.key}
                 className={styles.row}
+                data-ledger-row={row.key}
                 data-series={row.series}
                 data-lit={lit.has(row.key) || undefined}
                 data-changed={changed.has(row.key) || undefined}

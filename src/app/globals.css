@@ -391,40 +391,46 @@ article:has(> .widget-pair)
     font-weight: var(--font-weight-strong);
   }
 
+  /* Selection takes the strong wash and leaves the words their colour: an
+     ink fill is too heavy across running serif (docs/design-spec.md §4.7). */
   ::selection {
-    background-color: var(--color-accent);
-    color: var(--color-on-accent);
+    background-color: var(--color-wash-strong);
   }
 
-  /* A link in running text: light blue, always underlined, the same once
-     visited. A link with a class of its own is styled by its component. */
+  /* A link in running text (§6.2): ink, underlined 1px in the edge colour.
+     With a pointer over it the underline turns ink and 2px; the same once
+     visited; quiet ink while pressed. A link with a class of its own is
+     styled by its component, and TextLink draws this same look. */
   a:not([class]) {
     color: var(--color-accent-text);
     text-decoration-line: underline;
+    text-decoration-color: var(--color-edge);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
     border-radius: var(--radius-1);
   }
 
+  a:not([class]):visited {
+    color: var(--color-accent-text);
+  }
+
   a:not([class]):active {
-    color: var(--color-ink);
+    color: var(--color-ink-quiet);
   }
 
   @media (hover: hover) {
     a:not([class]):hover {
+      text-decoration-color: var(--color-ink);
       text-decoration-thickness: 2px;
     }
   }
 
-  /* One focus ring everywhere: light blue, two pixels, standing off. */
+  /* One focus ring everywhere (§4.7): 2px of ink, standing 2px off, so the
+     gap shows the surface and the ring reads on a block, on a primary button
+     and on paper alike. */
   :focus-visible {
-    outline: 2px solid var(--color-accent-text);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
-  }
-
-  /* On a raised stage the ring is ink, which stands off the blue blocks. */
-  [data-stage] :focus-visible {
-    outline-color: var(--color-ink);
   }
 
   /* A heading or main that takes focus from a skip link shows no ring. */
@@ -432,11 +438,53 @@ article:has(> .widget-pair)
     outline: none;
   }
 
+  /* Anything pressable shows the pointer, and an unavailable one does not
+     (§4.7). A part that is dragged sets its own. */
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    label:has(> input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="submit"],
+      [type="button"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+
+  :where(:disabled, [aria-disabled="true"]) {
+    cursor: default;
+  }
+
+  /* An in-page jump lights where it lands (§4.5): the heading or question it
+     names, or the h2 of the section it names, runs from the strong wash to
+     clear. Never a whole page: the main a skip link names is left out. */
+  :is(h1, h2, h3, h4, dt):target,
+  section:target h2:not([data-stage] *) {
+    border-radius: var(--radius-1);
+    animation: target-flash 1.2s var(--ease-in);
+  }
+
   @media (forced-colors: active) {
-    :focus-visible,
-    [data-stage] :focus-visible {
+    :focus-visible {
       outline-color: Highlight;
     }
+  }
+}
+
+@keyframes target-flash {
+  from {
+    background-color: var(--color-wash-strong);
   }
 }
 

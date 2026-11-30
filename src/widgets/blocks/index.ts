@@ -32,6 +32,9 @@
 // which reads this list as it loads.
 
 import type { ReactComponentImplementation } from "@a2ui/react";
+import { BellCurveApi } from "./bell-curve/api";
+import { bellCurveSample } from "./bell-curve/sample";
+import { BellCurveView } from "./bell-curve/view";
 import { FigureTableApi } from "./figure-table/api";
 import { figureTableSample } from "./figure-table/sample";
 import { FigureTableView } from "./figure-table/view";
@@ -57,6 +60,7 @@ export type RegisteredBlock = {
  * which is the order the model is told of them.
  */
 export const registeredBlocks: RegisteredBlock[] = [
+  { api: BellCurveApi, view: BellCurveView, sample: bellCurveSample },
   { api: FigureTableApi, view: FigureTableView, sample: figureTableSample },
   { api: LabelledBarsApi, view: LabelledBarsView, sample: labelledBarsSample },
   { api: LineChartApi, view: LineChartView, sample: lineChartSample },

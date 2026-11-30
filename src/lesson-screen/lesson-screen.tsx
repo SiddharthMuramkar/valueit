@@ -2,6 +2,7 @@ import Link from "next/link";
 import { accounting101 } from "@/course/accounting-101";
 import { type Attempt, hasOpenedIdea } from "@/lesson-attempts/lesson-attempts";
 import { ChatbotPane } from "./chatbot-pane";
+import { WidgetPane, WidgetStage } from "./widget-pane";
 
 /**
  * The Lesson screen: the Chatbot on the left, the Widget on the right. The
@@ -31,25 +32,29 @@ export function LessonScreen({
         </h1>
       </header>
       <main className="grid min-h-0 grid-cols-[48%_52%]">
-        <section aria-label="Chatbot" className="flex min-h-0 flex-col">
-          <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
-            <p className="text-sm text-muted-foreground">
-              Idea {idea.number} of {plan.ideas.length}
-            </p>
-            <h2 className="text-3xl font-bold tracking-tight text-balance">
-              {idea.title}
-            </h2>
-          </div>
-          <ChatbotPane
-            turnAddress={`${topicAddress}/${lesson}/turn`}
-            saved={attempt.conversation}
-            toOpen={!hasOpenedIdea(attempt)}
-          />
-        </section>
-        <section
-          aria-label="Widget"
-          className="border-l border-border bg-card"
-        />
+        <WidgetStage>
+          <section aria-label="Chatbot" className="flex min-h-0 flex-col">
+            <div className="flex flex-col gap-1 px-8 pt-6 pb-2">
+              <p className="text-sm text-muted-foreground">
+                Idea {idea.number} of {plan.ideas.length}
+              </p>
+              <h2 className="text-3xl font-bold tracking-tight text-balance">
+                {idea.title}
+              </h2>
+            </div>
+            <ChatbotPane
+              turnAddress={`${topicAddress}/${lesson}/turn`}
+              saved={attempt.conversation}
+              toOpen={!hasOpenedIdea(attempt)}
+            />
+          </section>
+          <section
+            aria-label="Widget"
+            className="flex min-h-0 flex-col overflow-hidden border-l border-border bg-card"
+          >
+            <WidgetPane />
+          </section>
+        </WidgetStage>
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { Person } from "@/access/access";
+import type { Passage } from "@/course-material/passage";
 import { database } from "@/db/database";
 import { usageRecords } from "@/db/schema";
 import type {
@@ -21,7 +22,10 @@ export type AiServices = {
    * teaching call. A small job of its own, offered no web search.
    */
   judgeToday(message: MessageToJudge): Promise<Judged>;
-  /** Teaches one turn: the Chatbot's reply to what the Student did. */
+  /**
+   * Teaches one turn: the Chatbot's reply to what the Student did, as the
+   * model wrote it, with any Widget it built.
+   */
   teach(turn: TeachingTurn): Promise<Taught>;
 };
 
@@ -49,8 +53,15 @@ export type TeachingTurn = {
   standingRules: string;
   /** The attempt's Lesson Plan, as written. */
   plan: string;
-  /** The idea the Student is on. */
-  idea: { number: number; of: number; title: string };
+  /** The idea the Student is on, and the Widget brief it opens beside. */
+  idea: { number: number; of: number; title: string; widgetBrief: string };
+  /**
+   * The passages of Damodaran's material the Plan names for that idea, in the
+   * Plan's order: for the Chatbot to teach from, never to show as a source.
+   */
+  passages: Passage[];
+  /** The description of the Building blocks a Widget is built from. */
+  buildingBlocks: string;
   /** The exchanges saved so far, oldest first. */
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */

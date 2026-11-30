@@ -174,6 +174,9 @@ test("W4 with the grinder, the repayment and the payment to Maya at zero: cash r
     "Cash for financing 0 Loan repaid 0 Paid to Maya 0",
     "Cash at the end 14,500",
   ]);
+  await expect(
+    linksOn(page).filter({ hasText: /^Change in cash / }),
+  ).toHaveText("Change in cash 12,500 lands on Cash");
   const yearEnd = caseOn(page, "At the year's end");
   await expect(blockIn(stackIn(yearEnd, "Owns"), "Cash")).toHaveText(
     "Cash 14,500",
@@ -423,6 +426,18 @@ test("W4 with cash at the end below zero: the Cash block drops below the floor, 
   expect(cart.y + cart.height).toBeCloseTo(zero, 0);
   expect(cash.y).toBeCloseTo(zero, 0);
   expect(cash.height).toBeGreaterThan(0);
+
+  // Day one is still on the same scale, stretched with it: the same floor, and
+  // its 4,000 cart as tall as the year-end 4,000 machine.
+  const dayOneOwns = stackIn(caseOn(page, "Day one"), "Owns");
+  const dayOneFloor = await dayOneOwns.getByRole("separator").boundingBox();
+  const dayOneCart = await blockIn(dayOneOwns, "Cart").boundingBox();
+  const machine = await blockIn(owns, "Coffee machine").boundingBox();
+  if (!dayOneFloor || !dayOneCart || !machine) {
+    throw new Error("Day one is missing");
+  }
+  expect(dayOneFloor.y).toBeCloseTo(floor.y, 0);
+  expect(dayOneCart.height).toBeCloseTo(machine.height, 0);
 
   // On the bridge, cash at the end reaches the other way past the floor.
   const endBar = await stepOn(page, "Cash at the end")

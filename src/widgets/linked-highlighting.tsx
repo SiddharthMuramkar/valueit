@@ -83,7 +83,8 @@ export function LinkedHighlighting({ children }: { children: ReactNode }) {
 
 /**
  * Puts an amount a Building block shows where the Chatbot's words can point
- * at it. Returns the props that light it while words about it are touched.
+ * at it. Returns the props that light it while words about it are touched, and
+ * while a link that lands on it has just changed.
  */
 export function useLinkedAmount(label: string, tone?: Tone) {
   const { lit, show, linkLit } = useContext(LinkedContext);

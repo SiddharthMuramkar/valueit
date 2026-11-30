@@ -909,7 +909,8 @@ const Links = createComponentImplementation(LinksApi, ({ props }) => {
   const changed = useWhatChanged(
     props.links.map((link) => asFigure(link.amount)),
   );
-  // Each link whose number changed lights, with what it lands on.
+  // Each link whose number changed lights, with what it lands on. They are
+  // joined into one string, so the Widget is told only when they change.
   const lit = props.links
     .flatMap((link, at) => (changed?.[at] ? [link.label, ...link.landsOn] : []))
     .join("\n");

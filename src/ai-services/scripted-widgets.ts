@@ -353,7 +353,7 @@ function firstDayToLastDay() {
   const leftForMayaOnDayOne = 6000;
   const wearOnTheCart = 1000;
   const wearOnTheMachine = 1000;
-  const wear = [wearOnTheCart, wearOnTheMachine];
+  const wearOnBoth = [wearOnTheCart, wearOnTheMachine];
   // Sales less the cost of the coffee sold, rent, marketing, wear and interest.
   const taxableIncome = rule(
     "subtract",
@@ -361,7 +361,7 @@ function firstDayToLastDay() {
     14000,
     8500,
     marketing,
-    ...wear,
+    ...wearOnBoth,
     rule("percentage", owesTheBankOnDayOne, 10),
   );
   const netIncome = rule(
@@ -372,19 +372,24 @@ function firstDayToLastDay() {
   const cashForInvesting = rule("subtract", 0, grinder);
   const cashForFinancing = rule("subtract", 0, loanRepaid, paidToMaya);
   // Cash at the start, with cash from operations, investing and financing.
-  const cashFlows = [netIncome, ...wear, cashForInvesting, cashForFinancing];
+  const cashFlows = [
+    netIncome,
+    ...wearOnBoth,
+    cashForInvesting,
+    cashForFinancing,
+  ];
   const cashAtTheEnd = rule("add", cashAtTheStart, ...cashFlows);
   const cartAtTheEnd = rule("subtract", cartOnDayOne, wearOnTheCart);
   const machineAtTheEnd = rule("subtract", machineOnDayOne, wearOnTheMachine);
   const owesTheBankAtTheEnd = rule("subtract", owesTheBankOnDayOne, loanRepaid);
   // Left for Maya on day one, with the profit kept: net income less what was
   // paid to her.
-  const leftForMaya = [
+  const intoLeftForMaya = [
     leftForMayaOnDayOne,
     netIncome,
     rule("subtract", 0, paidToMaya),
   ];
-  const leftForMayaAtTheEnd = rule("add", ...leftForMaya);
+  const leftForMayaAtTheEnd = rule("add", ...intoLeftForMaya);
   // Room for both sides at 21,500, as Test intuition 3 sets them. Cash below
   // zero stretches the scale.
   const scale = { lowest: 0, highest: 24000 };
@@ -485,7 +490,7 @@ function firstDayToLastDay() {
           },
           {
             label: "Owes + what's left",
-            total: rule("add", owesTheBankAtTheEnd, ...leftForMaya),
+            total: rule("add", owesTheBankAtTheEnd, ...intoLeftForMaya),
             blocks: [
               {
                 label: "Owes the bank",
@@ -516,10 +521,10 @@ function firstDayToLastDay() {
         steps: [
           {
             label: "Cash from operations",
-            amount: rule("add", netIncome, ...wear),
+            amount: rule("add", netIncome, ...wearOnBoth),
             parts: [
               { label: "Net income", amount: netIncome },
-              { label: "Wear added back", amount: rule("add", ...wear) },
+              { label: "Wear added back", amount: rule("add", ...wearOnBoth) },
             ],
             tone: "green",
           },
@@ -558,7 +563,7 @@ function firstDayToLastDay() {
           },
           {
             label: "Wear",
-            amount: rule("add", ...wear),
+            amount: rule("add", ...wearOnBoth),
             landsOn: ["Cart", "Coffee machine", "Wear added back"],
           },
           {

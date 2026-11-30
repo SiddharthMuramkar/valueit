@@ -16,7 +16,7 @@ import { type LessonPlan, readLessonPlan } from "./read-lesson-plan";
  */
 export async function latestPlanVersion(topic: string, lesson: number) {
   const markdown = planInRepo(topic, lesson);
-  if (!markdown) {
+  if (markdown === undefined) {
     const [latest] = await database()
       .select({ id: lessonPlanVersions.id })
       .from(lessonPlanVersions)

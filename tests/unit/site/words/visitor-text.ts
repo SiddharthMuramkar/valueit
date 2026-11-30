@@ -58,6 +58,13 @@ export const sampleCalls: Readonly<Record<string, readonly unknown[][]>> = {
   ],
   "src/site/content/status.ts#accessButtonFor": [[null], ["/sign-in"]],
   "src/site/content/course.ts#isLessonOpen": [[1], [12]],
+  "src/site/kit/words.ts#words.chatbotSet": [["the bank loan", "8,000"]],
+  "src/site/kit/words.ts#words.figure": [["Owns", "14,000"]],
+  "src/site/kit/words.ts#words.announcement": [
+    [["Coffee machine 8,000", "Owes the bank 8,000"]],
+  ],
+  "src/site/kit/words.ts#words.units.lessons": [[1], [12]],
+  "src/site/kit/words.ts#words.units.minutes": [[1], [25]],
 };
 
 export type VisitorString = { file: string; where: string; text: string };

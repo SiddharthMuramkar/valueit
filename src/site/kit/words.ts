@@ -187,16 +187,10 @@ export const words = {
     },
   },
 
+  // The Topic names are the Course's own, in src/site/content/course.ts.
   "course-scale": {
     title: "The Course, to scale",
     course: "The Course",
-    topics: [
-      "Accounting 101",
-      "Statistics for Finance",
-      "Fundamentals of Finance",
-      "Corporate Finance and Valuation",
-      "Portfolio Management",
-    ] as const,
   },
 
   "lesson-minutes": {

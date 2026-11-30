@@ -93,13 +93,23 @@ export type EndedTurn = Omit<Exchange, "idea" | "widget"> & {
  */
 export async function saveExchange(
   attempt: Attempt,
-  { did, ended, reply, amountsSet, replyAsWritten, given, built }: EndedTurn,
+  {
+    did,
+    ended,
+    reply,
+    citations,
+    amountsSet,
+    replyAsWritten,
+    given,
+    built,
+  }: EndedTurn,
 ): Promise<Exchange | undefined> {
   const exchange = {
     idea: attempt.idea.number,
     did,
     ended,
     reply,
+    citations,
     amountsSet,
   };
   try {
@@ -186,6 +196,7 @@ async function findAttempt(
       did: exchanges.did,
       ended: exchanges.ended,
       reply: exchanges.reply,
+      citations: exchanges.citations,
       amountsSet: exchanges.amountsSet,
     })
     .from(exchanges)

@@ -67,7 +67,8 @@ Every call to OpenAI goes through one boundary in the app. Local work and GitHub
 - On Production (`VERCEL_ENV=production`) the boundary refuses to choose it, so a Lesson turn fails rather than answer from a script. Any other value is refused too. Unset means OpenAI, with `OPENAI_API_KEY`.
 - `pnpm check` proves the refusal, and checks what the real path sends to OpenAI against a fake in place of OpenAI's servers.
 - A typed message that starts "Act out" makes the stand-in play one way a turn can end: "a refusal", "a failed connection", "a cut-short reply", "an empty reply" or "a stop by OpenAI". A fault happens the first time that turn is taken, and the turn is answered when the Student tries again.
-- Every call, real or scripted, writes a usage record against the Student: the model job, the model, and the tokens in and out (`usage_records`).
+- Before the teaching call, a separate model job judges whether a typed message asks how an idea applies today. The stand-in judges that a message saying "today" does, and that one starting "Act out an unclear question" is unclear, so the Chatbot asks which the Student meant. A turn offered the web always searches it, and answers with two made-up web pages, each cited beside its claim.
+- Every call, real or scripted, writes a usage record against the Student: the model job, the model, the tokens in and out, and the web searches made (`usage_records`).
 
 ## Source files, and their stand-in
 

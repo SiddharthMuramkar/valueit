@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ModelJob } from "@/ai-services/model-jobs";
 import type { Figure, Place } from "@/course-material/passage";
-import type { StudentDid } from "@/lesson-attempts/exchange";
+import type { Citation, StudentDid } from "@/lesson-attempts/exchange";
 import type { AmountSet, Amounts, AmountsOnScreen } from "@/widgets/amounts";
 import type { WidgetMessages } from "@/widgets/building-blocks";
 
@@ -202,6 +202,8 @@ export const exchanges = pgTable(
      * when it declined.
      */
     reply: text().notNull(),
+    /** The web pages the reply cites, each at its place in the reply. */
+    citations: jsonb().$type<Citation[]>().notNull().default([]),
     /**
      * The reply exactly as the model wrote it, Widgets and all, so the same
      * exchange can be tried again after a fix. Missing on exchanges saved
@@ -257,6 +259,11 @@ export const usageRecords = pgTable("usage_records", {
    */
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
+  /**
+   * The calls the model made to web search, as the reply reported them.
+   * Empty when no reply came back to say.
+   */
+  webSearches: integer("web_searches"),
   calledAt: timestamp("called_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

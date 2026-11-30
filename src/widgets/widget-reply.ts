@@ -12,6 +12,7 @@ import {
   validatePayload,
 } from "@a2ui/agent";
 import type { AgentToRendererMessage } from "@a2ui/web_core/v1_0";
+import type { Citation } from "@/lesson-attempts/exchange";
 import {
   type AmountSet,
   amountAt,
@@ -61,6 +62,8 @@ export function describeBuildingBlocks() {
 export type ReadReply = {
   /** The words the Student reads. */
   words: string;
+  /** The web pages the words cite, each at its place in them. */
+  citations: Citation[];
   /** Each Widget the reply built, at its starting amounts. */
   built: SavedWidget[];
   /** The amounts it set on a Widget on screen. */
@@ -68,9 +71,10 @@ export type ReadReply = {
 };
 
 /**
- * Reads the Chatbot's reply against the Widgets on screen. Throws when the
- * reply holds a Widget the Building blocks cannot show, or names a Widget that
- * is not on screen.
+ * Reads the Chatbot's reply against the Widgets on screen, with each web
+ * citation the reply carries moved to its place in the words the Student
+ * reads. Throws when the reply holds a Widget the Building blocks cannot show,
+ * or names a Widget that is not on screen.
  *
  * Of the changes to a Widget on screen, only setting an amount is taken, and
  * only on one of its sliders, inside the slider's range and on its step.
@@ -80,15 +84,28 @@ export type ReadReply = {
 export function readReply(
   reply: string,
   onScreen: SavedWidget[] = [],
+  cited: Citation[] = [],
 ): ReadReply {
   const state = widgetProcessor().createState();
   for (const widget of onScreen) state.apply(widget.messages);
   const parts = widgetProcessor().parseResponse(reply, { state });
 
-  const words = parts
-    .flatMap((part) => (part.type === "text" ? [part.text.trim()] : []))
-    .filter(Boolean)
-    .join("\n\n");
+  let words = "";
+  let read = 0;
+  const citations: Citation[] = [];
+  for (const part of parts) {
+    if (part.type !== "text") continue;
+    // Each text part is a piece of the reply as written, trimmed.
+    const at = reply.indexOf(part.text, read);
+    if (at >= 0) read = at + part.text.length;
+    if (words) words += "\n\n";
+    const moved = words.length - at;
+    for (const { start, end, ...page } of cited) {
+      if (at < 0 || start < at || end > at + part.text.length) continue;
+      citations.push({ ...page, start: start + moved, end: end + moved });
+    }
+    words += part.text;
+  }
   const messages = parts.flatMap((part) =>
     part.type === "a2ui" ? part.a2ui : [],
   );
@@ -115,7 +132,7 @@ export function readReply(
       set.set(`${amountSet.widget}/${amountSet.amount}`, amountSet);
     }
   }
-  return { words, built, amountsSet: [...set.values()] };
+  return { words, citations, built, amountsSet: [...set.values()] };
 }
 
 /** The amount a message sets on a Widget on screen, if the Widget takes it. */

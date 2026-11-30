@@ -229,15 +229,19 @@ test("no passage reaches a Student's screen as a source", async ({
 
   // What each turn sends back is the exchange alone: what the Student did, how
   // the turn ended, the Chatbot's words and the amounts it set, with no passage
-  // and no source beside them.
+  // beside them and no source among its citations, which only ever name web
+  // pages.
   for (const response of [await opening, await answer]) {
-    expect(Object.keys(await response.json()).sort()).toEqual([
+    const exchange = await response.json();
+    expect(Object.keys(exchange).sort()).toEqual([
       "amountsSet",
+      "citations",
       "did",
       "ended",
       "idea",
       "reply",
     ]);
+    expect(exchange.citations).toEqual([]);
   }
   // Everything the page holds, the words on screen and the data behind them.
   const shown = (await page.locator("html").textContent()) ?? "";

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  type Citation,
   type Exchange,
   longestMessage,
   type StudentDid,
@@ -102,34 +103,36 @@ export function ChatbotPane({ turnAddress, saved, toOpen }: Props) {
         <div className="mb-auto flex max-w-[62ch] flex-col gap-5 py-4 text-lg leading-relaxed">
           {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets an unstyled list is a list */}
           <ol role="list" className="flex flex-col gap-5">
-            {conversation.map(({ did, ended, reply, amountsSet }, place) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
-              <Fragment key={place}>
-                {did.kind === "said" && <StudentWords words={did.words} />}
-                {ended === "declined" ? (
-                  <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
-                    <span className="sr-only">Chatbot: </span>
-                    <strong className="font-semibold text-foreground">
-                      Declined.
-                    </strong>{" "}
-                    {reply}
-                  </li>
-                ) : (
-                  <li className="whitespace-pre-wrap">
-                    <span className="sr-only">Chatbot: </span>
-                    {reply}
-                  </li>
-                )}
-                {amountsSet.map(({ widget, amount, label, to }) => (
-                  <li
-                    key={`${widget}/${amount}`}
-                    className="text-base text-muted-foreground"
-                  >
-                    The Chatbot set {label} to {writeFigure(to)}.
-                  </li>
-                ))}
-              </Fragment>
-            ))}
+            {conversation.map(
+              ({ did, ended, reply, citations, amountsSet }, place) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a conversation only grows at its end
+                <Fragment key={place}>
+                  {did.kind === "said" && <StudentWords words={did.words} />}
+                  {ended === "declined" ? (
+                    <li className="border-l-2 border-muted-foreground pl-4 whitespace-pre-wrap text-muted-foreground">
+                      <span className="sr-only">Chatbot: </span>
+                      <strong className="font-semibold text-foreground">
+                        Declined.
+                      </strong>{" "}
+                      {reply}
+                    </li>
+                  ) : (
+                    <li className="whitespace-pre-wrap">
+                      <span className="sr-only">Chatbot: </span>
+                      <WithSources reply={reply} citations={citations} />
+                    </li>
+                  )}
+                  {amountsSet.map(({ widget, amount, label, to }) => (
+                    <li
+                      key={`${widget}/${amount}`}
+                      className="text-base text-muted-foreground"
+                    >
+                      The Chatbot set {label} to {writeFigure(to)}.
+                    </li>
+                  ))}
+                </Fragment>
+              ),
+            )}
             {answering?.kind === "said" && (
               <StudentWords words={answering.words} />
             )}
@@ -235,6 +238,42 @@ async function sendTurn(
     // The connection failed, or the answer was not the turn's own.
   }
   return { tryAgain: "failed" };
+}
+
+/**
+ * The Chatbot's words, with a link to each web page they cite in place of the
+ * citation, beside the claim it supports.
+ */
+function WithSources({
+  reply,
+  citations,
+}: {
+  reply: string;
+  citations: Citation[];
+}) {
+  let shown = 0;
+  return (
+    <>
+      {citations.map(({ start, end, title, address }) => {
+        const before = reply.slice(shown, start);
+        shown = Math.max(shown, end);
+        return (
+          <Fragment key={`${start}-${end}-${address}`}>
+            {before}
+            <a
+              href={address}
+              target="_blank"
+              rel="noreferrer"
+              className="mx-0.5 inline-block rounded-full border border-border px-2 align-baseline text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {title || new URL(address).hostname}
+            </a>
+          </Fragment>
+        );
+      })}
+      {reply.slice(shown)}
+    </>
+  );
 }
 
 function StudentWords({ words }: { words: string }) {

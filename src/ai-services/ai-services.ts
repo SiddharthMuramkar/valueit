@@ -3,6 +3,7 @@ import type { Passage } from "@/course-material/passage";
 import { database } from "@/db/database";
 import { usageRecords } from "@/db/schema";
 import type {
+  Citation,
   Exchange,
   StudentDid,
   TryAgain,
@@ -18,11 +19,35 @@ import { standIn } from "./stand-in";
  */
 export type AiServices = {
   /**
+   * Judges whether a typed message asks how an idea applies today, before the
+   * teaching call. A small job of its own, offered no web search.
+   */
+  judgeToday(message: MessageToJudge): Promise<Judged>;
+  /**
    * Teaches one turn: the Chatbot's reply to what the Student did, as the
    * model wrote it, with any Widget it built.
    */
   teach(turn: TeachingTurn): Promise<Taught>;
 };
+
+/** A typed message, as the judging job sees it. */
+export type MessageToJudge = {
+  /** The Student's words. */
+  words: string;
+  /** The Chatbot's last words, which the message may be answering. */
+  answering?: string;
+};
+
+/**
+ * Whether a typed message asks how an idea applies today, in any words:
+ * it does, it does not, or it could be read either way.
+ */
+export type AboutToday = "today" | "not today" | "unclear";
+
+/** How a judging call ended. */
+export type Judged =
+  | { ended: "judged"; aboutToday: AboutToday }
+  | { ended: "try again"; because: TryAgain };
 
 /** What the server puts together for the model on a Lesson turn. */
 export type TeachingTurn = {
@@ -44,15 +69,27 @@ export type TeachingTurn = {
   conversation: Exchange[];
   /** What the Student has just done, which this turn answers. */
   did: StudentDid;
+  /**
+   * Whether the Student's typed message asks how an idea applies today, as
+   * the judging job saw it. Nothing else the Student does is judged. Web
+   * search is offered only when it does; when it is unclear, the Chatbot asks
+   * the Student which they meant.
+   */
+  aboutToday?: AboutToday;
 };
 
 /** How a teaching call ended. */
 export type Taught =
-  | { ended: "answered" | "declined"; reply: string }
+  | { ended: "answered" | "declined"; reply: string; citations: Citation[] }
   | { ended: "try again"; because: TryAgain };
 
 /** What one call used, as the service reported it. */
-export type Used = { inputTokens: number; outputTokens: number };
+export type Used = {
+  inputTokens?: number;
+  outputTokens?: number;
+  /** The calls the model made to web search. */
+  webSearches: number;
+};
 
 /**
  * One call to a model, as the way to it reports the call. `used` is missing
@@ -62,6 +99,7 @@ export type Call<Result> = { result: Result; used?: Used };
 
 /** A way to the model: OpenAI, or the scripted stand-in for it. */
 export type ModelPath = {
+  judgeToday(message: MessageToJudge): Promise<Call<Judged>>;
   teach(turn: TeachingTurn): Promise<Call<Taught>>;
 };
 
@@ -72,6 +110,8 @@ export type ModelPath = {
 export function aiServicesFor(student: Person): AiServices {
   const path = modelPath();
   return {
+    judgeToday: (message) =>
+      recorded(student, "judge today", () => path.judgeToday(message)),
     teach: (turn) => recorded(student, "teach", () => path.teach(turn)),
   };
 }

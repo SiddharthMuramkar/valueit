@@ -49,9 +49,49 @@ test("a reply comes apart into the words the Student reads and the Widget it bui
 test("a reply with no Widget is words alone", () => {
   expect(readReply("Profit is what is left of sales.")).toEqual({
     words: "Profit is what is left of sales.",
+    citations: [],
     built: [],
     amountsSet: [],
   });
+});
+
+test("each web citation keeps its place in the words, on either side of a Widget", () => {
+  const before = "Stands sold more ([a.test](https://a.test)).";
+  const after = "Carts paid down loans ([b.test](https://b.test)).";
+  const widget = replyWith([
+    { id: "root", component: "Widget", title: "Day", children: ["cups"] },
+    {
+      id: "cups",
+      component: "AmountSlider",
+      label: "Cups sold",
+      value: { "@path": "/cups" },
+      min: 0,
+      max: 100,
+      step: 10,
+    },
+  ]).replace("Here is the stand's day.", before);
+  const reply = `${widget}\n\n  ${after}`;
+  const cite = (text: string, link: string, address: string) => ({
+    start: reply.indexOf(text) + text.indexOf(link),
+    end: reply.indexOf(text) + text.indexOf(link) + link.length,
+    title: address,
+    address,
+  });
+
+  const { words, citations } = readReply(
+    reply,
+    [],
+    [
+      cite(before, "([a.test](https://a.test))", "https://a.test"),
+      cite(after, "([b.test](https://b.test))", "https://b.test"),
+    ],
+  );
+
+  expect(words).toBe(`${before}\n\n${after}`);
+  expect(citations.map(({ start, end }) => words.slice(start, end))).toEqual([
+    "([a.test](https://a.test))",
+    "([b.test](https://b.test))",
+  ]);
 });
 
 for (const standardPiece of [

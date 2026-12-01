@@ -1,280 +1,106 @@
+/* The strip's controls (docs/design-spec.md §8.9): the eight steps, then
+   Previous and Next, kept to the end of the strip's line. Where the line is
+   too short for all of them, they wrap within it. */
 .nav {
-  display: grid;
-  row-gap: var(--s5);
-  min-inline-size: 0;
-}
-
-/* Below 64rem the parts wrap as chips; from there, eight equal columns
-   under the screen. */
-.tabs {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  gap: var(--s2);
-  min-inline-size: 0;
-}
-
-.tab {
-  position: relative;
-  display: inline-flex;
   align-items: center;
-  gap: var(--s2);
-  min-block-size: var(--target);
-  padding: var(--s2) var(--s4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-2);
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
-  text-align: start;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    color var(--t-fast) var(--ease-out),
-    background-color var(--t-fast) var(--ease-out);
-}
-
-.tab[aria-selected="true"] {
-  border-color: var(--color-edge);
-  color: var(--color-ink);
-}
-
-.tab:active {
-  background-color: var(--color-wash-strong);
-}
-
-@media (hover: hover) {
-  .tab:hover {
-    color: var(--color-ink);
-    background-color: var(--color-wash);
-  }
-}
-
-/* The selected part: the one place the page spends its accent. A bar, not
-   colour alone; the words turn ink as well. */
-.bar {
-  position: absolute;
-  inset: auto var(--s4) -1px;
-  block-size: 2px;
-  border-radius: 1px;
-}
-
-.bar[data-on] {
-  background-color: var(--color-accent);
-  view-transition-name: sample-part-bar;
-}
-
-.number {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-weight: var(--font-weight-strong);
-}
-
-.name {
+  justify-content: end;
+  gap: var(--s2) var(--s5);
+  margin-inline-start: auto;
   min-inline-size: 0;
 }
 
-@container page (width >= 64rem) {
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 0;
-    border-block-start: 1px solid var(--color-line);
-  }
-
-  .tab {
-    flex-direction: column;
-    align-items: start;
-    justify-content: start;
-    gap: var(--s1);
-    padding: var(--s4) var(--s4) var(--s4) 0;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .bar {
-    inset: -1px var(--s4) auto 0;
-  }
-
-  .number {
-    font-size: var(--text-micro);
-    line-height: var(--text-micro--line-height);
-    letter-spacing: var(--text-micro--letter-spacing);
-  }
-
-  @media (hover: hover) {
-    .tab:hover {
-      background-color: transparent;
-    }
-  }
-}
-
-.below {
-  display: grid;
-  row-gap: var(--s5);
-  min-inline-size: 0;
-}
-
-@container page (width >= 64rem) {
-  .below {
-    grid-template-columns: var(--split-columns);
-    row-gap: 0;
-  }
-
-  .now {
-    grid-column: text;
-  }
-
-  /* Previous and Next sit straight under the parts row, so the screen and
-     the way on fit one view; the caption follows. Nothing after them takes
-     focus, so the order of focus is unchanged. */
-  .steps {
-    order: -1;
-  }
-
-  .nav {
-    row-gap: var(--s3);
-  }
-
-  .list {
-    grid-column: second;
-  }
-}
-
-.now {
-  display: grid;
-  align-content: start;
-  row-gap: var(--s5);
-  min-inline-size: 0;
-}
-
-.nowName {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink-quiet);
-}
-
-.caption {
-  max-inline-size: 26em;
-  margin-block-start: var(--s2);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  letter-spacing: var(--text-lead--letter-spacing);
-  font-weight: var(--font-weight-text);
-  color: var(--color-ink);
-  text-wrap: pretty;
-}
-
+/* 28px to see and 44px to press: each step's press area reaches 8px past its
+   face on every side, and a 1rem gap keeps the areas from overlapping. */
 .steps {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
+  gap: var(--s4);
+  padding-inline: var(--s2);
 }
 
 .step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-block-size: var(--target);
-  padding-inline: var(--s5);
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
   border: 1px solid var(--color-edge);
   border-radius: var(--radius-2);
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  background-color: transparent;
+  font-size: var(--text-micro);
+  line-height: 1;
   font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--color-ink);
   cursor: pointer;
   touch-action: manipulation;
   transition:
     background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
     translate var(--t-press) var(--ease-out);
 }
 
-.step:active:not([aria-disabled]) {
-  translate: 0 1px;
+.step::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+
+/* A part already passed: the strong wash. */
+.step[data-passed] {
+  border-color: transparent;
   background-color: var(--color-wash-strong);
 }
 
-/* At either end: still focusable, plainly not in use. */
-.step[aria-disabled] {
-  border-color: var(--color-line);
-  color: var(--color-edge);
+/* The part on screen: filled ink. */
+.step[aria-current="step"] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
   cursor: default;
 }
 
 @media (hover: hover) {
-  .step:not([aria-disabled]):hover {
-    background-color: var(--color-wash);
+  .step:not([aria-current]):hover {
+    border-color: var(--color-ink);
   }
 }
 
-.list {
-  display: grid;
-  min-inline-size: 0;
+.step:active:not([aria-current]) {
+  translate: 0 1px;
+  background-color: var(--color-wash-strong);
 }
 
-.item {
-  display: grid;
-  grid-template-columns: 2ch minmax(0, 1fr);
-  column-gap: var(--s4);
-  padding: var(--s2) 0 var(--s2) var(--s4);
-  border-inline-start: 2px solid transparent;
+/* On the narrowest phone the three buttons of the last part wrap, still to
+   the end of the line. */
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--s2);
 }
 
-.item[aria-current] {
-  border-inline-start-color: var(--color-ink);
+/* On a phone the strip says "Part 3 of 8" with Previous and Next; the steps
+   come in from 40rem. */
+@container page (width < 40rem) {
+  .steps {
+    display: none;
+  }
 }
 
-.itemNumber {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  font-weight: var(--font-weight-strong);
-  font-variant-numeric: tabular-nums lining-nums;
-  color: var(--color-ink-quiet);
-  text-align: end;
-}
-
-.itemWords {
-  display: grid;
-  row-gap: var(--s1);
-  min-inline-size: 0;
-}
-
-.itemName {
-  font-size: var(--text-ui);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink);
-}
-
-.itemCaption {
-  font-size: var(--text-note);
-  line-height: 1.5;
-  letter-spacing: var(--text-ui--letter-spacing);
-  font-weight: var(--font-weight-text);
-  color: var(--color-ink-quiet);
-}
-
-::view-transition-group(sample-part-bar) {
-  animation-duration: var(--t-move);
-  animation-timing-function: var(--ease-out);
-}
-
+/* The system's colours: an edge on every step, and the system's highlight
+   for the one on screen in place of the ink fill. */
 @media (forced-colors: active) {
-  .bar[data-on] {
+  .step {
+    border-color: ButtonText;
+  }
+
+  .step[aria-current="step"] {
+    border-color: Highlight;
     background-color: Highlight;
-  }
-
-  .item[aria-current] {
-    border-inline-start-color: CanvasText;
-  }
-
-  .step[aria-disabled] {
-    color: GrayText;
-    border-color: GrayText;
+    color: HighlightText;
   }
 }

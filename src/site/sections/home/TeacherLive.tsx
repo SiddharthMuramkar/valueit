@@ -8,6 +8,7 @@ import { Term } from "@/site/kit/linked/Term";
 import type { WidgetHandle } from "@/site/kit/types";
 import { Widget } from "@/site/kit/Widget";
 import { Speech } from "@/site/lesson/parts";
+import { buttonClasses } from "@/site/ui/ButtonLink";
 import { Frame } from "@/site/ui/Frame";
 import { SampleLabel } from "./SampleLabel";
 import { teacherBadge } from "./sentences";
@@ -54,7 +55,9 @@ export function TeacherLive() {
     <LinkedScope>
       <Frame
         className={styles.frame}
-        stripStart={<SampleLabel text={shared.recordingLabel} wide />}
+        stageFirst
+        stripStart={<SampleLabel text={shared.recordingLabel} wide first />}
+        stripEnd={<SampleLabel text={shared.sampleLabel} first={false} />}
         stage={
           <div className={styles.stagePane}>
             <Widget
@@ -63,7 +66,6 @@ export function TeacherLive() {
               controls={["price"]}
               start={{ price: restPrice, loan: 5_000 }}
               headingLevel={3}
-              className={styles.widget}
               onChange={(values) => {
                 setPrice(values.price);
                 if (!pageMove.current) setFrom(null);
@@ -92,7 +94,7 @@ export function TeacherLive() {
           <div>
             <button
               type="button"
-              className={styles.button}
+              className={buttonClasses("secondary")}
               onClick={played ? setBack : play}
             >
               {played ? home.teacher.buttonBack : home.teacher.button}

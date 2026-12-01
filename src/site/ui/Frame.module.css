@@ -73,6 +73,33 @@
   }
 }
 
+/* Stacked with the raised pane first, under the strip, as the Lesson
+   screen's frame stacks (docs/design-spec.md §8.1): the line between the
+   panes runs under it, and reading and focus follow what is seen where the
+   browser can. */
+@container page (width < 64rem) {
+  .stageFirst {
+    reading-flow: grid-order;
+  }
+
+  .stageFirst > .strip {
+    order: -2;
+  }
+
+  .stageFirst > .stage {
+    order: -1;
+    border-block-start: 0;
+    border-block-end: 1px solid var(--color-line);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .stageFirst:not(.withStrip) > .stage {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+}
+
 /* Two columns: the raised pane starts on the split line, and the line
    between the panes runs down it. */
 @container page (width >= 64rem) {

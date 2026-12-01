@@ -209,11 +209,12 @@ test.describe("in one column, 390 wide", () => {
     await expect(stage).toHaveCSS("padding-left", "16px");
   });
 
-  test("the frame's line between panes runs across, above the raised pane", async ({
+  test("the frame's line between panes runs across, under the raised pane, which Home's frame shows first", async ({
     page,
   }) => {
     const sides = await edges(await framePane(page));
-    expect(sides.top).toBe(`1px solid ${computed(palette.light.line)}`);
+    expect(sides.bottom).toBe(`1px solid ${computed(palette.light.line)}`);
+    expect(sides.top).toMatch(/^0px /);
     expect(sides.left).toMatch(/^0px /);
   });
 });

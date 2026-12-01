@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { home } from "@/site/content/home";
 import { Widget } from "@/site/kit/Widget";
-import { ThinkingMark } from "@/site/lesson/parts";
-import { Stage } from "@/site/ui/Stage";
-import { SampleLabel } from "./SampleLabel";
+import { LessonButton } from "@/site/lesson/parts";
+import { ThinkingBars } from "@/site/lesson/parts/ThinkingBars";
+import { buttonClasses } from "@/site/ui/ButtonLink";
+import { LaterStage } from "./LaterStage";
 import { clock, clockName, waitAfter } from "./sentences";
 import styles from "./Wait.module.css";
 
@@ -13,19 +14,23 @@ import styles from "./Wait.module.css";
 const waitSeconds = 30;
 
 /**
- * The stage of "Replies are slow": the balance sheet lying flat, Maya's own
- * money movable, and under it the thinking line. "Show the wait" runs the
- * mark and the clock to 0:30 and stops by itself, with "Stop" meanwhile;
- * the Widget can be moved all the while.
+ * The stage of "Replies are slow": its title and tags in its head, the
+ * balance sheet lying flat with Maya's own money movable, and under it the
+ * thinking row of the Lesson screen: the time, the mark, the words, and
+ * Pause while it runs. "Show the wait" runs the mark and the time to 0:30
+ * and stops by itself, with "Stop" meanwhile; Pause holds both. The Widget
+ * can be moved all the while.
  */
 export function WaitLive() {
   const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [ended, setEnded] = useState<number | null>(null);
+  /** When the time shown would have been 0:00, had nothing paused it. */
   const started = useRef(0);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || paused) return;
     const tick = () => {
       const now = Math.min(
         waitSeconds,
@@ -39,90 +44,74 @@ export function WaitLive() {
     };
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
-  }, [running]);
-
-  // The still mark builds once, the first time it is seen.
-  const line = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const element = line.current;
-    if (!element || seen) return;
-    const watch = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setSeen(true);
-        watch.disconnect();
-      }
-    });
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, [seen]);
+  }, [running, paused]);
 
   function show() {
     started.current = performance.now();
     setSeconds(0);
     setEnded(null);
+    setPaused(false);
     setRunning(true);
   }
 
   function stop() {
     setRunning(false);
+    setPaused(false);
     setEnded(seconds);
   }
 
+  function pauseOrPlay() {
+    // Playing on counts from the time held on screen.
+    if (paused) started.current = performance.now() - seconds * 1000;
+    setPaused(!paused);
+  }
+
   return (
-    <Stage slot={<SampleLabel text={home.recordingShort} />}>
-      <div className={styles.play}>
-        <Widget
-          id="balance-sheet"
-          controls={["own"]}
-          start={{ own: 6_000, loan: 5_000 }}
-          lay="flat"
-          headingLevel={3}
-          className={styles.widget}
-        />
-        <div
-          ref={line}
-          className={styles.thinking}
-          data-running={running || undefined}
-          data-seen={seen || undefined}
+    <LaterStage widget="balance-sheet">
+      <Widget
+        id="balance-sheet"
+        controls={["own"]}
+        start={{ own: 6_000, loan: 5_000 }}
+        lay="flat"
+        headingLevel={3}
+        showTitle={false}
+      />
+      <div className={styles.thinking}>
+        <span
+          className={styles.clock}
+          role="timer"
+          aria-label={clockName(seconds)}
         >
-          <span
-            className={styles.clock}
-            role="timer"
-            aria-label={clockName(seconds)}
-          >
-            {clock(seconds)}
-          </span>
-          {running ? (
-            <ThinkingMark words={home.wait.waitingLine} clock={false} />
-          ) : (
-            <div className={styles.still}>
-              <span
-                className={styles.mark}
-                role="img"
-                aria-label={home.wait.markName}
-              >
-                <span />
-                <span />
-                <span />
-              </span>
-              <p className={styles.words}>{home.wait.waitingLine}</p>
-            </div>
-          )}
-        </div>
-        <div className={styles.controls}>
-          <button
-            type="button"
-            className={styles.button}
-            onClick={running ? stop : show}
-          >
-            {running ? home.wait.stop : home.wait.show}
-          </button>
-          <p className={styles.after} role="status">
-            {ended === null ? "" : waitAfter(ended)}
-          </p>
-        </div>
+          {clock(seconds)}
+        </span>
+        <span
+          className={styles.mark}
+          role="img"
+          aria-label={home.wait.markName}
+        >
+          <ThinkingBars moving={running && !paused} />
+        </span>
+        <p className={styles.words}>{home.wait.waitingLine}</p>
+        {/* Its room is kept while nothing runs, so nothing moves when it comes. */}
+        <span className={styles.pause} data-shown={running || undefined}>
+          <LessonButton
+            kind={paused ? "play" : "pause"}
+            onClick={pauseOrPlay}
+          />
+        </span>
       </div>
-    </Stage>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          className={buttonClasses("secondary")}
+          onClick={running ? stop : show}
+        >
+          {running ? home.wait.stop : home.wait.show}
+        </button>
+        <p className={styles.after} role="status">
+          {ended === null ? "" : waitAfter(ended)}
+        </p>
+      </div>
+    </LaterStage>
   );
 }

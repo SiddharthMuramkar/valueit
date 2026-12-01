@@ -2,42 +2,52 @@
   margin-block-end: var(--s5);
 }
 
-.rows {
-  display: grid;
-  row-gap: var(--s5);
+/* Ruled rows (docs/design-spec.md §6.8): a hairline above each claim and
+   one under the last. */
+.claims {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-end: 1px solid var(--color-line);
 }
 
-/* A sentence, then its note under it; from 64rem the note moves to the
-   split line, on the sentence's first baseline. */
+.claim {
+  border-block-start: 1px solid var(--color-line);
+}
+
+/* A claim, then its answer under it; from 64rem the answer moves to the
+   split line, on the claim's first baseline. The rows sit as close to their
+   hairlines as every ruled row does: --s2, and never under 44px. */
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: var(--s2);
+  min-block-size: var(--target);
+  padding-block: var(--s2);
 }
 
-/* The headline step at 520: the first sentence in ink, the rest quiet. */
+/* What is said: the serif at the statement size, every claim in ink. */
 .sentence {
+  display: block;
   margin: 0;
   max-inline-size: 22em;
-  font-size: var(--text-headline);
-  line-height: 1.2;
-  letter-spacing: var(--text-headline--letter-spacing);
-  font-weight: var(--font-weight-ui);
-  color: var(--color-ink-quiet);
+  font-family: var(--font-serif);
+  font-size: var(--text-statement);
+  line-height: var(--text-statement--line-height);
+  letter-spacing: var(--text-statement--letter-spacing);
+  font-weight: var(--font-weight-statement);
+  color: var(--color-ink);
   text-wrap: pretty;
 }
 
-.sentence[data-first] {
-  color: var(--color-ink);
-}
-
-.note {
-  margin: 0;
+.answer {
+  display: block;
   max-inline-size: var(--measure);
-  font-size: var(--text-note);
-  line-height: 1.5;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
   letter-spacing: var(--text-ui--letter-spacing);
-  color: var(--color-ink-quiet);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
 
   & > p {
     margin: 0;
@@ -52,13 +62,64 @@
     display: inline;
   }
 
-  /* A link on its own line: a thumb-sized target, with no extra room in
-     the line, so the note still sits on its sentence's baseline. */
+  /* A link on its own line: a thumb-sized target with no extra room in the
+     line, so the answer still sits on its claim's baseline. */
   & a {
     display: inline-block;
-    padding-block: calc((var(--target) - 1.5em) / 2);
-    margin-block: calc((1.5em - var(--target)) / 2);
+    padding-block: calc((var(--target) - 1lh) / 2);
+    margin-block: calc((1lh - var(--target)) / 2);
   }
+}
+
+/* The independence note, small and quiet under the link out. */
+.note {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+/* Rows two to four: each one link, the whole row, to the section that
+   answers it. The wash reaches a little past the words on both sides, so
+   they never touch its edge; the words stay on the shared left edge. */
+.link {
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+  border-radius: var(--radius-2);
+  color: var(--color-ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    translate var(--t-press) var(--ease-out);
+}
+
+/* Its role is clear at rest: the answer is underlined, as a link in running
+   text is. */
+.to {
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-edge);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+/* Under the pointer the whole row takes the wash, and the underline turns
+   ink and 2px. Hover adds nothing that is not there without it. */
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--color-wash);
+  }
+
+  .link:hover .to {
+    text-decoration-color: var(--color-ink);
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Pressed: the deeper wash, 1px down. */
+.link:active {
+  background-color: var(--color-wash-strong);
+  translate: 0 1px;
 }
 
 @container page (width >= 64rem) {
@@ -71,7 +132,7 @@
     grid-column: text;
   }
 
-  .note {
+  .answer {
     grid-column: second;
   }
 }

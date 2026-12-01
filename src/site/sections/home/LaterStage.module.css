@@ -1,0 +1,5 @@
+/* The stage's parts: the Widget, then what the page shows under it. */
+.parts {
+  display: grid;
+  row-gap: var(--s4);
+}

@@ -15,10 +15,11 @@
   gap: var(--s4) var(--s5);
 }
 
+/* The laptop note, small and quiet beside the button. */
 .device {
   margin: 0;
-  font-size: var(--text-note);
-  line-height: var(--text-ui--line-height);
-  letter-spacing: var(--text-ui--letter-spacing);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
   color: var(--color-ink-quiet);
 }

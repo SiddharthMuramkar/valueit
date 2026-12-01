@@ -14,6 +14,17 @@ export default {
     // a request of up to 4.5 MB.
     serverActions: { bodySizeLimit: "4mb" },
   },
+  // The share image reads these fonts from node_modules as it is drawn. They
+  // are packed beside its route whatever the build's own tracing finds; a
+  // unit test keeps this list to exactly the files the image reads.
+  outputFileTracingIncludes: {
+    "/opengraph-image": [
+      "./node_modules/@fontsource/inter/files/inter-latin-500-normal.woff",
+      "./node_modules/@fontsource/inter/files/inter-latin-600-normal.woff",
+      "./node_modules/@fontsource/inter/files/inter-latin-700-normal.woff",
+      "./node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff",
+    ],
+  },
   // Browser tests and local work enter as made-up accounts through
   // `*.standin.ts(x)` files. No other build includes them.
   turbopack: standIn

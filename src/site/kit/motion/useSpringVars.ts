@@ -120,8 +120,8 @@ class Loop implements LeadOwner {
  * before this runs. When the targets change, React writes the new targets
  * into the style attribute; in a layout effect, before paint, this writes the
  * shown values back over them and then chases the targets on one
- * requestAnimationFrame loop, with the Student's spring (560 / 31) or the
- * Chatbot's (250 / 24), until every value has settled. No React state
+ * requestAnimationFrame loop, with the Student's spring (560 / 43) or the
+ * Chatbot's (250 / 28), until every value has settled. No React state
  * changes per frame and nothing reads layout. With
  * `prefers-reduced-motion: reduce`, or `by` null, the targets are written at
  * once. A block held by a hand (see ./lead) is drawn at its target plus the

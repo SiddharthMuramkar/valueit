@@ -153,22 +153,9 @@
   font-weight: var(--font-weight-ui);
 }
 
-/* Being built: the ledger fills a row at a time, top first, after the
-   blocks have landed (see Widget.module.css and motion/arrival.ts). */
-.row:nth-child(2) {
-  --row: 2;
-}
-.row:nth-child(3) {
-  --row: 3;
-}
-.row:nth-child(4) {
-  --row: 4;
-}
-.row:nth-child(n + 5),
-.total {
-  --row: 5;
-}
-
+/* Being built: the Ledger arrives once the blocks have landed, in the one
+   fade with the totals, the "=" and the controls (see Widget.module.css and
+   motion/arrival.ts). */
 [data-build="plan"] .name,
 [data-build="plan"] .row,
 [data-build="plan"] .total {
@@ -179,19 +166,13 @@
   [data-build="landing"] .name,
   [data-build="landing"] .row,
   [data-build="landing"] .total {
-    animation: fill var(--t-base) var(--ease-out) both;
-    animation-delay: calc(
-      var(--build-n, 3) *
-      var(--stagger) +
-      var(--row, 1) *
-      35ms
-    );
+    animation: fade var(--t-base) var(--ease-out) both;
+    animation-delay: var(--landed);
   }
 
-  @keyframes fill {
+  @keyframes fade {
     from {
       opacity: 0;
-      translate: 0 0.375rem;
     }
   }
 }

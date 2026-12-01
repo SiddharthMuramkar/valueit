@@ -75,9 +75,9 @@ export type WidgetProps = {
   /** Show the title. Hidden, it still names the Widget to a screen reader. */
   showTitle?: boolean;
   /**
-   * When the Widget is built in front of the visitor: "now" lands its
-   * blocks as the page first paints (CSS only, the totals already there);
-   * "in-view" builds it, plan first, the first time it scrolls into view.
+   * When the Widget is built in front of the visitor, once: "now" the first
+   * time it is seen, at once if it is on screen as it appears; "in-view" the
+   * first time it scrolls into view, plan first.
    */
   arrival?: "never" | "in-view" | "now";
   /**
@@ -201,11 +201,7 @@ export function Widget({
   const kind = kinds[def.kind] as unknown as KindModule;
   const ledger = kind.ledger?.(picture);
   const blocks = blocksOf(picture);
-  const arrived = useArrival(rootRef, {
-    when: arrival,
-    blocks,
-    rows: ledger?.reduce((n, group) => n + group.rows.length, 0) ?? 0,
-  });
+  const arrived = useArrival(rootRef, { when: arrival, blocks });
   const build = heldBuild ?? arrived;
   const linked = useLinked();
   const studentPointsAt = usePointing(rootRef);

@@ -1,8 +1,10 @@
-// The pure parts of the kit's motion: the springs, the drag's arithmetic,
-// the order things land in, and how long the Chatbot's hand stays.
+// The kit's motion in its parts: the springs, the curves, the drag's
+// arithmetic, the order things land in, and how long the Chatbot's hand stays.
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
-import { landing, landMs, staggerMs } from "@/site/kit/motion/arrival";
+import { landing } from "@/site/kit/motion/arrival";
 import { handHoldMs } from "@/site/kit/motion/useChatbotHand";
 import { registry } from "@/site/kit/registry";
 import { dragValue, give, heldValue, snap } from "@/site/kit/sums/snap";
@@ -29,23 +31,46 @@ function run(constants: SpringConstants, from: SpringState = { x: 0, v: 0 }) {
   return { ms: (frames * 1000) / 60, peak, state };
 }
 
+/**
+ * How far past its mark a spring goes on a move from 0 to 1, as a fraction of
+ * the move: a second at 60 frames a second, without stopping where the loop
+ * would call it settled.
+ */
+function overshoot(constants: SpringConstants): number {
+  let state: SpringState = { x: 0, v: 0 };
+  let peak = 0;
+  for (let frame = 0; frame < 60; frame += 1) {
+    state = advance(state, 1, 1 / 60, constants);
+    peak = Math.max(peak, state.x);
+  }
+  return peak - 1;
+}
+
 describe("springs", () => {
-  test("the Student's spring is firm: it settles within 400 ms, a hair past", () => {
-    const { ms, peak } = run(springs.student);
+  test("the Student's spring is firm: it settles within 400 ms and passes its mark by under 0.3%", () => {
+    const { ms } = run(springs.student);
     // Within 1% of the move by 400 ms; the loop stops a little later.
     expect(settleTime(springs.student)).toBeLessThanOrEqual(0.4);
     expect(ms).toBeLessThanOrEqual(520);
-    expect(peak).toBeGreaterThan(1);
-    expect(peak).toBeLessThan(1.1);
+    // A block placed, not dropped (docs/design-spec.md §4.5).
+    expect(overshoot(springs.student)).toBeGreaterThan(0);
+    expect(overshoot(springs.student)).toBeLessThan(0.003);
   });
 
-  test("the Chatbot's spring is softer and slower, and lands with less overshoot", () => {
+  test("the Chatbot's spring is softer and slower, and also passes its mark by under 0.3%", () => {
     const student = run(springs.student);
     const chatbot = run(springs.chatbot);
     expect(chatbot.ms).toBeGreaterThan(student.ms);
-    expect(chatbot.peak - 1).toBeLessThan(student.peak - 1);
     expect(settleTime(springs.chatbot)).toBeGreaterThan(0.3);
     expect(settleTime(springs.chatbot)).toBeLessThan(0.7);
+    expect(overshoot(springs.chatbot)).toBeGreaterThan(0);
+    expect(overshoot(springs.chatbot)).toBeLessThan(0.003);
+    // Damped to 43 and 28, neither spring bounces. The Student's is now the
+    // nearer to critical damping (a damping ratio of 0.91 against 0.89), so
+    // the Chatbot's overshoot is no longer the smaller one.
+    expect(overshoot(springs.chatbot)).toBeGreaterThan(
+      overshoot(springs.student),
+    );
   });
 
   test("a long frame is cut into steps no longer than 1/240 s", () => {
@@ -66,6 +91,31 @@ describe("springs", () => {
     expect(handHoldMs).toBe(Math.round(settleTime(springs.chatbot) * 1000));
     expect(handHoldMs).toBeGreaterThanOrEqual(300);
     expect(handHoldMs).toBeLessThanOrEqual(700);
+  });
+});
+
+const repoRoot = join(import.meta.dirname, "../../../..");
+const read = (file: string) => readFileSync(join(repoRoot, file), "utf8");
+
+/** Every stylesheet and script under `folder`, from the repo root. */
+function sourceFiles(folder: string): string[] {
+  return readdirSync(join(repoRoot, folder), {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile() && /\.(?:css|tsx?)$/.test(entry.name))
+    .map((entry) => relative(repoRoot, join(entry.parentPath, entry.name)));
+}
+
+describe("curves", () => {
+  test("nothing overshoots on arrival: --ease-spring is retired, and the soft spring stays", () => {
+    // The token, or the utility Tailwind would make of it; not the soft one.
+    const spring = /(?<![\w-])(?:--)?ease-spring(?![\w-])/;
+    expect(sourceFiles("src")).toContain("src/styles/royal.css");
+    expect(
+      sourceFiles("src").filter((file) => spring.test(read(file))),
+    ).toEqual([]);
+    expect(read("src/styles/royal.css")).toMatch(/--ease-spring-soft:/);
   });
 });
 
@@ -104,25 +154,20 @@ describe("dragging a block", () => {
   });
 });
 
+// The figures are royal.css's (docs/design-spec.md §4.5, §7.11): --stagger
+// is 55 ms and --t-base, a block's landing and the one fade, 220 ms.
 describe("being built", () => {
   test("blocks land floor first, one stagger apart", () => {
-    const plan = landing(3, 5);
-    expect(plan.blocks).toEqual([0, staggerMs, 2 * staggerMs]);
+    expect(landing(3).blocks).toEqual([0, 55, 110]);
   });
 
-  test("the totals and equals follow the blocks, the ledger fills top first, the controls rise", () => {
-    const plan = landing(3, 5);
-    const lastBlock = plan.blocks.at(-1) ?? 0;
-    expect(plan.heads).toBeGreaterThan(lastBlock);
-    expect(plan.equals).toBeGreaterThan(plan.heads);
-    expect(plan.rows).toEqual([...plan.rows].sort((a, b) => a - b));
-    expect(plan.rows[0]).toBeGreaterThan(lastBlock);
-    expect(plan.controls).toBeGreaterThan(lastBlock);
+  test('the totals, the "=", the Ledger and the controls follow in one fade, once the last block has landed', () => {
+    // The third block starts at 110 ms and lands 220 ms later.
+    expect(landing(3).fade).toBe(330);
+    expect(landing(3).done).toBe(550);
   });
 
-  test("the hero's sheet is done by 700 ms", () => {
-    const plan = landing(3, 5);
-    expect(plan.done).toBeLessThanOrEqual(700);
-    expect(plan.done).toBeGreaterThanOrEqual(2 * staggerMs + landMs);
+  test("a picture one block tall is still within 440 ms", () => {
+    expect(landing(1)).toEqual({ blocks: [0], fade: 220, done: 440 });
   });
 });

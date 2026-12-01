@@ -179,26 +179,11 @@
   /* The free end of a stack: the top of a standing one, the far end of a bar. */
   --radius-block: 0.375rem;
 
-  /* Motion: curves. A damped spring lands a hair past, then settles; the soft one does not. */
+  /* Motion: curves. Nothing overshoots on arrival: it comes in on --ease-out.
+     The soft spring passes its end by 0.4%, for a block settling after
+     release. */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.9, 0.5);
-  --ease-spring: linear(
-    0,
-    0.014 1.8%,
-    0.064 4%,
-    0.16 6.8%,
-    0.382 11.8%,
-    0.626 17.3%,
-    0.774 21.3%,
-    0.883 25%,
-    0.962 28.7%,
-    1.021 33%,
-    1.055 38%,
-    1.062 44.5%,
-    1.004 70.3%,
-    0.997 92.5%,
-    1
-  );
   --ease-spring-soft: linear(
     0,
     0.015 2.3%,
@@ -364,7 +349,6 @@
 /* Browsers without linear() get a curve with the same character. */
 @supports not (transition-timing-function: linear(0, 1)) {
   :root {
-    --ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
     --ease-spring-soft: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }

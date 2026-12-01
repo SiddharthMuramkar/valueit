@@ -1,0 +1,23 @@
+.lead {
+  margin-block-start: var(--s5);
+}
+
+/* The way in, --s6 under the lead: the page's one primary button. */
+.form {
+  margin-block-start: var(--s6);
+}
+
+/* Then How access works and Privacy, side by side where they fit. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s5);
+  margin: var(--s3) 0 0;
+}
+
+/* Beside a button, a text link is as tall to press. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target);
+}

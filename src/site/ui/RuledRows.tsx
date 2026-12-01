@@ -28,6 +28,8 @@ type Props = {
   ruleBelow?: boolean;
   /** The id of the heading that names the rows. */
   labelledBy?: string;
+  /** The rows' name, where no heading names them. */
+  label?: string;
   className?: string;
 };
 
@@ -44,6 +46,7 @@ export function RuledRows({
   ruleAbove = false,
   ruleBelow = false,
   labelledBy,
+  label,
   className,
 }: Props) {
   const List = as;
@@ -52,6 +55,7 @@ export function RuledRows({
   const Value = as === "dl" ? "dd" : "span";
   return (
     <List
+      aria-label={label}
       aria-labelledby={labelledBy}
       className={cn(
         styles.rows,

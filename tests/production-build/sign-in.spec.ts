@@ -9,7 +9,7 @@ test("a Production build offers Google and no made-up accounts", async ({
   await expect(
     page.getByRole("button", { name: "Sign in with Google" }),
   ).toBeVisible();
-  await expect(page.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("button")).toHaveCount(1);
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 

@@ -1,0 +1,8 @@
+/* The Notes, one card under another. */
+.notes {
+  display: grid;
+  row-gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

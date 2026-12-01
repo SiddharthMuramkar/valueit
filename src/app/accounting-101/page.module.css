@@ -1,0 +1,44 @@
+.name {
+  display: grid;
+  row-gap: var(--s4);
+}
+
+/* A title, and under it why a Lesson cannot open yet. */
+.title {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--s1);
+}
+
+/* The next Lesson: the page's one primary button. A long title wraps inside
+   it, from its left edge. */
+.next {
+  justify-content: start;
+  text-align: start;
+}
+
+.closed {
+  color: var(--color-ink-quiet);
+}
+
+.notReady {
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+/* On a phone, as on the Course page, a title takes the row's width and its
+   tag goes under it, on the title's edge (past the number's 3ch and the 1ch
+   after it), so nothing is squeezed into a narrow column. */
+@container page (width < 40rem) {
+  .lessons > li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s2);
+  }
+
+  .lessons > li > span:last-of-type {
+    padding-inline-start: 4ch;
+    text-align: start;
+  }
+}

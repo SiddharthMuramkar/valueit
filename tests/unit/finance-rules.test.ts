@@ -1480,6 +1480,23 @@ describe("correlation, how closely pairs keep to a straight line", () => {
       }
     }
   });
+
+  test("finds 1 for ten thousand pairs on a line and 0.9683 between ten thousand xs and their squares", () => {
+    const xs = Array.from({ length: 10_000 }, (_, index) => index + 1);
+
+    expect(
+      runFinanceRule(
+        "correlation",
+        xs.flatMap((x) => [x, 2 * x + 1]),
+      ),
+    ).toBeCloseTo(1, 14);
+    expect(
+      runFinanceRule(
+        "correlation",
+        xs.flatMap((x) => [x, x * x]),
+      ),
+    ).toBeCloseTo(0.9682518884475279, 13);
+  });
 });
 
 describe("slope, the change in y for one more x", () => {
@@ -1525,6 +1542,25 @@ describe("slope, the change in y for one more x", () => {
     expect(
       runFinanceRule("slope", [1e200, 1, 2e200, 2, 3e200, 4]) / 1e-200,
     ).toBeCloseTo(1.5, 14);
+  });
+
+  test("finds 2 for ten thousand pairs on a line and 10,001, twice the xs' mean, for the squares of the xs 1 to 10,000", () => {
+    // The squares lie evenly either side of the xs' mean, so only twice the
+    // mean is left of the slope.
+    const xs = Array.from({ length: 10_000 }, (_, index) => index + 1);
+
+    expect(
+      runFinanceRule(
+        "slope",
+        xs.flatMap((x) => [x, 2 * x + 1]),
+      ),
+    ).toBeCloseTo(2, 12);
+    expect(
+      runFinanceRule(
+        "slope",
+        xs.flatMap((x) => [x, x * x]),
+      ),
+    ).toBeCloseTo(10_001, 9);
   });
 });
 
@@ -1580,6 +1616,16 @@ describe("percentile, by the inclusive method", () => {
 
     expect(amounts).toEqual([...octoberDays, 25]);
   });
+
+  test("puts the 90th percentile of the thousand amounts 1 to 1,000, given highest first, at 900.1", () => {
+    const thousand = Array.from({ length: 1_000 }, (_, index) => 1_000 - index);
+
+    expect(runFinanceRule("percentile", [...thousand, 90])).toBeCloseTo(
+      900.1,
+      12,
+    );
+    expect(runFinanceRule("percentile", [...thousand, 100])).toBe(1_000);
+  });
 });
 
 describe("pick, the amount at a position", () => {
@@ -1601,6 +1647,16 @@ describe("pick, the amount at a position", () => {
   test("picks an amount of zero or below zero as it is", () => {
     expect(runFinanceRule("pick", [0, -3, 2, 1])).toBe(0);
     expect(runFinanceRule("pick", [0, -3, 2, 2])).toBe(-3);
+  });
+
+  test("picks the first and the thousandth of a thousand amounts, and no amount past them", () => {
+    const thousand = Array.from({ length: 1_000 }, (_, index) => 10 * index);
+
+    expect(runFinanceRule("pick", [...thousand, 1])).toBe(0);
+    expect(runFinanceRule("pick", [...thousand, 1_000])).toBe(9_990);
+    expect(() => runFinanceRule("pick", [...thousand, 1_001])).toThrow(
+      "pick needs the position to be a whole number from 1 to 1000, the count of amounts.",
+    );
   });
 });
 

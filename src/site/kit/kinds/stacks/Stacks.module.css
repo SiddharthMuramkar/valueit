@@ -9,6 +9,12 @@
    shows only in the hand. --ground is the colour under the picture: the
    stage, or the page where a Widget sits on canvas.
 
+   Two stacks that balance are read off a scale (§7.3, ./Scale): standing,
+   one floor and the rules across the stage, the amounts in the gutter
+   before the first stack, the totals over the top of the scale; lying, the
+   rules across each bar and three amounts under the last. Every other
+   picture stands on its floor alone.
+
    The bars lying down are the base; standing stacks need a box of 30rem or
    more and a Widget not laid flat. */
 
@@ -43,7 +49,7 @@
   white-space: nowrap;
 }
 
-/* ---------- Lying down: one bar a stack, the floor a dotted upright. ---------- */
+/* ---------- Lying down: one bar a stack, the floor an upright. ---------- */
 
 .stage {
   --bar: 3rem;
@@ -140,14 +146,24 @@
   min-inline-size: 0;
 }
 
-/* The floor: zero on the scale, dotted. */
+/* The floor: zero on the scale, 1.5px in the edge grey, just before it. */
 .well::after {
   content: "";
   position: absolute;
   inset-block: -0.25rem;
-  inset-inline-start: calc(var(--floor) * 100% - 1px);
-  border-inline-start: 2px dotted var(--color-edge);
+  inset-inline-start: calc(var(--floor) * 100% - 1.5px);
+  border-inline-start: 1.5px solid var(--color-edge);
   pointer-events: none;
+}
+
+/* The scale standing up waits for room to stand. */
+.scale {
+  display: none;
+}
+
+/* Under the last bar, close to it. */
+.lyingScale {
+  margin-block-start: -0.75rem;
 }
 
 .block {
@@ -606,7 +622,7 @@
   }
 }
 
-/* ---------- Standing: stacks up from a dotted floor. ---------- */
+/* ---------- Standing: stacks up from one floor. ---------- */
 
 @container widget (width >= 30rem) {
   .picture[data-lay="stand"] {
@@ -631,6 +647,21 @@
       grid-template-columns: none;
       column-gap: 1.5rem;
       row-gap: 0;
+      /* The gutter the Widget keeps for the scale's amounts, where it has one. */
+      padding-inline-start: var(--scale-gutter, 0);
+    }
+
+    /* The scale over the wells: their top and bottom, from the first stack
+       to the last and through the gaps, the amounts in the gutter before. */
+    .scale {
+      display: block;
+      inset-block: var(--head-room) var(--foot-room);
+      inset-inline: var(--scale-gutter, 0) 0;
+    }
+
+    .barRules,
+    .lyingScale {
+      display: none;
     }
 
     .stage[data-equal] {
@@ -667,32 +698,9 @@
       block-size: auto;
     }
 
-    /* One row of dots a step, from the floor up: the floor is the scale. */
-    .well::before {
-      content: "";
-      position: absolute;
-      inset-block: 0 calc(var(--floor) * 100%);
-      inset-inline: 0;
-      background-image: radial-gradient(
-        circle at 50% 1.5px,
-        var(--color-dot) 1px,
-        transparent 1.5px
-      );
-      background-size: 0.75rem calc(var(--pitch) * 100%);
-      background-position: left bottom;
-      pointer-events: none;
-    }
-
-    /* Slabs count themselves, one a unit: no dots behind them. */
-    .stage:has(.slabs) .well::before {
-      content: none;
-    }
-
+    /* Standing, the scale draws the floor: one line under every stack. */
     .well::after {
-      inset-block: auto calc(var(--floor) * 100% - 1px);
-      inset-inline: -0.375rem;
-      border-inline-start: 0;
-      border-block-end: 2px dotted var(--color-edge);
+      content: none;
     }
 
     .block {
@@ -792,18 +800,6 @@
       text-align: end;
     }
 
-    /* The head's words cover the dots behind them, so they read cleanly. */
-    .head > * {
-      padding-inline-start: 0.25rem;
-      background: var(--ground, var(--color-raised));
-    }
-
-    /* Over slabs there are no dots: the counts sit on clear stage (§7.9). */
-    .stage:has(.slabs) .head > * {
-      padding-inline-start: 0;
-      background: none;
-    }
-
     .headEquals {
       display: none;
     }
@@ -890,6 +886,14 @@
     .equalsMark {
       font-size: 1.625rem;
       font-weight: 560;
+    }
+
+    /* Two stacks that balance are read off the scale: their totals and the
+       "=" sit over the top of it, on clear stage, whatever height the
+       stacks reach. */
+    .stage[data-equal] .head,
+    .stage[data-equal] .equals {
+      inset-block-end: calc(100% - var(--head-room) + 0.5rem);
     }
   }
 }

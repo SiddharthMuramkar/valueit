@@ -3,7 +3,6 @@ import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
 import { registry } from "../../registry";
 import { formatAmount } from "../../sums/format";
-import { dotStep } from "../../sums/fractions";
 import type {
   Case,
   KindModule,
@@ -42,12 +41,14 @@ function tickBase(each: SheetCase): number {
 }
 
 /**
- * Two balance sheets on one scale and one floor, heads level, each head
- * printing its own total (a bare "both" read as a broken figure). Four
- * narrow stacks: each face carries its name only, and the Ledger the groups
- * and amounts, marking shared rows "both". What differs, a buyer's price, is
- * a dashed tick from the machine's base with its amount at its end. Lying
- * down, the cases stack, zero aligned.
+ * Two balance sheets on one scale and one floor, heads level over the top of
+ * the scale, each head printing its own total (a bare "both" read as a
+ * broken figure). Four narrow stacks: each face carries its name only, and
+ * the Ledger the groups and amounts, marking shared rows "both". What
+ * differs, a buyer's price, is a dashed tick from the machine's base with its
+ * amount at its end. Lying down, the cases stack, zero aligned. The scale's
+ * amounts print once: in the gutter before the first sheet where they stand,
+ * under the last sheet's bars where they lie down.
  */
 function Machines({
   id,
@@ -79,7 +80,7 @@ function Machines({
     "": { "--floor": floorOf(frame) },
   };
   for (const each of cases) {
-    Object.assign(targets, sheetTargets(each.picture, frame, true));
+    Object.assign(targets, sheetTargets(each.picture, frame));
     for (const tick of each.aside ?? []) {
       if (!each.tickOn) continue;
       const base = layStack(
@@ -101,13 +102,10 @@ function Machines({
       aria-hidden="true"
       data-lay={lay}
       data-build={build}
-      style={vars({
-        "--floor": floorOf(frame),
-        "--pitch": dotStep(grips, span) / span,
-      })}
+      style={vars({ "--floor": floorOf(frame) })}
     >
       <div className={styles.cases}>
-        {cases.map((each) => (
+        {cases.map((each, index) => (
           <div key={each.key} className={styles.case}>
             <div className={styles.caseHead}>
               <p className={styles.caseName}>{each.name}</p>
@@ -130,8 +128,11 @@ function Machines({
               values={values}
               set={set}
               build={build}
-              headsAtTop
               namesOnly
+              figures={{
+                standing: index === 0,
+                lying: index === cases.length - 1,
+              }}
               ticks={
                 each.tickOn
                   ? (each.aside ?? []).map((tick) => ({

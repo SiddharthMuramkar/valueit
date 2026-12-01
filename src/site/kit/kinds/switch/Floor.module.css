@@ -1,16 +1,23 @@
 /* Solid blocks on one scale, for the switch, the side-by-side and the bridge.
    Sizes are fractions of the shown scale: --floor on the drawing, --o and
-   --v on each block, --top on each head. Lying down is one flag, --lie,
-   set by the root when the Widget's box is narrow or laid flat.
+   --v on each block. Lying down is one flag, --lie, set by the root when the
+   Widget's box is narrow or laid flat.
 
    A block is drawn as the stacks draw theirs (§7.2): a seam of the stage's
    colour where it meets a neighbour or the floor, a 1px edge in its series'
-   edge colour, a flat face. --ground is the colour under the picture. */
+   edge colour, a flat face. --ground is the colour under the picture.
+
+   A sheet is read off its scale (§7.3, ../stacks/Scale): standing, one floor
+   and the rules under both stacks and through the gap, the amounts in the
+   gutter before the sheet, the heads over the top of the scale; lying, the
+   rules across each bar and three amounts under the last. */
 
 .root {
   position: relative;
   block-size: 100%;
   min-inline-size: 0;
+  /* The gutter the Widget keeps for the scale's amounts, where it stands. */
+  padding-inline-start: var(--scale-gutter, 0);
 }
 
 .root[data-lay="flat"] {
@@ -62,30 +69,17 @@
   min-block-size: 0;
 }
 
-/* One row of dots a step, from the floor up: the floor is the scale. */
-.well::before {
-  content: "";
-  position: absolute;
-  inset-block: 0 calc(var(--floor) * 100%);
+/* The scale over the wells: their top and bottom, across both stacks and
+   the gap between them; it draws the floor too. */
+.scale {
+  inset-block: var(--head-room) 0;
   inset-inline: 0;
-  background-image: radial-gradient(
-    circle at 50% 1.5px,
-    var(--color-dot) 1px,
-    transparent 1.5px
-  );
-  background-size: 0.75rem calc(var(--pitch) * 100%);
-  background-position: left bottom;
-  pointer-events: none;
 }
 
-/* The floor. */
-.well::after {
-  content: "";
-  position: absolute;
-  inset-block-end: calc(var(--floor) * 100%);
-  inset-inline: -0.25rem;
-  border-block-end: 2px dotted var(--color-edge);
-  pointer-events: none;
+/* Lying down only: each bar's rules, and the amounts under the last. */
+.barRules,
+.lyingScale {
+  display: none;
 }
 
 /* A block. Standing, it meets its neighbours above and below, and its free
@@ -320,12 +314,16 @@
 }
 
 /* Just past the line's end, in the gap beside the stack, so it never
-   covers a name on a face. */
+   covers a name on a face; on a plate of the stage's colour, so a rule of
+   the scale never runs through it. */
 .offer {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: calc(100% + 0.25rem);
+  inset-inline-start: 100%;
   translate: 0 -50%;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-1);
+  background: var(--ground, var(--color-raised));
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   font-weight: var(--font-weight-strong);
@@ -466,14 +464,12 @@
   outline-offset: -1px;
 }
 
+/* Over the top of the scale, on clear stage, whatever height its stack
+   reaches. */
 .head {
   position: absolute;
   z-index: 3;
-  inset-block-end: calc(
-    (var(--floor) + var(--top)) *
-    (100% - var(--head-room)) +
-    0.5rem
-  );
+  inset-block-end: calc(100% - var(--head-room) + 0.5rem);
   inset-inline: 0;
   display: grid;
   justify-items: end;
@@ -481,13 +477,6 @@
   text-align: end;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-/* The head's words cover the dots behind them, so they read cleanly. */
-.head > * {
-  padding-inline: 0.25rem;
-  border-radius: var(--radius-1);
-  background: var(--ground, var(--color-raised));
 }
 
 .headEquals {
@@ -523,11 +512,7 @@
    totals' size and line, the mark in it 26px at 560 in quiet ink (§7.4). */
 .equals {
   position: absolute;
-  inset-block-end: calc(
-    (var(--floor) + var(--top)) *
-    (100% - var(--head-room)) +
-    0.5rem
-  );
+  inset-block-end: calc(100% - var(--head-room) + 0.5rem);
   inset-inline: 0;
   text-align: center;
   font-size: var(--text-total);
@@ -584,11 +569,6 @@
     text-align: start;
   }
 
-  .head > * {
-    padding-inline: 0;
-    background: none;
-  }
-
   .headEquals {
     display: inline;
     font-size: var(--text-lead);
@@ -611,15 +591,28 @@
     block-size: var(--target);
   }
 
-  .well::before {
+  /* The floor: zero, an upright 1.5px in the edge grey, just before it. */
+  .well::after {
+    content: "";
+    position: absolute;
+    inset-block: -0.375rem;
+    inset-inline-start: calc(var(--floor) * 100% - 1.5px);
+    border-inline-start: 1.5px solid var(--color-edge);
+    pointer-events: none;
+  }
+
+  .scale {
     display: none;
   }
 
-  .well::after {
-    inset-block: -0.375rem;
-    inset-inline: calc(var(--floor) * 100%) auto;
-    border-block-end: 0;
-    border-inline-start: 2px dotted var(--color-edge);
+  .barRules {
+    display: block;
+  }
+
+  /* Under the last bar, close to it. */
+  .lyingScale {
+    display: block;
+    margin-block-start: -0.5rem;
   }
 
   .block,

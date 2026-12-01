@@ -3,7 +3,6 @@ import { useBlockDrag } from "../../motion/useBlockDrag";
 import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
 import { formatAmount, formatSigned } from "../../sums/format";
-import { dotStep } from "../../sums/fractions";
 import type {
   Grip,
   KindModule,
@@ -14,6 +13,7 @@ import type {
   Values,
 } from "../../types";
 import { words } from "../../words";
+import { BarRules, LyingScale, StandingScale } from "../stacks/Scale";
 import styles from "./Split.module.css";
 
 const w = words["sale-split"];
@@ -95,6 +95,10 @@ type Shared = {
  * the stacks says what was lost. Below 30rem, or laid flat, the two columns
  * lie down as bars and the list goes beneath.
  *
+ * Both columns stand on one scale (§7.3): its rules run under both and
+ * through the gap between them, each rule's amount is printed, and the
+ * totals sit over the top of the scale.
+ *
  * Held for a question ("plan", or "first" with the bank's share drawn), the
  * picture keeps everything the question does not ask for: both stacks put
  * in, the totals, the order. Only the shares asked for are withheld, each a
@@ -119,8 +123,6 @@ export function SplitDrawing({
 
   const targets: Record<string, Record<`--${string}`, number>> = {
     "": { "--floor": floor },
-    "head:paid": { "--top": laid.paidTop },
-    "head:sold": { "--top": laid.soldTop },
   };
   for (const each of laid.shares) {
     for (const piece of [each.paidIn, each.slot, each.fill, each.hole]) {
@@ -151,16 +153,16 @@ export function SplitDrawing({
         className={styles.stage}
         aria-hidden="true"
         data-lit={lit.size > 0 || undefined}
-        style={vars({
-          "--floor": floor,
-          "--pitch": dotStep(grips, span) / span,
-        })}
+        style={vars({ "--floor": floor })}
       >
+        {lay === "flat" ? null : (
+          <StandingScale frame={scale} className={styles.scale} />
+        )}
         <Column
           springKey="head:paid"
           name={w.paidIn}
           total={totalPaid}
-          top={laid.paidTop}
+          frame={scale}
         >
           {(wellRef) =>
             laid.shares.map(({ share, paidIn, ends }) => (
@@ -180,7 +182,7 @@ export function SplitDrawing({
           springKey="head:sold"
           name={w.soldFor}
           total={picture.whole.value}
-          top={laid.soldTop}
+          frame={scale}
           sale
         >
           {(wellRef) =>
@@ -204,6 +206,7 @@ export function SplitDrawing({
             )
           }
         </Column>
+        <LyingScale frame={scale} className={styles.lyingScale} />
         <ol className={styles.ends}>
           {laid.shares.map(({ share, slot, last, short }, index) => (
             <li
@@ -278,29 +281,27 @@ function Column({
   springKey,
   name,
   total,
-  top,
+  frame,
   sale = false,
   children,
 }: {
   springKey: string;
   name: string;
   total: number;
-  top: number;
+  /** The scale the column stands on, for its rules lying down. */
+  frame: { max: number; min: number };
   sale?: boolean;
   children: (wellRef: RefObject<HTMLDivElement | null>) => ReactNode;
 }) {
   const wellRef = useRef<HTMLDivElement>(null);
   return (
     <div className={styles.column} data-sale={sale || undefined}>
-      <div
-        className={styles.head}
-        data-spring={springKey}
-        style={vars({ "--top": top })}
-      >
+      <div className={styles.head} data-spring={springKey}>
         <span className={styles.headName}>{name}</span>
         <strong className={styles.total}>{formatAmount(total)}</strong>
       </div>
       <div ref={wellRef} className={styles.well}>
+        <BarRules frame={frame} className={styles.barRules} />
         {children(wellRef)}
       </div>
     </div>

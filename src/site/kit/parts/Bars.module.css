@@ -109,13 +109,14 @@
   block-size: 0.75rem;
 }
 
-/* The zero line: everything to its right is above zero. */
+/* The zero line, 1.5px in the edge grey (§7.3): everything to its right is
+   above zero. */
 .track::before {
   content: "";
   position: absolute;
   inset-block: -0.25rem;
-  inset-inline-start: calc(var(--floor) * 100%);
-  border-inline-start: 1px dotted var(--color-edge);
+  inset-inline-start: calc(var(--floor) * 100% - 0.75px);
+  border-inline-start: 1.5px solid var(--color-edge);
 }
 
 .track[data-empty]::before {

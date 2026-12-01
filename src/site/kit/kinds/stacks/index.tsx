@@ -9,7 +9,6 @@ import {
   formatSigned,
   unitWord,
 } from "../../sums/format";
-import { dotStep } from "../../sums/fractions";
 import type {
   Amount,
   Grip,
@@ -24,16 +23,18 @@ import type {
 } from "../../types";
 import { words } from "../../words";
 import { floorOf, type LaidStack, layStack, type Placed } from "./layout";
+import { BarRules, LyingScale, StandingScale } from "./Scale";
 import styles from "./Stacks.module.css";
 
 type Shared = {
+  scale: { max: number; min: number };
   span: number;
   unit: Unit;
   lit: ReadonlySet<string>;
   grips: Readonly<Record<string, Grip>>;
   values: Values;
   set: (key: string, value: number, by: MovedBy) => void;
-  /** Faces carry names; amounts live on the ledger. */
+  /** Faces carry names: amounts are read off the rules and the ledger. */
   ledgered: boolean;
   /** Who moved the Widget last: the Chatbot's moves count the totals. */
   lastBy: MovedBy | null;
@@ -43,11 +44,17 @@ type Shared = {
 type Side = "start" | "end";
 
 /**
- * Stacks of blocks on one scale, standing on a dotted floor: each block a
- * flat face with a hairline edge, named; a total over each stack; an equals
- * mark between two that balance. A negative amount is a hole beside the sunk
+ * Stacks of blocks on one scale, standing on one floor: each block a flat
+ * face with a hairline edge, named; a total over each stack; an equals mark
+ * between two that balance. A negative amount is a hole beside the sunk
  * base, never a solid block. Below 30rem of the Widget's box, or when laid
  * flat, the stacks lie down as bars on the same scale.
+ *
+ * Where the faces carry names and the Ledger the figures (two stacks that
+ * balance), the picture is read off its scale (§7.3): rules at a few round
+ * amounts, each printed, and the totals over them at the top of the scale.
+ * Where each face prints its own figure, or slabs count themselves, the
+ * floor alone.
  */
 export function StacksDrawing({
   picture,
@@ -83,6 +90,7 @@ export function StacksDrawing({
 
   const equal = picture.equal && laid.length === 2;
   const shared: Shared = {
+    scale,
     span,
     unit,
     lit,
@@ -112,12 +120,11 @@ export function StacksDrawing({
         data-sole={
           laid.every(({ stack }) => stack.amounts.length === 1) || undefined
         }
-        style={vars({
-          "--floor": floor,
-          "--count": laid.length,
-          "--pitch": scale.max > 0 ? dotStep(grips, span) / scale.max : 1,
-        })}
+        style={vars({ "--floor": floor, "--count": laid.length })}
       >
+        {flat ? null : (
+          <StandingScale frame={scale} rules={equal} className={styles.scale} />
+        )}
         {laid.map(({ stack, at }, index) => (
           <Fragment key={stack.key}>
             {index === 1 && equal ? (
@@ -141,6 +148,9 @@ export function StacksDrawing({
             />
           </Fragment>
         ))}
+        {equal ? (
+          <LyingScale frame={scale} className={styles.lyingScale} />
+        ) : null}
       </div>
       <Said picture={picture} equal={equal} unit={unit} />
     </div>
@@ -226,6 +236,9 @@ function Column({
         </span>
       </div>
       <div ref={wellRef} className={styles.well}>
+        {shared.ledgered ? (
+          <BarRules frame={shared.scale} className={styles.barRules} />
+        ) : null}
         {stack.amounts.map((amount, index) => (
           <Block
             key={amount.key}

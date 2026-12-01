@@ -60,6 +60,14 @@ export type Lay = "stand" | "flat";
 /** Control values by control key. A switch holds 0 or 1. */
 export type Values = Readonly<Record<string, number>>;
 
+/**
+ * What the page knows that no control moves, as lists of numbers by key:
+ * such as the Lessons of each Topic whose Lesson Plan is written. The page
+ * reads it on the server, where the files are, and hands it to the model, so
+ * the browser draws the same picture without reading them.
+ */
+export type Given = Readonly<Record<string, readonly number[]>>;
+
 export type ControlDef = {
   key: string;
   /** What the control is called beside it. */
@@ -107,10 +115,11 @@ export type Stack = {
   /** Not real yet: drawn as a dashed plan, such as a provisional Topic. */
   plan?: boolean;
   /**
-   * Drawn as one slab per unit, such as one per Lesson; the first `marked`
-   * slabs from the floor carry an ink top, such as Lessons with a Plan.
+   * Drawn as one slab per unit, such as one per Lesson; the slabs `marked`
+   * names, counted from 1 at the floor, carry an ink top, such as Lessons
+   * with a Plan.
    */
-  slabs?: { marked: number };
+  slabs?: { marked: readonly number[] };
   /** Words before the total, such as "about" for a provisional count. */
   totalNote?: string;
 };
@@ -231,8 +240,11 @@ export type WidgetDefOf<K extends Kind> = {
    */
   aspect: { wide: number; narrow?: number };
   controls: readonly ControlDef[];
-  /** Pure: the picture at these values. Works every figure out with the finance rules. */
-  model: (values: Values) => PictureOf<K>;
+  /**
+   * Pure: the picture at these values, and at what the page gives it.
+   * Works every figure out with the finance rules.
+   */
+  model: (values: Values, given?: Given) => PictureOf<K>;
   /** For the Lesson 1 Widgets: the Plan's Widget brief and every figure by the Plan's names. */
   plan?: {
     brief: string;

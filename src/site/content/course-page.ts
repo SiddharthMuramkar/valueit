@@ -1,15 +1,18 @@
-// The Course page's own words. The Topics, their counts and Accounting 101's
-// Lesson titles come from course.ts; what is open comes from status.ts.
+// The Course page's own words. The Topics, their counts and their Lesson
+// titles come from course.ts; what is open comes from status.ts.
 
 export const coursePage = {
   h1: "The Course",
   lead: "Five Topics, each a run of Lessons, all in a fixed order. A Lesson is planned as one sitting of about 25 minutes.",
-  /** Follows the date and status.line in the opening status line. */
-  /** A no-break space ties "Lesson" to its "1" so a narrow line never strands the number. */
-  statusAfter: "Lesson 1's Lesson Plan is written. No Lesson is open yet.",
+  /**
+   * Follows the date and status.line in the opening status line. Which Lesson
+   * Plans are written is read from docs/lesson-plans/ and marked on each
+   * Lesson below, so this says nothing that goes stale as Plans are written.
+   */
+  statusAfter:
+    "A Lesson whose Lesson Plan is written says so below. No Lesson is open yet.",
+  /** Accounting 101's own line, after its about. */
   accounting101: {
-    about:
-      "Reading a company's accounts: what it owns, owes and earns, and where its cash went.",
     example:
       "The teaching example is Maya's coffee cart, a made-up company. Real companies are planned from Lesson 4.",
   },
@@ -25,10 +28,16 @@ export const coursePage = {
   },
   /** Said under a Topic's name, by Topic key. */
   topicAbout: {
+    "accounting-101":
+      "Reading a company's accounts: what it owns, owes and earns, and where its cash went.",
+    "statistics-for-finance":
+      "Making sense of data about markets: samples, averages and spread, how two things move together, and chance.",
+    "fundamentals-of-finance":
+      "The ideas every valuation rests on: risk, money now against money later, and what bonds, shares and options are worth.",
     "portfolio-management":
       "About choosing a way of investing, not about building a portfolio.",
   },
-  total: "About 137 Lessons planned",
+  total: "About 138 Lessons planned",
   order:
     "The Course follows the order of Aswath Damodaran's Classes and teaches in its own words.",
   sampleLink: "Go through a sample Lesson",

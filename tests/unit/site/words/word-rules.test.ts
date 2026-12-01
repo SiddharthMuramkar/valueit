@@ -72,7 +72,7 @@ describe("sentences the rules let through", () => {
     "Each Lesson follows one Lesson Plan.",
     "The Chatbot builds each Widget live from Building blocks.",
     "A Test intuition has four answers and one right.",
-    "Five Topics, about 137 Lessons, near 55 hours.",
+    "Five Topics, about 138 Lessons, near 55 hours.",
     "The colour of the block, its size and its centre.",
     "Profit against cash.",
     "Lessons need a laptop, or an iPad held sideways.",

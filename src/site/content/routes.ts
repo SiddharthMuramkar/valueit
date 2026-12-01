@@ -48,7 +48,7 @@ export const routes: readonly SiteRoute[] = [
     nav: "The Course",
     title: "The Course",
     description:
-      "Five Topics in a fixed order, from Accounting 101 to Portfolio Management. Accounting 101's twelve Lessons are fixed; the rest are provisional.",
+      "Five Topics in a fixed order, from Accounting 101 to Portfolio Management. The first three have their Lesson titles set; the last two are provisional.",
   },
   {
     key: "about",

@@ -6,6 +6,7 @@ import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
 import { writtenDate } from "@/site/ui/written-date";
 import styles from "./CourseOpening.module.css";
+import { writtenLessonsByTopic } from "./written-lessons";
 
 /** The h1, the lead, the dated status line, then the Course to scale. */
 export function CourseOpening() {
@@ -27,6 +28,7 @@ export function CourseOpening() {
       </div>
       <Widget
         id="course-scale"
+        given={writtenLessonsByTopic()}
         headingLevel={2}
         showTitle={false}
         arrival="in-view"

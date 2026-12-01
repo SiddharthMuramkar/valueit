@@ -1,3 +1,5 @@
+import type { TopicKey } from "@/course/course";
+
 /**
  * The one place that says what is open.
  *
@@ -10,8 +12,11 @@ export const status: {
   asOf: string;
   line: string;
   signInHref: string | null;
-  /** Accounting 101 Lesson numbers an invited Student can take today. */
-  lessonsOpen: readonly number[];
+  /**
+   * The Lessons an invited Student can take today, each by its Topic and its
+   * number in that Topic, in the Course's order.
+   */
+  lessonsOpen: readonly { topic: TopicKey; lesson: number }[];
 } = {
   asOf: "2026-11-30",
   line: "Opening, by invitation.",

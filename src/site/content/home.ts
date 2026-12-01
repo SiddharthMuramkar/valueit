@@ -16,7 +16,7 @@ export const home = {
       down: "Both sides shrank by {change}, to {total}. Left for Maya, the blue block, did not move.",
     },
     facts: [
-      "Five Topics planned, about 137 Lessons",
+      "Five Topics planned, about 138 Lessons",
       "About 25 minutes a Lesson",
       "One idea at a time",
       "Opening, by invitation",
@@ -129,7 +129,7 @@ export const home = {
   course: {
     h2: "Five Topics, to scale.",
     sentence:
-      "One block is one Lesson of about 25 minutes. Accounting 101 has 12. The other four Topics are provisional, and no Lesson is open yet.",
+      "One block is one Lesson of about 25 minutes. Accounting 101 has 12, Statistics for Finance 19 and Fundamentals of Finance 16. The last two Topics are provisional, and no Lesson is open yet.",
     link: "See the Course",
   },
 

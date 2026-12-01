@@ -338,14 +338,20 @@ function Block({
 }
 
 /** One slab a unit, such as one a Lesson; the marked ones carry an ink top. */
-function Slabs({ count, marked }: { count: number; marked: number }) {
+function Slabs({
+  count,
+  marked,
+}: {
+  count: number;
+  marked: readonly number[];
+}) {
   return (
     <span className={styles.slabs}>
       {Array.from({ length: count }, (_, n) => n + 1).map((n) => (
         <span
           key={n}
           className={styles.slab}
-          data-marked={n <= marked || undefined}
+          data-marked={marked.includes(n) || undefined}
         />
       ))}
     </span>

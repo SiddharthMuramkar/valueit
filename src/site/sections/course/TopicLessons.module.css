@@ -38,22 +38,24 @@
   color: var(--color-ink-quiet);
 }
 
-/* Lesson 1's row: its title and state on one line, and its minutes bar on
-   a line of its own under the title, as wide as the title and state
-   together. The label's boxes step aside (display: contents) so their parts
-   sit on the row's grid: number, title, state; then the bar. */
-.lessons > li:first-child {
+/* Lesson 1's row in a Topic that puts something under it (Accounting 101's
+   minutes bar): its title and state on one line, and the bar on a line of
+   its own under the title, as wide as the title and state together. The
+   label's boxes step aside (display: contents) so their parts sit on the
+   row's grid: number, title, state; then the bar. Other Topics' first rows
+   are ruled like the rest. */
+.underFirst > li:first-child {
   grid-template-columns: 3ch minmax(0, 1fr) auto;
   column-gap: 1ch;
 }
 
-.lessons > li:first-child > span:last-of-type {
+.underFirst > li:first-child > span:last-of-type {
   grid-column: 3;
   grid-row: 1;
   padding-inline-start: calc(var(--s5) - 1ch);
 }
 
-.lessons > li:first-child > div {
+.underFirst > li:first-child > div {
   grid-column: 2 / -1;
   grid-row: 2;
 }
@@ -71,28 +73,28 @@
     text-align: start;
   }
 
-  .lessons > li:first-child {
+  .underFirst > li:first-child {
     grid-template-columns: 3ch minmax(0, 1fr);
   }
 
-  .lessons > li:first-child > span:last-of-type {
+  .underFirst > li:first-child > span:last-of-type {
     grid-column: 2;
     grid-row: 2;
     padding-inline-start: 0;
   }
 
-  .lessons > li:first-child > div {
+  .underFirst > li:first-child > div {
     grid-column: 2;
     grid-row: 3;
   }
 }
 
-.lessons > li:first-child > span:first-child,
-.lessons > li:first-child > span:first-child > span:last-of-type {
+.underFirst > li:first-child > span:first-child,
+.underFirst > li:first-child > span:first-child > span:last-of-type {
   display: contents;
 }
 
-.lessons > li:first-child > span:first-child > span:first-child {
+.underFirst > li:first-child > span:first-child > span:first-child {
   grid-column: 1;
   grid-row: 1;
 }

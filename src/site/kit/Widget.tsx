@@ -36,6 +36,7 @@ import type {
   BuildPhase,
   Change,
   ControlDef,
+  Given,
   KindModule,
   Lay,
   MovedBy,
@@ -56,6 +57,11 @@ export type WidgetProps = {
   controls?: readonly string[];
   /** Starting values for some controls, snapped onto them. The Plan's by default. */
   start?: Readonly<Record<string, number>>;
+  /**
+   * What the page read on the server for the model, such as the Course's
+   * written Lesson Plans. Plain data, so it crosses to the browser as it is.
+   */
+  given?: Given;
   /** Say in the Widget's head that it is a sample set up for the page, with Reset beside it. */
   sample?: boolean;
   /**
@@ -117,6 +123,7 @@ function reachOf(
   def: WidgetDef,
   shown: readonly ControlDef[],
   start: Values,
+  given: Given | undefined,
 ): { max: number; min: number } {
   const whole = { max: def.scaleMax, min: def.scaleMin };
   if (def.kind !== "stacks") return whole;
@@ -130,7 +137,7 @@ function reachOf(
   let max = 0;
   let min = 0;
   for (const values of corners) {
-    const picture = def.model(values);
+    const picture = def.model(values, given);
     if (picture.kind !== "stacks") return whole;
     for (const stack of picture.stacks) {
       let top = 0;
@@ -156,6 +163,7 @@ export function Widget({
   ref,
   controls,
   start,
+  given,
   sample = false,
   sampleNote = "full",
   reset: offerReset = sample,
@@ -175,11 +183,11 @@ export function Widget({
     : def.controls;
   const initial = startingValues(def.controls, start);
   const scale = controls
-    ? reachOf(def, shown, initial)
+    ? reachOf(def, shown, initial, given)
     : { max: def.scaleMax, min: def.scaleMin };
   const [state, dispatch] = useReducer(widgetReducer, initial, startState);
   const rootRef = useRef<HTMLElement>(null);
-  const picture = def.model(state.values);
+  const picture = def.model(state.values, given);
   const kind = kinds[def.kind] as unknown as KindModule;
   const ledger = kind.ledger?.(picture);
   const blocks = blocksOf(picture);
@@ -251,7 +259,7 @@ export function Widget({
     };
   }, [holding, release]);
 
-  const before = state.before ? def.model(state.before) : null;
+  const before = state.before ? def.model(state.before, given) : null;
   const changed = changedKeys(before, picture);
   const lit = resolveLit(def, state.values, [
     ...state.lit,

@@ -62,7 +62,14 @@ export const sampleCalls: Readonly<Record<string, readonly unknown[][]>> = {
     ["privacy"],
   ],
   "src/site/content/status.ts#accessButtonFor": [[null], ["/sign-in"]],
-  "src/site/content/course.ts#isLessonOpen": [[1], [12]],
+  "src/site/content/course.ts#isLessonOpen": [
+    ["accounting-101", 1],
+    ["fundamentals-of-finance", 16],
+  ],
+  "src/site/content/course.ts#isLessonOpenIn": [
+    [[], "accounting-101", 1],
+    [[{ topic: "accounting-101", lesson: 1 }], "statistics-for-finance", 1],
+  ],
   "src/site/kit/words.ts#words.chatbotSet": [["the bank loan", "8,000"]],
   "src/site/kit/words.ts#words.figure": [["Owns", "14,000"]],
   "src/site/kit/words.ts#words.announcement": [

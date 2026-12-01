@@ -7,7 +7,7 @@ import styles from "./ProvisionalTopics.module.css";
 
 const about: Readonly<Record<string, string>> = coursePage.topicAbout;
 
-/** The four Topics after Accounting 101, as dashed plans, then the total. */
+/** The Topics whose Lesson titles are not set yet, as dashed plans, then the total. */
 export function ProvisionalTopics() {
   const provisional = topics.filter((topic) => topic.provisional);
   return (

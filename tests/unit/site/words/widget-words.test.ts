@@ -3,14 +3,25 @@
 // visitor-words.test.ts reads; this reads them again as the registry and the
 // kind renderers put them together: titles, control labels and choices,
 // amount and stack names, ledger rows and the figures read out after a change,
-// at the starting values and at both ends of every control.
+// at the starting values and at both ends of every control, and with each
+// sample of what a page hands the Widget besides its controls.
 
 import { describe, expect, test } from "vitest";
+import { topics } from "@/site/content/course";
 import { kinds } from "@/site/kit/kinds";
 import { registry } from "@/site/kit/registry";
 import { startValues } from "@/site/kit/sums/links";
-import type { KindModule, Picture, Values, WidgetDef } from "@/site/kit/types";
+import type {
+  Given,
+  KindModule,
+  Picture,
+  Values,
+  WidgetDef,
+  WidgetId,
+} from "@/site/kit/types";
 import { widgetIds } from "@/site/kit/types";
+import { words } from "@/site/kit/words";
+import { writtenLessonsByTopic } from "@/site/sections/course/written-lessons";
 import { wordProblems } from "./word-rules";
 
 /** Keys whose strings name code, never words a visitor reads. */
@@ -39,9 +50,32 @@ function valueSets(def: WidgetDef): Values[] {
   ];
 }
 
+/**
+ * What a page may hand a Widget besides its controls, by Widget; each entry
+ * is one `given`, and every Widget is read with none as well. The Course to
+ * scale is handed the Lessons whose Lesson Plan is written, and its sentence
+ * for a screen reader names them only when some are: so it is read with the
+ * Plans on disk as the pages read them, with a few in two Topics, and with
+ * every Lesson of every Topic that has titles, whatever is on disk today.
+ */
+const givens: Partial<Record<WidgetId, readonly Given[]>> = {
+  "course-scale": [
+    writtenLessonsByTopic(),
+    { "accounting-101": [1], "statistics-for-finance": [3, 4] },
+    Object.fromEntries(
+      topics.map((topic) => [
+        topic.key,
+        topic.lessons.map((_, index) => index + 1),
+      ]),
+    ),
+  ],
+};
+
 function shownBy(def: WidgetDef): string[] {
   const kind = kinds[def.kind] as KindModule;
-  const pictures: Picture[] = valueSets(def).map((values) => def.model(values));
+  const pictures: Picture[] = [undefined, ...(givens[def.id] ?? [])].flatMap(
+    (given) => valueSets(def).map((values) => def.model(values, given)),
+  );
   return [
     def.title,
     ...def.controls.flatMap(({ label, phrase, options }) => [
@@ -69,4 +103,13 @@ describe.each(widgetIds)("the %s Widget", (id) => {
     );
     expect(failures, "Rewrite it in src/site/kit/words.ts").toEqual([]);
   });
+});
+
+test("the Course to scale is read whole, its written Lesson Plans and all", () => {
+  const said = shownBy(registry["course-scale"]).filter((text) =>
+    text.includes(words["course-scale"].written),
+  );
+  // At least the two fixed samples above; the Plans on disk add one when
+  // any is written.
+  expect(said.length).toBeGreaterThanOrEqual(2);
 });

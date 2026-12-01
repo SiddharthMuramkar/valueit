@@ -2,8 +2,9 @@
 // tickets (#42, #47, #48) state, written out so a reader can check them.
 
 import { describe, expect, test } from "vitest";
+import { topics } from "@/site/content/course";
 import type { StacksPicture } from "@/site/kit/types";
-import { amount, pictureOf } from "./helpers";
+import { amount, def, pictureOf } from "./helpers";
 
 function totals(picture: StacksPicture) {
   return picture.stacks.map((stack) => stack.total);
@@ -198,7 +199,7 @@ describe("two carts, two machines (W6)", () => {
 });
 
 describe("the Course and a Lesson, to scale", () => {
-  test("the five Topics hold 12, 18, 16, 49 and 42 Lessons: 137 in all", () => {
+  test("the five Topics hold 12, 19, 16, 49 and 42 Lessons: 138 in all", () => {
     const picture = pictureOf("course-scale") as StacksPicture;
     expect(picture.stacks.map((stack) => stack.name)).toEqual([
       "Accounting 101",
@@ -207,15 +208,53 @@ describe("the Course and a Lesson, to scale", () => {
       "Corporate Finance and Valuation",
       "Portfolio Management",
     ]);
-    expect(totals(picture)).toEqual([12, 18, 16, 49, 42]);
-    expect(picture.sum?.value).toBe(137);
+    expect(totals(picture)).toEqual([12, 19, 16, 49, 42]);
+    expect(picture.sum?.value).toBe(138);
     expect(picture.stacks.map((stack) => stack.note)).toEqual([
+      undefined,
+      undefined,
       undefined,
       "provisional",
       "provisional",
-      "provisional",
-      "provisional",
     ]);
+    expect(picture.said).toBe(
+      "The Course to scale, one block per Lesson. Accounting 101, 12. Statistics for Finance, 19. Fundamentals of Finance, 16. Corporate Finance and Valuation, about 49. Portfolio Management, about 42. No Lesson is open yet.",
+    );
+  });
+
+  test("marks the slabs of whichever Lessons have a written Lesson Plan, in each fixed Topic, and says how many of its count", () => {
+    const written = {
+      "accounting-101": [1, 3],
+      "statistics-for-finance": [3],
+      "fundamentals-of-finance": [],
+      "portfolio-management": [1],
+    };
+    const picture = def("course-scale").model({}, written) as StacksPicture;
+    expect(picture.stacks.map((stack) => stack.slabs?.marked)).toEqual([
+      [1, 3],
+      [3],
+      [],
+      undefined,
+      undefined,
+    ]);
+    // A Topic's Lesson count is "Accounting 101, 12."; its written Plans are
+    // a count of that count, so neither reads as the other or as a Lesson.
+    expect(picture.said).toBe(
+      "The Course to scale, one block per Lesson. Accounting 101, 12. Statistics for Finance, 19. Fundamentals of Finance, 16. Corporate Finance and Valuation, about 49. Portfolio Management, about 42. Lessons with a written Lesson Plan: Accounting 101, 2 of 12. Statistics for Finance, 1 of 19. No Lesson is open yet.",
+    );
+  });
+
+  test("with every Lesson of the fixed Topics written, says each Topic is written in full", () => {
+    const every = Object.fromEntries(
+      topics.map((topic) => [
+        topic.key,
+        topic.lessons.map((_, index) => index + 1),
+      ]),
+    );
+    const picture = def("course-scale").model({}, every) as StacksPicture;
+    expect(picture.said).toContain(
+      "Lessons with a written Lesson Plan: Accounting 101, 12 of 12. Statistics for Finance, 19 of 19. Fundamentals of Finance, 16 of 16. No Lesson is open yet.",
+    );
   });
 
   test("Lesson 1 is about 25 minutes over its five ideas, the first on the floor", () => {

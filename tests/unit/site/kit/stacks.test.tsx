@@ -3,11 +3,13 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { topics } from "@/site/content/course";
 import { stacksLedger } from "@/site/kit/kinds/stacks";
 import { layStack } from "@/site/kit/kinds/stacks/layout";
 import { ZeroSheet } from "@/site/kit/kinds/stacks/ZeroSheet";
 import { widgetIds } from "@/site/kit/types";
 import { Widget } from "@/site/kit/Widget";
+import { writtenLessonsByTopic } from "@/site/sections/course/written-lessons";
 import { pictureOf } from "./helpers";
 
 describe("layStack", () => {
@@ -102,12 +104,29 @@ describe("drawing", () => {
     );
   });
 
-  test("the Course: one slab a Lesson, Lesson 1 marked, provisional Topics dashed", () => {
-    const markup = renderToStaticMarkup(<Widget id="course-scale" />);
-    expect(markup.match(/class="[^"]*slab[^s"]*"/g)).toHaveLength(12);
-    expect(markup.match(/data-marked/g)).toHaveLength(1);
-    expect(markup.match(/data-plan/g)).toHaveLength(4);
+  test("the Course: one slab a Lesson of each fixed Topic, each written Lesson Plan's marked, provisional Topics dashed", () => {
+    // Read from the Plans on disk, as the pages read them, so the test does
+    // not need changing each time a Lesson Plan is written.
+    const written = writtenLessonsByTopic();
+    const fixed = topics.filter((topic) => !topic.provisional);
+    const markup = renderToStaticMarkup(
+      <Widget id="course-scale" given={written} />,
+    );
+    expect(markup.match(/class="[^"]*slab[^s"]*"/g)).toHaveLength(
+      fixed.reduce((sum, topic) => sum + topic.lessonCount, 0),
+    );
+    expect(markup.match(/data-marked/g) ?? []).toHaveLength(
+      fixed.reduce((sum, topic) => sum + written[topic.key].length, 0),
+    );
+    expect(written["accounting-101"]).toContain(1);
+    expect(markup.match(/data-plan/g)).toHaveLength(2);
     expect(markup).toContain("about");
+  });
+
+  test("the Course with nothing given marks no slab", () => {
+    const markup = renderToStaticMarkup(<Widget id="course-scale" />);
+    expect(markup).not.toContain("data-marked");
+    expect(markup).not.toContain("with a written Lesson Plan");
   });
 
   test("the 404's sheet: two empty plans, 0 = 0, named for a screen reader", () => {

@@ -2,6 +2,7 @@ import { home } from "@/site/content/home";
 import { route } from "@/site/content/routes";
 import { shared } from "@/site/content/shared";
 import { Widget } from "@/site/kit/Widget";
+import { writtenLessonsByTopic } from "@/site/sections/course/written-lessons";
 import { Heading } from "@/site/ui/Heading";
 import { Prose } from "@/site/ui/Prose";
 import { Section } from "@/site/ui/Section";
@@ -10,8 +11,9 @@ import styles from "./CourseScale.module.css";
 
 /**
  * §6. The Course to scale: one block a Lesson, Accounting 101 first, the
- * provisional Topics as plans. Nothing is open; nothing moves but the
- * landing when it first comes into view.
+ * provisional Topics as plans, each written Lesson Plan's block marked.
+ * Nothing is open; nothing moves but the landing when it first comes into
+ * view.
  */
 export function CourseScale() {
   return (
@@ -31,6 +33,7 @@ export function CourseScale() {
       </div>
       <Widget
         id="course-scale"
+        given={writtenLessonsByTopic()}
         arrival="in-view"
         headingLevel={3}
         showTitle={false}

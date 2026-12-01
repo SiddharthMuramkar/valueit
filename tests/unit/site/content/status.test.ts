@@ -2,6 +2,7 @@
 // both states of src/site/content/status.ts.
 
 import { expect, test } from "vitest";
+import { topics } from "@/site/content/course";
 import { route } from "@/site/content/routes";
 import {
   accessButton,
@@ -40,12 +41,14 @@ test("the status date is a real day", () => {
   expect(Number.isNaN(Date.parse(status.asOf))).toBe(false);
 });
 
-test("open Lessons are Accounting 101 Lesson numbers, in order, once each", () => {
-  const open = [...status.lessonsOpen];
-  for (const lesson of open) {
+test("open Lessons are Lessons of a Topic with titles, in the Course's order, once each", () => {
+  const place = status.lessonsOpen.map(({ topic, lesson }) => {
+    const at = topics.findIndex((each) => each.key === topic);
+    expect(at, topic).toBeGreaterThanOrEqual(0);
     expect(Number.isInteger(lesson)).toBe(true);
     expect(lesson).toBeGreaterThanOrEqual(1);
-    expect(lesson).toBeLessThanOrEqual(12);
-  }
-  expect(open).toEqual([...new Set(open)].sort((a, b) => a - b));
+    expect(lesson).toBeLessThanOrEqual(topics[at].lessons.length);
+    return at * 1_000 + lesson;
+  });
+  expect(place).toEqual([...new Set(place)].sort((a, b) => a - b));
 });

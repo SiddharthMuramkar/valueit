@@ -2,9 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import AboutPage from "@/app/(site)/about/page";
 import { about } from "@/site/content/about";
+import { topics } from "@/site/content/course";
 import { shared } from "@/site/content/shared";
 import { status } from "@/site/content/status";
 import { lessonPlansWritten } from "@/site/sections/about/lesson-plans-written";
+import { writtenLessons } from "@/site/sections/course/written-lessons";
 
 const html = renderToStaticMarkup(<AboutPage />);
 const text = html
@@ -27,8 +29,15 @@ test("the body leaves the independence sentence to the footer", () => {
 });
 
 test("the colophon takes its figures from the content modules", () => {
-  expect(lessonPlansWritten()).toBe(1);
-  expect(text).toContain(`|${about.colophon.plansWritten}|1|`);
+  // Counted from the Plans on disk, Topic by Topic, so the test does not
+  // need changing each time a Lesson Plan is written.
+  const written = topics.reduce(
+    (sum, topic) => sum + writtenLessons(topic.key).length,
+    0,
+  );
+  expect(writtenLessons("accounting-101")).toContain(1);
+  expect(lessonPlansWritten()).toBe(written);
+  expect(text).toContain(`|${about.colophon.plansWritten}|${written}|`);
   expect(text).toContain(
     `|${about.colophon.lessonsOpen}|${status.lessonsOpen.length}|`,
   );

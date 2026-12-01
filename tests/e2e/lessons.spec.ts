@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { expect, type Page } from "@playwright/test";
 import { topics } from "../../src/course/course";
-import { publishPlan } from "../../src/lesson-plans/published-plans";
+import {
+  lessonsWithPlans,
+  publishPlan,
+} from "../../src/lesson-plans/published-plans";
 import { enterAs, rowOf, stateOf, test } from "./made-up-people";
 
 test.skip(
@@ -208,6 +211,63 @@ test("the Topic page leads to every Topic that has Lessons, beside the one list 
     named.getByRole("link", { name: "Accounting 101" }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("list", { name: "Lessons" })).toHaveCount(1);
+});
+
+test("a Student sees every Lesson of the later Topics with titles closed, and not ready until its Plan is published", async ({
+  page,
+}) => {
+  // Lessons open in the Course's order, so none of these opens before the
+  // whole of Accounting 101 is finished, whichever of their Plans are
+  // published. Which are is read from the test copy, not counted here.
+  const later = topics.filter(
+    ({ key, lessons }) => key !== "accounting-101" && lessons.length,
+  );
+  expect(later.map(({ key }) => key)).toEqual(
+    expect.arrayContaining([
+      "statistics-for-finance",
+      "fundamentals-of-finance",
+    ]),
+  );
+  await enterAs(page, "student@example.test");
+
+  for (const topic of later) {
+    const published = await lessonsWithPlans(topic.key);
+    await page.goto(`/${topic.key}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      topic.name,
+    );
+    await expect(
+      page.getByRole("navigation", { name: "Topics" }).getByRole("link", {
+        name: topic.name,
+      }),
+    ).toHaveAttribute("aria-current", "page");
+
+    const listed = page
+      .getByRole("list", { name: "Lessons" })
+      .getByRole("listitem");
+    await expect(listed).toHaveCount(topic.lessons.length);
+    await expect(listed).toContainText([...topic.lessons]);
+    for (const [index, row] of (await listed.all()).entries()) {
+      const where = `${topic.key}/${index + 1}`;
+      await expect(row, where).toContainText("Closed");
+      await expect(row.getByRole("link"), where).toHaveCount(0);
+      if (published.has(index + 1)) {
+        await expect(row, where).not.toContainText(
+          "This Lesson is not ready yet.",
+        );
+      } else {
+        await expect(row, where).toContainText("This Lesson is not ready yet.");
+      }
+    }
+
+    // Nor does its first Lesson open at its own address.
+    await page.goto(`/${topic.key}/1`);
+    await expect(page).toHaveURL(`/${topic.key}`);
+    const turn = await page.request.post(`/${topic.key}/1/turn`, {
+      data: { did: { kind: "opened" } },
+    });
+    expect(turn.status()).toBe(404);
+  }
 });
 
 test("the owner may open a published Lesson that is closed to Students, and the Topic page says so", async ({

@@ -216,12 +216,28 @@ export const words = {
   },
 
   // The Topic names are the Course's own, in src/site/content/course.ts.
+  // The picture in words is said in this order: `said`, each Topic's count,
+  // `written` and, for each Topic with any, how many of its Lessons have their
+  // Lesson Plan written out of its count, then `noneOpen`. The counts come
+  // from the Course and the Plans on disk, so none goes stale.
   "course-scale": {
     title: "The Course, to scale",
     course: "The Course",
     unit: "One block, one Lesson",
     about: "about",
-    said: "The Course to scale, one block per Lesson. Accounting 101, 12. Statistics for Finance, about 18. Fundamentals of Finance, about 16. Corporate Finance and Valuation, about 49. Portfolio Management, about 42. No Lesson is open yet.",
+    said: "The Course to scale, one block per Lesson.",
+    /** "{name}" is a Topic's name and "{n}" a count of its Lessons. */
+    count: "{name}, {n}.",
+    /** A provisional Topic's count. */
+    aboutCount: "{name}, about {n}.",
+    written: "Lessons with a written Lesson Plan:",
+    /**
+     * After `written`: "{n}" Lessons of a Topic have a written Plan, out of its
+     * "{total}". Never a bare number, which would read as a Lesson's count or
+     * as Lesson {n}.
+     */
+    writtenCount: "{name}, {n} of {total}.",
+    noneOpen: "No Lesson is open yet.",
   },
 
   "lesson-minutes": {

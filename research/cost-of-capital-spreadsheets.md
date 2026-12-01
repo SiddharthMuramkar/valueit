@@ -46,20 +46,20 @@ The file offered on his page as the cost of capital calculator, `wacccalc.xls`, 
 
 All downloaded on 2026-11-27 from the links on his [spreadsheet page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/spreadsh.htm) and [data page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datacurrent.html). "Last changed" is the date the web server reports for the file. The checksum identifies the exact version.
 
-| File | Last changed | SHA-256 (first 12) | Note |
-| --- | --- | --- | --- |
-| [fcffsimpleginzu.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/fcffsimpleginzu.xlsx) | 12 Apr 2026 | `d6ffb67d965d` | Tables marked "Updated January 1, 2026". Full checksum: `d6ffb67d965dc22463e4d013636befab3da431e7fc608936a82612fa73198e72` |
-| [fcffginzu.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/fcffginzu.xlsx) | 16 Feb 2026 | `df8f9e91cc53` | Same January 2026 tables |
-| [capstru.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/capstru.xlsx) | 26 Jan 2026 | `32ccdad0e50d` | Same January 2026 tables |
-| [ratings.xls](https://pages.stern.nyu.edu/~adamodar/pc/ratings.xls) | 26 Jan 2026 | `45d1f61c67f0` | Also the download behind the data page's ratings table |
-| [pvtdiscrate.xls](https://pages.stern.nyu.edu/~adamodar/pc/pvtdiscrate.xls) | 22 Jan 2025 | `0c2690b1bbb8` | |
-| [levbeta.xls](https://pages.stern.nyu.edu/~adamodar/pc/levbeta.xls) | 7 Mar 2018 | `cd77662a6642` | |
-| [wacccalc.xls](https://pages.stern.nyu.edu/~adamodar/pc/wacccalc.xls) | 18 Jan 2015 | `03ee0cb2fbc9` | Stale |
-| [oplease.xls](https://pages.stern.nyu.edu/~adamodar/pc/oplease.xls) | 13 Feb 2015 | `4097d74cea26` | |
-| [riskchecker.xls](https://pages.stern.nyu.edu/~adamodar/pc/riskchecker.xls) | 28 Feb 2013 | `fea7463edc8c` | |
-| [fcffginzulambda.xls](https://pages.stern.nyu.edu/~adamodar/pc/fcffginzulambda.xls) | 2 Jan 2013 | `ab649be22d54` | |
-| [implprem.xls](https://pages.stern.nyu.edu/~adamodar/pc/implprem.xls) | 24 Apr 2007 | `7039d23862cd` | Contains a macro project. Not opened in any spreadsheet program; stored values read only |
-| [risk.xls](https://pages.stern.nyu.edu/~adamodar/pc/risk.xls) | 17 Jan 2002 | `f596e6f17dd2` | |
+| File                                                                                  | Last changed | SHA-256 (first 12) | Note                                                                                                                       |
+| ------------------------------------------------------------------------------------- | ------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| [fcffsimpleginzu.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/fcffsimpleginzu.xlsx) | 12 Apr 2026  | `d6ffb67d965d`     | Tables marked "Updated January 1, 2026". Full checksum: `d6ffb67d965dc22463e4d013636befab3da431e7fc608936a82612fa73198e72` |
+| [fcffginzu.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/fcffginzu.xlsx)             | 16 Feb 2026  | `df8f9e91cc53`     | Same January 2026 tables                                                                                                   |
+| [capstru.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/capstru.xlsx)                 | 26 Jan 2026  | `32ccdad0e50d`     | Same January 2026 tables                                                                                                   |
+| [ratings.xls](https://pages.stern.nyu.edu/~adamodar/pc/ratings.xls)                   | 26 Jan 2026  | `45d1f61c67f0`     | Also the download behind the data page's ratings table                                                                     |
+| [pvtdiscrate.xls](https://pages.stern.nyu.edu/~adamodar/pc/pvtdiscrate.xls)           | 22 Jan 2025  | `0c2690b1bbb8`     |                                                                                                                            |
+| [levbeta.xls](https://pages.stern.nyu.edu/~adamodar/pc/levbeta.xls)                   | 7 Mar 2018   | `cd77662a6642`     |                                                                                                                            |
+| [wacccalc.xls](https://pages.stern.nyu.edu/~adamodar/pc/wacccalc.xls)                 | 18 Jan 2015  | `03ee0cb2fbc9`     | Stale                                                                                                                      |
+| [oplease.xls](https://pages.stern.nyu.edu/~adamodar/pc/oplease.xls)                   | 13 Feb 2015  | `4097d74cea26`     |                                                                                                                            |
+| [riskchecker.xls](https://pages.stern.nyu.edu/~adamodar/pc/riskchecker.xls)           | 28 Feb 2013  | `fea7463edc8c`     |                                                                                                                            |
+| [fcffginzulambda.xls](https://pages.stern.nyu.edu/~adamodar/pc/fcffginzulambda.xls)   | 2 Jan 2013   | `ab649be22d54`     |                                                                                                                            |
+| [implprem.xls](https://pages.stern.nyu.edu/~adamodar/pc/implprem.xls)                 | 24 Apr 2007  | `7039d23862cd`     | Contains a macro project. Not opened in any spreadsheet program; stored values read only                                   |
+| [risk.xls](https://pages.stern.nyu.edu/~adamodar/pc/risk.xls)                         | 17 Jan 2002  | `f596e6f17dd2`     |                                                                                                                            |
 
 Data tables read: `ctryprem.xlsx` (16 Feb 2026, `b5200e8abcb0`), `ctrypremJuly26.xlsx` (10 Jul 2026, `8d7237c432bc`), `betas.xls` (12 Apr 2026, `fa5d91af5804`), `betaGlobal.xls` (8 Jan 2026), `wacc.xls` (12 Jan 2026, `d38b149c731b`), `countrytaxrates.xls` (8 Jan 2026), `histimpl.xls` (8 Jan 2026), `taxrate.xls` (8 Jan 2026), `totalbeta.xls` (8 Jan 2026), and last year's archived `wacc24.xls`. All under `https://pages.stern.nyu.edu/~adamodar/pc/datasets/` except the archive, which is under `pc/archives/`.
 
@@ -74,19 +74,19 @@ The slide guide linked next to `fcffsimpleginzu.xlsx` on his page (`fcffsimplegi
 
 ### 2. The sheets that work out cost of capital
 
-| File | What it works out | Kept current? |
-| --- | --- | --- |
-| `fcffsimpleginzu.xlsx`, sheets `Cost of capital worksheet`, `Synthetic rating`, `Operating lease converter`, `Country equity risk premiums`, `Industry Averages(US)`, `Industry Averages (Global)` | The whole thing: beta, risk premium, rating, cost of debt, weights, cost of capital. Feeds the valuation | Yes, 2026 |
-| `fcffginzu.xlsx`, sheets `Cost of capital worksheet`, `Ratings estimator` | A shorter version of the same worksheet (no menus for approach), plus a rating estimator | Yes, 2026 |
-| `capstru.xlsx` | Cost of capital at every debt level from 0% to 90%, to find the cheapest mix. Circular by design | Yes, 2026 |
-| `ratings.xls` | Invented ("synthetic") rating and cost of debt from interest coverage | Yes, 2026 |
-| `wacccalc.xls` | The standalone cost of capital calculator | No, 2015 |
-| `levbeta.xls` | Strip debt out of a beta and put a different amount back | No, 2018, but the formula has not changed |
-| `risk.xls`, `riskchecker.xls` | Beta from a regression of past share prices | No, 2002 and 2013 |
-| `implprem.xls` | The equity risk premium implied by today's share prices | No, 2007. Superseded by a monthly file, section 5 |
-| `pvtdiscrate.xls` | Cost of equity for a private business whose owner is not diversified ("total beta") | 2025 |
-| `fcffginzulambda.xls` | A variant where country risk gets its own multiplier ("lambda") | No, 2013 |
-| `oplease.xls` | Turns lease commitments into debt, which changes the debt weight | No, 2015. Same logic lives inside the Ginzu files |
+| File                                                                                                                                                                                               | What it works out                                                                                        | Kept current?                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `fcffsimpleginzu.xlsx`, sheets `Cost of capital worksheet`, `Synthetic rating`, `Operating lease converter`, `Country equity risk premiums`, `Industry Averages(US)`, `Industry Averages (Global)` | The whole thing: beta, risk premium, rating, cost of debt, weights, cost of capital. Feeds the valuation | Yes, 2026                                         |
+| `fcffginzu.xlsx`, sheets `Cost of capital worksheet`, `Ratings estimator`                                                                                                                          | A shorter version of the same worksheet (no menus for approach), plus a rating estimator                 | Yes, 2026                                         |
+| `capstru.xlsx`                                                                                                                                                                                     | Cost of capital at every debt level from 0% to 90%, to find the cheapest mix. Circular by design         | Yes, 2026                                         |
+| `ratings.xls`                                                                                                                                                                                      | Invented ("synthetic") rating and cost of debt from interest coverage                                    | Yes, 2026                                         |
+| `wacccalc.xls`                                                                                                                                                                                     | The standalone cost of capital calculator                                                                | No, 2015                                          |
+| `levbeta.xls`                                                                                                                                                                                      | Strip debt out of a beta and put a different amount back                                                 | No, 2018, but the formula has not changed         |
+| `risk.xls`, `riskchecker.xls`                                                                                                                                                                      | Beta from a regression of past share prices                                                              | No, 2002 and 2013                                 |
+| `implprem.xls`                                                                                                                                                                                     | The equity risk premium implied by today's share prices                                                  | No, 2007. Superseded by a monthly file, section 5 |
+| `pvtdiscrate.xls`                                                                                                                                                                                  | Cost of equity for a private business whose owner is not diversified ("total beta")                      | 2025                                              |
+| `fcffginzulambda.xls`                                                                                                                                                                              | A variant where country risk gets its own multiplier ("lambda")                                          | No, 2013                                          |
+| `oplease.xls`                                                                                                                                                                                      | Turns lease commitments into debt, which changes the debt weight                                         | No, 2015. Same logic lives inside the Ginzu files |
 
 His own index of the topic, [Cost of Capital Central](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/wacccentral.html), lists the same standalone files against eight teaching sessions: `risk.xls`, `riskchecker.xls` and `levbeta.xls` under beta, `ratings.xls` under cost of debt, and `wacccalc.xls`, `oplease.xls` and the capital structure model under "Weighting and Summing up".
 
@@ -98,51 +98,51 @@ Cell addresses are given so a rebuild can be checked against the file. `Input!` 
 
 From the company's accounts and the market, typed on the `Input sheet` and shared with the rest of the valuation:
 
-| Cell | Input | His note on it |
-| --- | --- | --- |
-| `Input!B7` | Country of incorporation (menu of 192) | |
-| `Input!B8`, `B9` | Industry, US list and Global list (menus of 94, same names) | "If you are in multiple businesses, make your judgment on the one industry group that it most falls into" |
-| `Input!B12` | Operating income (EBIT), last 12 months | |
-| `Input!B13` | Interest expense | |
-| `Input!B15` | Book value of debt | Interest-bearing debt only. "Do not include accounts payable, supplier credit" |
-| `Input!B17` | Operating leases to convert? Yes/No | Warns against double counting if the accounts already treat leases as debt |
-| `Input!B21`, `B22` | Shares outstanding, share price | Same units as everything else |
-| `Input!B24` | Marginal tax rate | "This is a statutory tax rate. I use the tax rate of the country the company is domiciled in" |
-| `Input!B34` | Risk-free rate | "today's long term riskfree rate". For a currency whose government can default, subtract the government's default spread |
+| Cell               | Input                                                       | His note on it                                                                                                           |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Input!B7`         | Country of incorporation (menu of 192)                      |                                                                                                                          |
+| `Input!B8`, `B9`   | Industry, US list and Global list (menus of 94, same names) | "If you are in multiple businesses, make your judgment on the one industry group that it most falls into"                |
+| `Input!B12`        | Operating income (EBIT), last 12 months                     |                                                                                                                          |
+| `Input!B13`        | Interest expense                                            |                                                                                                                          |
+| `Input!B15`        | Book value of debt                                          | Interest-bearing debt only. "Do not include accounts payable, supplier credit"                                           |
+| `Input!B17`        | Operating leases to convert? Yes/No                         | Warns against double counting if the accounts already treat leases as debt                                               |
+| `Input!B21`, `B22` | Shares outstanding, share price                             | Same units as everything else                                                                                            |
+| `Input!B24`        | Marginal tax rate                                           | "This is a statutory tax rate. I use the tax rate of the country the company is domiciled in"                            |
+| `Input!B34`        | Risk-free rate                                              | "today's long term riskfree rate". For a currency whose government can default, subtract the government's default spread |
 
 Typed on the worksheet itself:
 
-| Cell | Input |
-| --- | --- |
-| `B11` | Which approach: `I will input`, `Detailed`, `Industry Average`, `Distribution` |
-| `B12` | Cost of capital, if typing it directly |
-| `B21` | Beta approach: `Direct input`, `Single Business(US)`, `Single Business(Global)`, `Multibusiness(US)`, `Multibusiness(Global)` |
-| `B22` | Beta, if typing it directly |
-| `B25` | Risk premium approach: `Will input`, `Country of incorporation`, `Operating countries`, `Operating regions` |
-| `B26` | Risk premium, if typing it directly |
-| `G5:H15`, `G16:I17` | Revenue by country (11 rows from the menu, 2 free rows where the premium is typed too) |
-| `H21:H29`, `G30:I31` | Revenue by region (9 fixed regions, 2 free rows) |
-| `B32` | Average maturity of debt, in years. "If you cannot find it, enter zero" |
-| `B33` | Cost of debt approach: `Direct input`, `Synthetic rating`, `Actual rating` |
-| `B34` | Pre-tax cost of debt, if typing it directly |
-| `B35` | Actual rating (menu of 15) |
-| `B36` | Type of company for an invented rating: 1 large and safe, 2 small or risky |
-| `B40:B43` | Convertible debt: book value, interest, maturity, market value |
-| `B48:B50` | Preferred stock: number of shares, price, yearly dividend |
-| `G36:H47`, `G52:H63` | Revenue by business, against the US or the Global industry list (12 rows each) |
-| `B66` | Industry choice for the industry-average approach |
-| `B70`, `B71` | Region and risk group for the distribution approach |
+| Cell                 | Input                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `B11`                | Which approach: `I will input`, `Detailed`, `Industry Average`, `Distribution`                                                |
+| `B12`                | Cost of capital, if typing it directly                                                                                        |
+| `B21`                | Beta approach: `Direct input`, `Single Business(US)`, `Single Business(Global)`, `Multibusiness(US)`, `Multibusiness(Global)` |
+| `B22`                | Beta, if typing it directly                                                                                                   |
+| `B25`                | Risk premium approach: `Will input`, `Country of incorporation`, `Operating countries`, `Operating regions`                   |
+| `B26`                | Risk premium, if typing it directly                                                                                           |
+| `G5:H15`, `G16:I17`  | Revenue by country (11 rows from the menu, 2 free rows where the premium is typed too)                                        |
+| `H21:H29`, `G30:I31` | Revenue by region (9 fixed regions, 2 free rows)                                                                              |
+| `B32`                | Average maturity of debt, in years. "If you cannot find it, enter zero"                                                       |
+| `B33`                | Cost of debt approach: `Direct input`, `Synthetic rating`, `Actual rating`                                                    |
+| `B34`                | Pre-tax cost of debt, if typing it directly                                                                                   |
+| `B35`                | Actual rating (menu of 15)                                                                                                    |
+| `B36`                | Type of company for an invented rating: 1 large and safe, 2 small or risky                                                    |
+| `B40:B43`            | Convertible debt: book value, interest, maturity, market value                                                                |
+| `B48:B50`            | Preferred stock: number of shares, price, yearly dividend                                                                     |
+| `G36:H47`, `G52:H63` | Revenue by business, against the US or the Global industry list (12 rows each)                                                |
+| `B66`                | Industry choice for the industry-average approach                                                                             |
+| `B70`, `B71`         | Region and risk group for the distribution approach                                                                           |
 
 #### 3.2 What it looks up
 
-| Lookup | Table | Returns |
-| --- | --- | --- |
-| Industry name | `Industry Averages(US)` or `(Global)`, rows 2 to 95 | Unlevered beta (column G), cost of capital (M), EV/Sales (O) |
-| Country name | `Country equity risk premiums`, rows 5 to 196 | Default spread (C), equity risk premium (D), tax rate (F) |
-| Region name | Same sheet, rows 201 to 209 | Regional equity risk premium (B) |
-| Actual rating | `Synthetic rating!G42:H56` | Default spread |
-| Interest coverage ratio | `Synthetic rating!A22:D36` (type 1) or `A41:D55` (type 2) | Rating and default spread |
-| Region and risk group | `A75:F79` on the worksheet | Cost of capital at the 10th, 25th, 50th, 75th or 90th percentile |
+| Lookup                  | Table                                                     | Returns                                                          |
+| ----------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Industry name           | `Industry Averages(US)` or `(Global)`, rows 2 to 95       | Unlevered beta (column G), cost of capital (M), EV/Sales (O)     |
+| Country name            | `Country equity risk premiums`, rows 5 to 196             | Default spread (C), equity risk premium (D), tax rate (F)        |
+| Region name             | Same sheet, rows 201 to 209                               | Regional equity risk premium (B)                                 |
+| Actual rating           | `Synthetic rating!G42:H56`                                | Default spread                                                   |
+| Interest coverage ratio | `Synthetic rating!A22:D36` (type 1) or `A41:D55` (type 2) | Rating and default spread                                        |
+| Region and risk group   | `A75:F79` on the worksheet                                | Cost of capital at the 10th, 25th, 50th, 75th or 90th percentile |
 
 Every one of these lookups uses Excel's "nearest match below" mode, which only works on a sorted list. The four long name lists in this file are sorted, and for every name in them the nearest match and the exact match land on the same row (checked for all 94 + 94 + 192 + 15 names). The five-row region list for the distribution approach is sorted too. A rebuild should use exact matching for names and "largest lower bound not above the ratio" for the coverage bands.
 
@@ -249,16 +249,16 @@ levered beta   = unlevered beta × (1 + (1 − tax) × D/E)       for the curren
 
 His data page states: "Data of last full update: January 9, 2026; Country risk premiums last updates: January 5, 2026", and "The data, with a couple of exceptions, gets updated once a year, at the start of the year". His [home page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm) adds: "my next one update will be on January 2027".
 
-| What | Source file | How often | Size and shape |
-| --- | --- | --- | --- |
-| Equity and country risk premiums | [ctryprem.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx), sheet `ERPs by country`. [Web version](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html) | January and July by his own description. In 2026 also April: the data page lists 1 Jan, 1 Apr and 1 Jul 2026 files | 157 rated countries, plus unrated ones scored another way. Columns: country, region, Moody's rating, default spread, total premium, country premium, and the same from credit-default-swap prices. The copy inside the Ginzu is 192 rows by 6 columns, then 10 regions and 11 other groupings |
-| The base ("mature market") premium | One number. In the Ginzu it is cell `B1` of the country sheet: 4.23%, "Updated January 1, 2026". Yearly history in [histimpl.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/histimpl.xls); monthly in [ERPbymonth.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/implprem/ERPbymonth.xlsx) | Monthly. The Ginzu's note: "I update the ERP for the S&P 500 at the start of every month on my website ... you can change this number to the most recent update" | `histimpl.xls`: 66 years (1960 to 2025) by 19 columns. Monthly workbook for the current month: `ERPNov26.xlsx`, last changed 2 Nov 2026 |
-| Industry betas | [betas.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/betas.xls) (US) and [betaGlobal.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaGlobal.xls), plus Europe, Japan, emerging markets, China, India | Yearly, January. Internal date 5 Jan 2026 | 94 industries plus two totals, 16 columns. The Ginzu uses the column "Unlevered beta corrected for cash" |
-| Industry cost of capital | [wacc.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/wacc.xls) and regional versions | Yearly, January | 96 rows by 12 columns. Built on a 3.95% risk-free rate and a 4.46% premium for the US |
-| Industry table inside the Ginzu | Sheets `Industry Averages(US)` and `(Global)`; a merge of the files above with margins and multiples | Whenever he reissues the Ginzu | 96 rows by 27 columns each |
-| Coverage to rating to spread | [ratings.xls](https://pages.stern.nyu.edu/~adamodar/pc/ratings.xls). [Web version](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html): "Data used is as of January 2026" | Yearly, January | 15 bands by 4 columns, three times over (large firms, smaller or riskier firms, financial firms). The Ginzu carries the first two, plus a 15-row list for actual ratings |
-| Tax rate by country | [countrytaxrates.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/countrytaxrates.xls); also column F of the Ginzu's country sheet | Yearly, January | 251 countries by 3 columns. The file names the Tax Foundation as its source |
-| Distribution of cost of capital | Typed into the worksheet (`A75:F79`) | When he reissues the Ginzu | 5 regions by 5 percentiles |
+| What                               | Source file                                                                                                                                                                                                                                                                                        | How often                                                                                                                                                        | Size and shape                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Equity and country risk premiums   | [ctryprem.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx), sheet `ERPs by country`. [Web version](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html)                                                                                               | January and July by his own description. In 2026 also April: the data page lists 1 Jan, 1 Apr and 1 Jul 2026 files                                               | 157 rated countries, plus unrated ones scored another way. Columns: country, region, Moody's rating, default spread, total premium, country premium, and the same from credit-default-swap prices. The copy inside the Ginzu is 192 rows by 6 columns, then 10 regions and 11 other groupings |
+| The base ("mature market") premium | One number. In the Ginzu it is cell `B1` of the country sheet: 4.23%, "Updated January 1, 2026". Yearly history in [histimpl.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/histimpl.xls); monthly in [ERPbymonth.xlsx](https://pages.stern.nyu.edu/~adamodar/pc/implprem/ERPbymonth.xlsx) | Monthly. The Ginzu's note: "I update the ERP for the S&P 500 at the start of every month on my website ... you can change this number to the most recent update" | `histimpl.xls`: 66 years (1960 to 2025) by 19 columns. Monthly workbook for the current month: `ERPNov26.xlsx`, last changed 2 Nov 2026                                                                                                                                                       |
+| Industry betas                     | [betas.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/betas.xls) (US) and [betaGlobal.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaGlobal.xls), plus Europe, Japan, emerging markets, China, India                                                                           | Yearly, January. Internal date 5 Jan 2026                                                                                                                        | 94 industries plus two totals, 16 columns. The Ginzu uses the column "Unlevered beta corrected for cash"                                                                                                                                                                                      |
+| Industry cost of capital           | [wacc.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/wacc.xls) and regional versions                                                                                                                                                                                                       | Yearly, January                                                                                                                                                  | 96 rows by 12 columns. Built on a 3.95% risk-free rate and a 4.46% premium for the US                                                                                                                                                                                                         |
+| Industry table inside the Ginzu    | Sheets `Industry Averages(US)` and `(Global)`; a merge of the files above with margins and multiples                                                                                                                                                                                               | Whenever he reissues the Ginzu                                                                                                                                   | 96 rows by 27 columns each                                                                                                                                                                                                                                                                    |
+| Coverage to rating to spread       | [ratings.xls](https://pages.stern.nyu.edu/~adamodar/pc/ratings.xls). [Web version](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html): "Data used is as of January 2026"                                                                                                   | Yearly, January                                                                                                                                                  | 15 bands by 4 columns, three times over (large firms, smaller or riskier firms, financial firms). The Ginzu carries the first two, plus a 15-row list for actual ratings                                                                                                                      |
+| Tax rate by country                | [countrytaxrates.xls](https://pages.stern.nyu.edu/~adamodar/pc/datasets/countrytaxrates.xls); also column F of the Ginzu's country sheet                                                                                                                                                           | Yearly, January                                                                                                                                                  | 251 countries by 3 columns. The file names the Tax Foundation as its source                                                                                                                                                                                                                   |
+| Distribution of cost of capital    | Typed into the worksheet (`A75:F79`)                                                                                                                                                                                                                                                               | When he reissues the Ginzu                                                                                                                                       | 5 regions by 5 percentiles                                                                                                                                                                                                                                                                    |
 
 Three facts about the 2026 tables that a rebuild and a Lesson both need:
 
@@ -286,21 +286,21 @@ Inputs: country Saudi Arabia; industry Food Processing (US and Global); EBIT 306
 
 Regional revenue: Asia 5455; Central and South America 5830; North America 16774; free row "EMEA" 8078 with premium 0.0587 typed; free row "Rest of the World" 10924 with premium 0.055 typed. Total 47061.
 
-| Output | Cell | Value |
-| --- | --- | --- |
-| Unlevered beta | `B23` | 0.46942377677075875 |
-| Regional premiums looked up | `I22`, `I25`, `I28` | 0.057223235648452254, 0.08462849620618983, 0.04446474878479404 |
-| Equity risk premium | `B27` | 0.05580814643676354 |
-| Spread for A1/A+ | `Synthetic rating!H42` | 0.007003 |
-| Pre-tax cost of debt | `B37` | 0.052803 |
-| Market value of debt | `C53` | 39953.64461186393 |
-| Market value of equity | `B60` | 311888.2 |
-| Capital | `E60` | 351841.84461186395 |
-| Weight of equity, of debt | `B61`, `C61` | 0.8864443066573306, 0.11355569334266931 |
-| Levered beta | `C57` | 0.5145245310221007 |
-| Cost of equity | `B62` | 0.07451466037258848 |
-| After-tax cost of debt | `C62` | 0.039602250000000006 |
-| **Cost of capital** | `E62`, `B13` | **0.0705501574064654** |
+| Output                      | Cell                   | Value                                                          |
+| --------------------------- | ---------------------- | -------------------------------------------------------------- |
+| Unlevered beta              | `B23`                  | 0.46942377677075875                                            |
+| Regional premiums looked up | `I22`, `I25`, `I28`    | 0.057223235648452254, 0.08462849620618983, 0.04446474878479404 |
+| Equity risk premium         | `B27`                  | 0.05580814643676354                                            |
+| Spread for A1/A+            | `Synthetic rating!H42` | 0.007003                                                       |
+| Pre-tax cost of debt        | `B37`                  | 0.052803                                                       |
+| Market value of debt        | `C53`                  | 39953.64461186393                                              |
+| Market value of equity      | `B60`                  | 311888.2                                                       |
+| Capital                     | `E60`                  | 351841.84461186395                                             |
+| Weight of equity, of debt   | `B61`, `C61`           | 0.8864443066573306, 0.11355569334266931                        |
+| Levered beta                | `C57`                  | 0.5145245310221007                                             |
+| Cost of equity              | `B62`                  | 0.07451466037258848                                            |
+| After-tax cost of debt      | `C62`                  | 0.039602250000000006                                           |
+| **Cost of capital**         | `E62`, `B13`           | **0.0705501574064654**                                         |
 
 Also cached on the same defaults, though not on the chosen path: invented rating with coverage 6.203688690717471 gives `A2/A`, spread 0.007751, country spread 0.0051, cost of debt 0.058651. Business-weighted beta (Computers/Peripherals 195010, Electronics (General) 43000, Entertainment 15000) 1.2644905962260036 and cost of capital 0.0942423938135254. Country-weighted premium (United States 193636, China 500, free row at 0.0641 with 31335) 0.04732510655472323. Downstream: year-10 cost of capital 0.0881; value per share 7.187840270062114.
 
@@ -308,30 +308,30 @@ Also cached on the same defaults, though not on the chosen path: invented rating
 
 Made-up inputs, not a real company. Changes from Case A: country India; industry Healthcare Products (both lists); EBIT 1500; interest expense 250; book debt 4000; shares 500; price 40; marginal tax rate 0.30; risk-free rate 0.042; beta `Single Business(Global)`; premium `Country of incorporation`; maturity 5; cost of debt `Synthetic rating`; company type 1.
 
-| Output | Value |
-| --- | --- |
-| Unlevered beta | 1.1165102988785227 |
-| Equity risk premium (India) | 0.0708 |
-| Interest coverage | 6.0 |
-| Rating, company spread | `A1/A+`, 0.007003 |
-| Country default spread (India) | 0.0187 |
-| Pre-tax cost of debt | 0.067703 |
-| Market value of debt | 3914.1392888333135 |
-| Market value of equity, capital | 20000, 23914.139288833314 |
-| Weight of equity, of debt | 0.8363253119186682, 0.16367468808133176 |
-| Levered beta | 1.2694664878314836 |
-| Cost of equity | 0.13187822733846905 |
-| After-tax cost of debt | 0.0473921 |
-| **Cost of capital** | **0.11804998679914544** |
+| Output                          | Value                                   |
+| ------------------------------- | --------------------------------------- |
+| Unlevered beta                  | 1.1165102988785227                      |
+| Equity risk premium (India)     | 0.0708                                  |
+| Interest coverage               | 6.0                                     |
+| Rating, company spread          | `A1/A+`, 0.007003                       |
+| Country default spread (India)  | 0.0187                                  |
+| Pre-tax cost of debt            | 0.067703                                |
+| Market value of debt            | 3914.1392888333135                      |
+| Market value of equity, capital | 20000, 23914.139288833314               |
+| Weight of equity, of debt       | 0.8363253119186682, 0.16367468808133176 |
+| Levered beta                    | 1.2694664878314836                      |
+| Cost of equity                  | 0.13187822733846905                     |
+| After-tax cost of debt          | 0.0473921                               |
+| **Cost of capital**             | **0.11804998679914544**                 |
 
 #### Cases D1 and D2: the other approaches (recalculated)
 
 Case A with only `B11` changed.
 
-| Case | `B11` | Cost of capital `B13` | Value per share that follows |
-| --- | --- | --- | --- |
-| D1 | `Industry Average` (with `B66` left at `Multibusiness(US)`) | 0.0942423938135254 | 6.13210051767413 |
-| D2 | `Distribution` (US, Median) | 0.077903913191275 | 6.84163692140151 |
+| Case | `B11`                                                       | Cost of capital `B13` | Value per share that follows |
+| ---- | ----------------------------------------------------------- | --------------------- | ---------------------------- |
+| D1   | `Industry Average` (with `B66` left at `Multibusiness(US)`) | 0.0942423938135254    | 6.13210051767413             |
+| D2   | `Distribution` (US, Median)                                 | 0.077903913191275     | 6.84163692140151             |
 
 In Case B the industry-average figure, had it been chosen, is 0.0904423938135254: the same 0.0942423938135254 plus (0.042 − 0.0458).
 
@@ -339,42 +339,42 @@ In Case B the industry-average figure, had it been chosen, is 0.0904423938135254
 
 Case A with these changes: leases Yes (the lease sheet's own numbers: this year's expense 295; commitments 287, 235, 194, 151, 98; beyond year five 605); beta `Multibusiness(US)`; premium `Operating countries`; cost of debt `Synthetic rating`, type 2; convertible debt book 1000, interest 20, maturity 5, market value 1200; preferred 10 shares at 70 paying 5.
 
-| Output | Value |
-| --- | --- |
-| Unlevered beta | 1.2644905962260036 |
-| Equity risk premium | 0.047325106554723224 |
-| Years in the lease lump | 3 |
-| Lease debt | 1239.481358977298 |
-| Lease adjustment to EBIT | 140.06483012783775 |
-| Interest coverage | 5.640603031529121 |
-| Rating, company spread, country spread | `A3/A-`, 0.008872, 0.0051 |
-| Pre-tax cost of debt | 0.059772 |
-| Market value of straight debt | 39179.609674087056 |
-| Debt part of convertible | 832.3619027980525 |
-| Equity part of convertible (computed, not used) | 367.6380972019475 |
-| Total debt, preferred, capital | 41251.452935862406, 700, 353839.6529358624 |
-| Weights: equity, debt, preferred | 0.8814393678385543, 0.11658233494633151, 0.0019782972151142233 |
-| Levered beta | 1.3899251453322 |
-| Cost of equity | 0.11157835560593551 |
-| After-tax cost of debt, cost of preferred | 0.044829, 0.07142857142857142 |
-| **Cost of capital** | **0.10371713166700702** |
+| Output                                          | Value                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| Unlevered beta                                  | 1.2644905962260036                                             |
+| Equity risk premium                             | 0.047325106554723224                                           |
+| Years in the lease lump                         | 3                                                              |
+| Lease debt                                      | 1239.481358977298                                              |
+| Lease adjustment to EBIT                        | 140.06483012783775                                             |
+| Interest coverage                               | 5.640603031529121                                              |
+| Rating, company spread, country spread          | `A3/A-`, 0.008872, 0.0051                                      |
+| Pre-tax cost of debt                            | 0.059772                                                       |
+| Market value of straight debt                   | 39179.609674087056                                             |
+| Debt part of convertible                        | 832.3619027980525                                              |
+| Equity part of convertible (computed, not used) | 367.6380972019475                                              |
+| Total debt, preferred, capital                  | 41251.452935862406, 700, 353839.6529358624                     |
+| Weights: equity, debt, preferred                | 0.8814393678385543, 0.11658233494633151, 0.0019782972151142233 |
+| Levered beta                                    | 1.3899251453322                                                |
+| Cost of equity                                  | 0.11157835560593551                                            |
+| After-tax cost of debt, cost of preferred       | 0.044829, 0.07142857142857142                                  |
+| **Cost of capital**                             | **0.10371713166700702**                                        |
 
 Warning. These are the numbers at which the loop is consistent with itself. Starting the loop from each of the 15 ratings in turn always ends here, so there is only one such answer. The lease arithmetic was checked against cached Excel values in two files (lease debt 1271.9380360057448 at a 5.2803% rate in the Ginzu; 1127.920536988687 at 3.5% in `wacccalc.xls`). But Excel itself was not run on this case. LibreOffice was, and it stopped early: it reported the right rating but a lease debt of 1244.32 and a cost of capital of 0.103716940011646, which do not agree with each other. It made the same kind of error on the workbook's other loop, employee options. There Excel's answer is known, because it is cached in the file, and it equals the self-consistent answer to all 16 digits, while LibreOffice's is off in the fourth digit. So Excel very probably gives the numbers above for Case C too. Treat a match to 6 significant digits as a pass until someone confirms it in Excel, and do not use LibreOffice to produce check numbers for any circular case.
 
 #### Standalone sheets, their own defaults (cached)
 
-| File | Inputs | Outputs |
-| --- | --- | --- |
-| `ratings.xls` | Type 2; no leases; EBIT 50; interest 8; bond rate 0.03 | Coverage 6.25; `A2/A`; spread 0.0078; cost of debt 0.0378 |
-| `ratings.xls`, recalculated | Type 1; EBIT 300; interest 100; bond rate 0.042 | Coverage 3; `A3/A-`; spread 0.0089; cost of debt 0.0509 |
-| `ratings.xls`, recalculated | Type 2; EBIT −10; interest 8; bond rate 0.03 | Coverage −1.25; `D2/D`; spread 0.19; cost of debt 0.22 |
-| `levbeta.xls` | Beta 1.4; tax 0.36; average D/E 0.14; equity 50889.038; book debt 12342; maturity 5; interest 876.282; market rate 0.075; target D/E 0.35 | Unlevered beta 1.2848751835535976; market value of debt 12142.262754158139; beta at current D/E 1.4810829981796703; beta at 0.35 D/E 1.5726872246696035 |
-| `wacccalc.xls` | Shares 2407; price 37.53; Advertising, Global; risk-free 0.025; regional revenue Asia 56, Caribbean 100, Middle East 631, North America 374, Western Europe 168; book debt 1000; interest 56; maturity 3; cost of debt typed 0.035; tax 0.4; leases: expense 180, commitments 156, 150, 145, 143, 140, then 600 | Unlevered beta 1.0965182129122983; premium 0.07127351392024078; lease debt 1127.920536988687; total debt 2186.7549135878735; levered beta 1.112444427253992; cost of equity 0.10428782337138168; cost of capital 0.10231930658266122 |
-| `fcffginzu.xlsx`, cost of capital sheet | Shares 950.41; price 804.14; Drugs (Pharmaceutical); risk-free 0.045; regional revenue Asia 7440, North America 21791, Western Europe 6175, two free rows 1673 and 1540 at 0.0563; book debt 25226; interest 486; maturity 3; cost of debt typed 0.0365; tax 0.25 | Unlevered beta 0.915135973481584; premium 0.04921860682334804; market value of debt 24011.472745307412; levered beta 0.9366996608369831; cost of equity 0.09110305231829893; cost of capital 0.08916184398076038 |
-| `pvtdiscrate.xls` | Unlevered beta 1.02; correlation 0.45; risk-free 0.06; premium 0.055; cost of debt 0.07; tax 0.4; debt to capital 0.15 | Total beta 2.506666666666667; cost of equity 0.19786666666666666; cost of capital 0.17448666666666665 |
-| `fcffginzulambda.xls` | Risk-free 0.05; beta 1.5; mature premium 0.06; lambda 0.25; country premium 0.0263 | Cost of equity 0.146575 |
-| `riskchecker.xls` | Weekly; risk-free 0.0206; premium 0.0578; beta 1.192 | Expected return 0.08949759999999998 |
-| `capstru.xlsx` | Its Disney sample, dated 26 Feb 2023 | Current debt ratio 0.19664174049407343 and cost of capital 0.09567120276370804; lowest cost of capital 0.09521199524948196 at 20% debt |
+| File                                    | Inputs                                                                                                                                                                                                                                                                                                          | Outputs                                                                                                                                                                                                                              |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ratings.xls`                           | Type 2; no leases; EBIT 50; interest 8; bond rate 0.03                                                                                                                                                                                                                                                          | Coverage 6.25; `A2/A`; spread 0.0078; cost of debt 0.0378                                                                                                                                                                            |
+| `ratings.xls`, recalculated             | Type 1; EBIT 300; interest 100; bond rate 0.042                                                                                                                                                                                                                                                                 | Coverage 3; `A3/A-`; spread 0.0089; cost of debt 0.0509                                                                                                                                                                              |
+| `ratings.xls`, recalculated             | Type 2; EBIT −10; interest 8; bond rate 0.03                                                                                                                                                                                                                                                                    | Coverage −1.25; `D2/D`; spread 0.19; cost of debt 0.22                                                                                                                                                                               |
+| `levbeta.xls`                           | Beta 1.4; tax 0.36; average D/E 0.14; equity 50889.038; book debt 12342; maturity 5; interest 876.282; market rate 0.075; target D/E 0.35                                                                                                                                                                       | Unlevered beta 1.2848751835535976; market value of debt 12142.262754158139; beta at current D/E 1.4810829981796703; beta at 0.35 D/E 1.5726872246696035                                                                              |
+| `wacccalc.xls`                          | Shares 2407; price 37.53; Advertising, Global; risk-free 0.025; regional revenue Asia 56, Caribbean 100, Middle East 631, North America 374, Western Europe 168; book debt 1000; interest 56; maturity 3; cost of debt typed 0.035; tax 0.4; leases: expense 180, commitments 156, 150, 145, 143, 140, then 600 | Unlevered beta 1.0965182129122983; premium 0.07127351392024078; lease debt 1127.920536988687; total debt 2186.7549135878735; levered beta 1.112444427253992; cost of equity 0.10428782337138168; cost of capital 0.10231930658266122 |
+| `fcffginzu.xlsx`, cost of capital sheet | Shares 950.41; price 804.14; Drugs (Pharmaceutical); risk-free 0.045; regional revenue Asia 7440, North America 21791, Western Europe 6175, two free rows 1673 and 1540 at 0.0563; book debt 25226; interest 486; maturity 3; cost of debt typed 0.0365; tax 0.25                                               | Unlevered beta 0.915135973481584; premium 0.04921860682334804; market value of debt 24011.472745307412; levered beta 0.9366996608369831; cost of equity 0.09110305231829893; cost of capital 0.08916184398076038                     |
+| `pvtdiscrate.xls`                       | Unlevered beta 1.02; correlation 0.45; risk-free 0.06; premium 0.055; cost of debt 0.07; tax 0.4; debt to capital 0.15                                                                                                                                                                                          | Total beta 2.506666666666667; cost of equity 0.19786666666666666; cost of capital 0.17448666666666665                                                                                                                                |
+| `fcffginzulambda.xls`                   | Risk-free 0.05; beta 1.5; mature premium 0.06; lambda 0.25; country premium 0.0263                                                                                                                                                                                                                              | Cost of equity 0.146575                                                                                                                                                                                                              |
+| `riskchecker.xls`                       | Weekly; risk-free 0.0206; premium 0.0578; beta 1.192                                                                                                                                                                                                                                                            | Expected return 0.08949759999999998                                                                                                                                                                                                  |
+| `capstru.xlsx`                          | Its Disney sample, dated 26 Feb 2023                                                                                                                                                                                                                                                                            | Current debt ratio 0.19664174049407343 and cost of capital 0.09567120276370804; lowest cost of capital 0.09521199524948196 at 20% debt                                                                                               |
 
 ### 7. What a rebuild needs beyond arithmetic
 

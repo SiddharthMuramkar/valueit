@@ -18,13 +18,13 @@ Pinecone and Voyage are not recommended: each adds a vendor, a key and a bill. N
 
 ### What the options are
 
-| | New vendors | New keys | What we own | Time added per answer | Points to slide or page? | Limit to a Topic or Lesson? |
-|---|---|---|---|---|---|---|
-| **OpenAI file search** | 0 | 0 | A loading script | Not published. One report of 3 to 7 s | File only. Slide-level if one file is one slide | Yes, by labels on each file |
-| **Postgres on Neon + OpenAI embeddings** | 0 (if Neon is the database) | 0 | Loading script, a table, an index, the search query | Not measured. Likely a few hundred ms (estimate) | Yes, exactly, whatever we store | Yes, exactly |
-| Same, with Voyage embeddings | 1 | 1 | Same as above | Same | Same | Same |
-| **Pinecone Assistant** | 1 | 1 | A loading script | No figure gathered | File and page number, built in (PDF) | Yes, by labels set at upload |
-| **Vercel** | None of its own found | | | | | |
+|                                          | New vendors                 | New keys | What we own                                         | Time added per answer                            | Points to slide or page?                        | Limit to a Topic or Lesson?  |
+| ---------------------------------------- | --------------------------- | -------- | --------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------- | ---------------------------- |
+| **OpenAI file search**                   | 0                           | 0        | A loading script                                    | Not published. One report of 3 to 7 s            | File only. Slide-level if one file is one slide | Yes, by labels on each file  |
+| **Postgres on Neon + OpenAI embeddings** | 0 (if Neon is the database) | 0        | Loading script, a table, an index, the search query | Not measured. Likely a few hundred ms (estimate) | Yes, exactly, whatever we store                 | Yes, exactly                 |
+| Same, with Voyage embeddings             | 1                           | 1        | Same as above                                       | Same                                             | Same                                            | Same                         |
+| **Pinecone Assistant**                   | 1                           | 1        | A loading script                                    | No figure gathered                               | File and page number, built in (PDF)            | Yes, by labels set at upload |
+| **Vercel**                               | None of its own found       |          |                                                     |                                                  |                                                 |                              |
 
 ### What it means for ValueIt
 
@@ -157,11 +157,11 @@ Size is not a forcing reason. Tens of millions of tokens fit inside the free sto
 
 Assumptions are mine; the map gives no numbers. Invite-only: 1,000 Chatbot questions a month. Ten times: 10,000. Each question runs one search that returns about 2,400 tokens of passages. Whole Course about 30 million tokens (unverified); Cost of Capital a small fraction of that.
 
-| | 1,000 questions a month | 10,000 questions a month | One-off loading |
-|---|---|---|---|
-| OpenAI file search | about $2.50 in search fees; storage free | about $25; storage free | none |
-| Postgres on Neon + OpenAI embeddings | under $1 | under $1 to a few dollars | under $1 for one Lesson; $0.60 to $3.90 for the whole Course |
-| Pinecone Assistant | $20 to $50 | roughly $120 or more | within plan, or about $1.25 per million tokens |
+|                                      | 1,000 questions a month                  | 10,000 questions a month  | One-off loading                                              |
+| ------------------------------------ | ---------------------------------------- | ------------------------- | ------------------------------------------------------------ |
+| OpenAI file search                   | about $2.50 in search fees; storage free | about $25; storage free   | none                                                         |
+| Postgres on Neon + OpenAI embeddings | under $1                                 | under $1 to a few dollars | under $1 for one Lesson; $0.60 to $3.90 for the whole Course |
+| Pinecone Assistant                   | $20 to $50                               | roughly $120 or more      | within plan, or about $1.25 per million tokens               |
 
 - Under every option the passages are then read by the model: about $5 a month at 1,000 questions and $48 at 10,000, at $2 per million input tokens. The model's own reasoning and writing will cost more than all of this.
 - OpenAI storage estimate: 30 million tokens is roughly 120 MB of text; with the default overlap and the embeddings, about 0.3 GB. Under the free 1 GB. If the model searches twice per question, double the search fee.

@@ -32,7 +32,8 @@ The following JavaScript illustrates the control flow for a teaching turn. `inpu
 const materialTool = {
   type: "function",
   name: "search_material",
-  description: "Look up additional course passages relevant to a finance concept.",
+  description:
+    "Look up additional course passages relevant to a finance concept.",
   strict: true,
   parameters: {
     type: "object",
@@ -47,26 +48,36 @@ const materialTool = {
 
 async function runTeachingTurn({ input, webEligible, create, search }) {
   const history = [...input];
-  const tools = webEligible ? [materialTool, { type: "web_search" }] : [materialTool];
+  const tools = webEligible
+    ? [materialTool, { type: "web_search" }]
+    : [materialTool];
   let remaining = 3;
   for (;;) {
     let response;
     try {
       response = await create({
-        input: [...history], store: false, include: ["reasoning.encrypted_content"],
-        tools, tool_choice: remaining ? "auto" : "none",
+        input: [...history],
+        store: false,
+        include: ["reasoning.encrypted_content"],
+        tools,
+        tool_choice: remaining ? "auto" : "none",
       });
     } catch {
       return { status: "retry" };
     }
     if (response.status !== "completed") return { status: "retry" };
-    const calls = response.output.filter(item => item.type === "function_call");
+    const calls = response.output.filter(
+      (item) => item.type === "function_call",
+    );
     if (!calls.length) {
-      const content = response.output.filter(item => item.type === "message")
-        .flatMap(message => message.content);
-      const refusal = content.find(item => item.type === "refusal");
+      const content = response.output
+        .filter((item) => item.type === "message")
+        .flatMap((message) => message.content);
+      const refusal = content.find((item) => item.type === "refusal");
       if (refusal) return { status: "refused", message: refusal.refusal };
-      if (!content.some(item => item.type === "output_text" && item.text.trim())) {
+      if (
+        !content.some((item) => item.type === "output_text" && item.text.trim())
+      ) {
         return { status: "retry" };
       }
       return { status: "answered", content }; // preserves text and URL annotations
@@ -80,18 +91,27 @@ async function runTeachingTurn({ input, webEligible, create, search }) {
         result = { status: "invalid" };
         try {
           const args = JSON.parse(call.arguments);
-          if (call.name === "search_material" && typeof args?.query === "string"
-              && args.query.trim() && ["lesson", "topic"].includes(args.scope)) {
+          if (
+            call.name === "search_material" &&
+            typeof args?.query === "string" &&
+            args.query.trim() &&
+            ["lesson", "topic"].includes(args.scope)
+          ) {
             result = { status: "unavailable" };
             const passages = await search(args.query.trim(), args.scope);
-            result = passages.length ? { status: "found", passages } : { status: "empty" };
+            result = passages.length
+              ? { status: "found", passages }
+              : { status: "empty" };
           }
         } catch {
           // Malformed arguments stay invalid; a failed optional lookup stays unavailable.
         }
       }
-      history.push({ type: "function_call_output", call_id: call.call_id,
-        output: JSON.stringify(result) });
+      history.push({
+        type: "function_call_output",
+        call_id: call.call_id,
+        output: JSON.stringify(result),
+      });
     }
   }
 }
@@ -218,13 +238,13 @@ The original investigation recorded the sources and versions below on 2026-11-28
 
 **Time one search adds (estimate)**
 
-| Part | Time | Basis |
-|---|---|---|
-| Voyage turns the question into numbers | About 0.2 to 0.5 s. Now and then 1 to 2 s | Voyage publishes no figure. OpenRouter's record of a week of real calls to `voyage-4-lite`: half under 0.19 s, 95% under 0.80 s, 99% under 2.06 s. [OpenRouter](https://openrouter.ai/voyageai/voyage-4-lite) (read 2026-11-28). One developer's 20 calls from Japan: about 0.21 s. [yk-lab, 2026-04-18](https://yk-lab.net/archives/cloudflare-workers-ai-vs-voyage-ai-embedding-speed-benchmark) (read 2026-11-28). `voyage-4-large` itself was not found measured. |
-| The database finds the closest rows | About 5 to 40 ms when awake | Neon's 36 ms for 10,000 rows on a larger compute, [Neon: Optimize pgvector search](https://neon.com/docs/ai/ai-vector-search-optimization) (read 2026-11-28); ValueIt has a quarter of that at most and filters first |
-| If the database was asleep | A few hundred ms more | [Neon: Compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle) (read 2026-11-28) |
-| **One search** | **About 0.3 to 0.6 s** | Sum of the above |
-| One more round of thinking (function route only) | Not measured. Seconds at medium effort, possibly tens of seconds at xhigh | The speed research measured 23 to 52 s of thinking before the first word at xhigh. [gpt-sol-speed.md](https://github.com/SiddharthMuramkar/valueit/blob/research/gpt-sol-speed/research/gpt-sol-speed.md) (read 2026-11-28) |
+| Part                                             | Time                                                                      | Basis                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voyage turns the question into numbers           | About 0.2 to 0.5 s. Now and then 1 to 2 s                                 | Voyage publishes no figure. OpenRouter's record of a week of real calls to `voyage-4-lite`: half under 0.19 s, 95% under 0.80 s, 99% under 2.06 s. [OpenRouter](https://openrouter.ai/voyageai/voyage-4-lite) (read 2026-11-28). One developer's 20 calls from Japan: about 0.21 s. [yk-lab, 2026-04-18](https://yk-lab.net/archives/cloudflare-workers-ai-vs-voyage-ai-embedding-speed-benchmark) (read 2026-11-28). `voyage-4-large` itself was not found measured. |
+| The database finds the closest rows              | About 5 to 40 ms when awake                                               | Neon's 36 ms for 10,000 rows on a larger compute, [Neon: Optimize pgvector search](https://neon.com/docs/ai/ai-vector-search-optimization) (read 2026-11-28); ValueIt has a quarter of that at most and filters first                                                                                                                                                                                                                                                 |
+| If the database was asleep                       | A few hundred ms more                                                     | [Neon: Compute lifecycle](https://neon.com/docs/introduction/compute-lifecycle) (read 2026-11-28)                                                                                                                                                                                                                                                                                                                                                                     |
+| **One search**                                   | **About 0.3 to 0.6 s**                                                    | Sum of the above                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| One more round of thinking (function route only) | Not measured. Seconds at medium effort, possibly tens of seconds at xhigh | The speed research measured 23 to 52 s of thinking before the first word at xhigh. [gpt-sol-speed.md](https://github.com/SiddharthMuramkar/valueit/blob/research/gpt-sol-speed/research/gpt-sol-speed.md) (read 2026-11-28)                                                                                                                                                                                                                                           |
 
 Two cautions. An older report on Voyage's forum describes 3 to 5 seconds per call on an earlier model. [Voyage discussion](http://docs.voyageai.com/discuss/67eeb8a17a3b0e0037a98d60) (read 2026-11-28). A competitor claims Voyage slows badly under load; it sells a rival model. [ZeroEntropy, 2026-03-05](https://zeroentropy.dev/articles/zembed-1-overperforms-voyage-4) (read 2026-11-28). Hence the 10-second time-out and the quiet failure.
 
@@ -246,14 +266,14 @@ Two cautions. An older report on Voyage's forum describes 3 to 5 seconds per cal
 
 From the public npm registry and Neon's extension list.
 
-| Thing | Version |
-|---|---|
-| pgvector on Neon | 0.8.7 |
-| drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 |
-| openai | 7.65.0 |
-| voyageai (not used by the recipe) | 0.6.0 |
-| unpdf | 2.2.3 |
-| pg | 8.23.1 |
+| Thing                             | Version          |
+| --------------------------------- | ---------------- |
+| pgvector on Neon                  | 0.8.7            |
+| drizzle-orm / drizzle-kit         | 0.45.4 / 0.31.11 |
+| openai                            | 7.65.0           |
+| voyageai (not used by the recipe) | 0.6.0            |
+| unpdf                             | 2.2.3            |
+| pg                                | 8.23.1           |
 
 ---
 

@@ -16,17 +16,17 @@ Research for [Which web search lets the Chatbot bring in today's events](https:/
 
 ### The options side by side
 
-| | OpenAI built-in web search | Parallel Search API, run by the app (recommended) | Parallel through its MCP server |
-|---|---|---|---|
-| **New vendors / keys / bills** | 0 / 0 / 0 | 1 / 1 / 0 through the Vercel Marketplace (1 bill if bought direct) | Same as the middle column |
-| **Time added per answer** | Not published. Outside reports: slower than most, with one account of timeouts | Search itself about 0.7 s (Parallel) or about 1 s (outside benchmark). Plus one more thinking pass by the model if the Chatbot decides to search: about 4 to 5 s in all (estimate). About 1 s if the app searches first. Nothing if fetched ahead | Not published. The same search, plus a tool-listing step and a hop between two vendors |
-| **How a Student is shown the source** | Link and page title, pinned by OpenAI to the exact sentence. No date. No quoted text | Link, title, date when known, and the quoted passage. Tying each sentence to its source is ValueIt's code | Same data as the middle column, arriving as text ValueIt must still sort out |
-| **Hold search to trusted sites** | Yes, up to 100 sites | Yes, up to 200 entries, down to one section of a site | Yes, same settings |
-| **Hold search to recent dates** | No setting. Only a request in the prompt | Yes: an earliest publication date | Yes |
-| **Cost at 600 searches a month** (20 Students) | About $16 (estimate) | About $8 (estimate) | About $8 (estimate) |
-| **Cost at 6,000 searches a month** | About $156 (estimate) | About $80 (estimate) | About $80 (estimate) |
-| **Who fixes a fault** | OpenAI | Parallel fixes its search. The small function that calls it is ValueIt's | A fault can sit with OpenAI, with Parallel or between them |
-| **Ease for AI coding agents** | Least code: one entry in a list, in the SDK already in use. Cannot be tested apart from the model | A second small SDK and about one file of code. Plain data in and out, so tests can replay a saved result | Little code, but the hardest to see inside and to test |
+|                                                | OpenAI built-in web search                                                                        | Parallel Search API, run by the app (recommended)                                                                                                                                                                                                 | Parallel through its MCP server                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **New vendors / keys / bills**                 | 0 / 0 / 0                                                                                         | 1 / 1 / 0 through the Vercel Marketplace (1 bill if bought direct)                                                                                                                                                                                | Same as the middle column                                                              |
+| **Time added per answer**                      | Not published. Outside reports: slower than most, with one account of timeouts                    | Search itself about 0.7 s (Parallel) or about 1 s (outside benchmark). Plus one more thinking pass by the model if the Chatbot decides to search: about 4 to 5 s in all (estimate). About 1 s if the app searches first. Nothing if fetched ahead | Not published. The same search, plus a tool-listing step and a hop between two vendors |
+| **How a Student is shown the source**          | Link and page title, pinned by OpenAI to the exact sentence. No date. No quoted text              | Link, title, date when known, and the quoted passage. Tying each sentence to its source is ValueIt's code                                                                                                                                         | Same data as the middle column, arriving as text ValueIt must still sort out           |
+| **Hold search to trusted sites**               | Yes, up to 100 sites                                                                              | Yes, up to 200 entries, down to one section of a site                                                                                                                                                                                             | Yes, same settings                                                                     |
+| **Hold search to recent dates**                | No setting. Only a request in the prompt                                                          | Yes: an earliest publication date                                                                                                                                                                                                                 | Yes                                                                                    |
+| **Cost at 600 searches a month** (20 Students) | About $16 (estimate)                                                                              | About $8 (estimate)                                                                                                                                                                                                                               | About $8 (estimate)                                                                    |
+| **Cost at 6,000 searches a month**             | About $156 (estimate)                                                                             | About $80 (estimate)                                                                                                                                                                                                                              | About $80 (estimate)                                                                   |
+| **Who fixes a fault**                          | OpenAI                                                                                            | Parallel fixes its search. The small function that calls it is ValueIt's                                                                                                                                                                          | A fault can sit with OpenAI, with Parallel or between them                             |
+| **Ease for AI coding agents**                  | Least code: one entry in a list, in the SDK already in use. Cannot be tested apart from the model | A second small SDK and about one file of code. Plain data in and out, so tests can replay a saved result                                                                                                                                          | Little code, but the hardest to see inside and to test                                 |
 
 A fourth route exists and is not recommended: Parallel inside Vercel's AI Gateway. It needs no key and is free in one mode until 31 January 2027, but every model call would then pass through Vercel, which cuts across the locked choice of OpenAI's own SDK.
 
@@ -141,12 +141,12 @@ The numbers the speed prototype should measure, on `gpt-6.2-sol` at medium effor
 
 **Modes, with Parallel's published speed and price**
 
-| Mode | Parallel's stated speed | Price per 1,000 searches | Parallel's stated use |
-|---|---|---|---|
-| `turbo` | about 0.2 s | $1 | "Latency-sensitive, high-volume workloads (e.g. voice, chat...)". English and Japanese only |
-| `fast` | about 0.7 s | $1 | "Recommended default for most agents" |
-| `basic` | about 1 s | $5 | Longer passages per source |
-| `advanced` (the default if none is set) | about 3 s | $5 | Background research |
+| Mode                                    | Parallel's stated speed | Price per 1,000 searches | Parallel's stated use                                                                       |
+| --------------------------------------- | ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `turbo`                                 | about 0.2 s             | $1                       | "Latency-sensitive, high-volume workloads (e.g. voice, chat...)". English and Japanese only |
+| `fast`                                  | about 0.7 s             | $1                       | "Recommended default for most agents"                                                       |
+| `basic`                                 | about 1 s               | $5                       | Longer passages per source                                                                  |
+| `advanced` (the default if none is set) | about 3 s               | $5                       | Background research                                                                         |
 
 - Source: [Search modes](https://docs.parallel.ai/search/modes), [Pricing](https://docs.parallel.ai/getting-started/pricing). "Excerpt length doesn't affect the price." Results past the first ten cost $1 per 1,000.
 - Third party: Openbenchmarks, which describes itself as independent, measured on 17 November 2026: `fast` 0.95 to 1.08 seconds a search, `turbo` 0.33, `basic` 1.59, `advanced` 2.77 to 3.11. A `fast` search returned about 6,200 tokens of text for ten results. [Openbenchmarks web search](https://openbenchmarks.com/web-search)
@@ -217,14 +217,14 @@ The numbers the speed prototype should measure, on `gpt-6.2-sol` at medium effor
 
 Assumptions are mine. 20 Students, 10 Lessons each a month, 3 web searches a Lesson: 600 searches a month. Ten times that: 6,000. One search step per search. The model reads the results at $2 per million tokens.
 
-| | 600 searches a month | 6,000 searches a month |
-|---|---|---|
-| OpenAI: search fee at $10 per 1,000 | $6.00 | $60 |
-| OpenAI: text read, if 8,000 tokens a search (a yardstick, not a published figure for this model) | $9.60 | $96 |
-| **OpenAI total (estimate)** | **about $16** | **about $156** |
-| Parallel `fast`: search fee at $1 per 1,000 | $0.60 | $6 |
-| Parallel: text read, at about 6,200 tokens a search (third-party measurement, ten results) | $7.44 | $74 |
-| **Parallel total (estimate)** | **about $8** | **about $80** |
+|                                                                                                  | 600 searches a month | 6,000 searches a month |
+| ------------------------------------------------------------------------------------------------ | -------------------- | ---------------------- |
+| OpenAI: search fee at $10 per 1,000                                                              | $6.00                | $60                    |
+| OpenAI: text read, if 8,000 tokens a search (a yardstick, not a published figure for this model) | $9.60                | $96                    |
+| **OpenAI total (estimate)**                                                                      | **about $16**        | **about $156**         |
+| Parallel `fast`: search fee at $1 per 1,000                                                      | $0.60                | $6                     |
+| Parallel: text read, at about 6,200 tokens a search (third-party measurement, ten results)       | $7.44                | $74                    |
+| **Parallel total (estimate)**                                                                    | **about $8**         | **about $80**          |
 
 - Both text figures can be cut: OpenAI's with `search_context_size: low`, Parallel's with fewer results or a length cap.
 - If OpenAI's tool takes several search steps per answer, its fee multiplies. The benchmark in section 1 saw about four per task on hard questions.

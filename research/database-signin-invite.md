@@ -23,14 +23,14 @@ The invite gate and the usage count are not bought from anyone. They are two sma
 
 ### The options in plain words
 
-| Option | What it is | Vendors added | Verdict |
-|---|---|---|---|
-| **Neon + Neon's sign-in** | Database and sign-in from one vendor, through Vercel | 1 | **Recommended** |
-| Supabase | Database and sign-in from one vendor, through Vercel | 1 | Not simpler. Free plan stops the project after a quiet week; every table is public unless locked by hand |
-| Neon + Clerk | Clerk is a separate sign-in vendor | 2 | Best ready-made approval screen, but one more vendor, and its live keys are tied to a domain. This is the setup that broke before |
-| Neon + Better Auth run by us | Sign-in is code inside ValueIt | 1 | All keys in one place, but a sign-in fault is ours to fix. Keep as the fallback |
-| Neon + Auth.js | Older sign-in code library | 1 | Its own maintainers now tell new projects to use Better Auth |
-| Vercel's own | Sign in with Vercel, Passport | 0 | Neither fits: one needs every Student to have a Vercel account, the other is Enterprise-only and meant for staff |
+| Option                       | What it is                                           | Vendors added | Verdict                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Neon + Neon's sign-in**    | Database and sign-in from one vendor, through Vercel | 1             | **Recommended**                                                                                                                   |
+| Supabase                     | Database and sign-in from one vendor, through Vercel | 1             | Not simpler. Free plan stops the project after a quiet week; every table is public unless locked by hand                          |
+| Neon + Clerk                 | Clerk is a separate sign-in vendor                   | 2             | Best ready-made approval screen, but one more vendor, and its live keys are tied to a domain. This is the setup that broke before |
+| Neon + Better Auth run by us | Sign-in is code inside ValueIt                       | 1             | All keys in one place, but a sign-in fault is ours to fix. Keep as the fallback                                                   |
+| Neon + Auth.js               | Older sign-in code library                           | 1             | Its own maintainers now tell new projects to use Better Auth                                                                      |
+| Vercel's own                 | Sign in with Vercel, Passport                        | 0             | Neither fits: one needs every Student to have a Vercel account, the other is Enterprise-only and meant for staff                  |
 
 ### What the owner clicks through by hand
 
@@ -43,25 +43,25 @@ The invite gate and the usage count are not bought from anyone. They are two sma
 
 **Accounts**
 
-| Account | Who signs in | What it holds |
-|---|---|---|
-| Vercel team (Pro) | The owner | The ValueIt project, all the app's keys, the Neon integration, the Neon bill |
-| Neon | Nobody separately. Created by the integration, opened with "Open in Neon" from Vercel | The database, the sign-in service and its settings, the Google client ID and secret, the list of people who have signed in |
-| Google Cloud project | The owner's Google account | The sign-in client (ID and secret), the app name shown to Students, the list of allowed return addresses |
-| GitHub | The owner | The code. A Neon key only if the optional branch clean-up below is adopted |
-| OpenAI | The owner | Covered by its own ticket |
+| Account              | Who signs in                                                                          | What it holds                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Vercel team (Pro)    | The owner                                                                             | The ValueIt project, all the app's keys, the Neon integration, the Neon bill                                               |
+| Neon                 | Nobody separately. Created by the integration, opened with "Open in Neon" from Vercel | The database, the sign-in service and its settings, the Google client ID and secret, the list of people who have signed in |
+| Google Cloud project | The owner's Google account                                                            | The sign-in client (ID and secret), the app name shown to Students, the list of allowed return addresses                   |
+| GitHub               | The owner                                                                             | The code. A Neon key only if the optional branch clean-up below is adopted                                                 |
+| OpenAI               | The owner                                                                             | Covered by its own ticket                                                                                                  |
 
 **Keys**
 
-| Key | Made by | Lives in | Set by hand? |
-|---|---|---|---|
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD`, `NEON_PROJECT_ID` | Neon integration | Vercel project settings | No |
-| `NEON_AUTH_BASE_URL` (the address of the sign-in service) | Neon integration | Vercel project settings; each preview gets its own | No |
-| `NEON_AUTH_COOKIE_SECRET` (signs the Student's session cookie) | Generated once, any random 32+ characters | Vercel project settings | **Yes** |
-| Google client ID and client secret | Google Cloud | Pasted into Neon's sign-in settings. Not in Vercel, not in the code | **Yes** |
-| Return address for Google (`<sign-in address>/callback/google`) | Shown by Neon | Pasted into the Google Cloud client | **Yes**, once per long-lived database branch |
-| Trusted addresses (ValueIt's own web address) | The owner or an agent | Neon's sign-in settings | **Yes** |
-| Neon API key | Neon | Only where needed: an agent's own settings, or a GitHub secret | Optional. Start without it |
+| Key                                                                                                        | Made by                                   | Lives in                                                            | Set by hand?                                 |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------- |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD`, `NEON_PROJECT_ID` | Neon integration                          | Vercel project settings                                             | No                                           |
+| `NEON_AUTH_BASE_URL` (the address of the sign-in service)                                                  | Neon integration                          | Vercel project settings; each preview gets its own                  | No                                           |
+| `NEON_AUTH_COOKIE_SECRET` (signs the Student's session cookie)                                             | Generated once, any random 32+ characters | Vercel project settings                                             | **Yes**                                      |
+| Google client ID and client secret                                                                         | Google Cloud                              | Pasted into Neon's sign-in settings. Not in Vercel, not in the code | **Yes**                                      |
+| Return address for Google (`<sign-in address>/callback/google`)                                            | Shown by Neon                             | Pasted into the Google Cloud client                                 | **Yes**, once per long-lived database branch |
+| Trusted addresses (ValueIt's own web address)                                                              | The owner or an agent                     | Neon's sign-in settings                                             | **Yes**                                      |
+| Neon API key                                                                                               | Neon                                      | Only where needed: an agent's own settings, or a GitHub secret      | Optional. Start without it                   |
 
 Two more entries, `VITE_NEON_AUTH_URL` and the old-style `POSTGRES_*` names, are also set by the integration and can be ignored.
 
@@ -227,14 +227,14 @@ This is my reasoning from the facts above, not a vendor recommendation.
 
 ### Side by side
 
-| | Sign-in vendors added on top of the database | Google Cloud by hand | Other hand setup | The gate | Cost here | Previews | For AI agents |
-|---|---|---|---|---|---|---|---|
-| **Neon's sign-in** | 0 | None for testing. For launch: one client, paste into Neon | One cookie secret; trusted addresses | Own table (recommended), or blocking webhook; admin functions built in | $0 | Database automatic; Google needs an arrangement | Neon MCP tools, CLI and skills; names changed often |
-| Clerk | 1 | None for testing. For launch: one client, paste into Clerk | Own domain and DNS records | Built-in waitlist with approval in Clerk's dashboard | $0 | Works by itself on a separate test user pool | Very well known; MCP and CLI |
-| Better Auth, self-run | 0 | Always one client; keys into Vercel | Three or four secrets in Vercel; sign-in tables | Code hook; admin plugin | $0 | Proxy plugin, one shared secret | Well documented; agents own all the code |
-| Auth.js | 0 | Same as Better Auth | Same | Code | $0 | Go-between deployment | Widely known, but in maintenance |
-| Supabase Auth | 0, but Supabase replaces Neon | One client, paste into Supabase | Table locks on every table | Hook or own table | $0 with pausing, else $25 a month | Wildcard allow-list; copies per preview on paid plan | Very well known; table locks are a trap |
-| Vercel Passport | 0 | n/a | Enterprise plan | n/a | Enterprise only | n/a | n/a |
+|                       | Sign-in vendors added on top of the database | Google Cloud by hand                                       | Other hand setup                                | The gate                                                               | Cost here                         | Previews                                             | For AI agents                                       |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| **Neon's sign-in**    | 0                                            | None for testing. For launch: one client, paste into Neon  | One cookie secret; trusted addresses            | Own table (recommended), or blocking webhook; admin functions built in | $0                                | Database automatic; Google needs an arrangement      | Neon MCP tools, CLI and skills; names changed often |
+| Clerk                 | 1                                            | None for testing. For launch: one client, paste into Clerk | Own domain and DNS records                      | Built-in waitlist with approval in Clerk's dashboard                   | $0                                | Works by itself on a separate test user pool         | Very well known; MCP and CLI                        |
+| Better Auth, self-run | 0                                            | Always one client; keys into Vercel                        | Three or four secrets in Vercel; sign-in tables | Code hook; admin plugin                                                | $0                                | Proxy plugin, one shared secret                      | Well documented; agents own all the code            |
+| Auth.js               | 0                                            | Same as Better Auth                                        | Same                                            | Code                                                                   | $0                                | Go-between deployment                                | Widely known, but in maintenance                    |
+| Supabase Auth         | 0, but Supabase replaces Neon                | One client, paste into Supabase                            | Table locks on every table                      | Hook or own table                                                      | $0 with pausing, else $25 a month | Wildcard allow-list; copies per preview on paid plan | Very well known; table locks are a trap             |
+| Vercel Passport       | 0                                            | n/a                                                        | Enterprise plan                                 | n/a                                                                    | Enterprise only                   | n/a                                                  | n/a                                                 |
 
 ---
 

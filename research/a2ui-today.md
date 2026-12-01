@@ -16,9 +16,9 @@ Google released version 1.0 on 2026-11-11 and calls it the first stable version.
 
 - The slider writes its new value into the Widget's data model on every movement of the thumb.
 - Every piece bound to that value redraws at once.
-- A piece can also be bound to a *function* of values ("cost of equity, given this risk-free rate, this beta and this premium"). The renderer re-runs that function in the browser whenever one of its inputs changes.
+- A piece can also be bound to a _function_ of values ("cost of equity, given this risk-free rate, this beta and this premium"). The renderer re-runs that function in the browser whenever one of its inputs changes.
 
-What A2UI does *not* give us:
+What A2UI does _not_ give us:
 
 - **No arithmetic out of the box.** The standard function set only formats and validates (format a number, format currency, required field, and/or/not). There is no add or multiply, and no formula language.
 - **No charts, tables or formula display out of the box.** The standard component set is 18 general pieces: text, image, layout, button, text field, checkbox, choice picker, slider, date input and a few more.
@@ -49,13 +49,13 @@ So the finance has to live in ValueIt's own "catalog": our own components and ou
 
 ### 1. Version and how settled it is
 
-| Thing | State on 2026-11-27 | Source |
-| --- | --- | --- |
-| Protocol v1.0 | "Current". v0.9.1 and v0.9 "previous", v0.8 "deprecated" | [versions.json](https://github.com/a2ui-project/a2ui/blob/main/specification/versions.json), [roadmap](https://a2ui.org/roadmap/) |
-| 1.0 release | 2026-11-11, "the first stable version of our open protocol" | [Google Developers Blog](https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences) |
-| `@a2ui/react` | 0.16.1, published 2026-11-23. First release 0.8.0 on 2026-03-17 | [npm](https://www.npmjs.com/package/@a2ui/react), [registry record](https://registry.npmjs.org/@a2ui/react/latest) |
-| `@a2ui/web_core` | 0.16.1 | [registry record](https://registry.npmjs.org/@a2ui/web_core/latest) |
-| `@a2ui/agent` | 0.2.1, published 2026-11-23. First release 2026-10-19 | [registry record](https://registry.npmjs.org/@a2ui/agent/latest) |
+| Thing            | State on 2026-11-27                                             | Source                                                                                                                            |
+| ---------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Protocol v1.0    | "Current". v0.9.1 and v0.9 "previous", v0.8 "deprecated"        | [versions.json](https://github.com/a2ui-project/a2ui/blob/main/specification/versions.json), [roadmap](https://a2ui.org/roadmap/) |
+| 1.0 release      | 2026-11-11, "the first stable version of our open protocol"     | [Google Developers Blog](https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences)            |
+| `@a2ui/react`    | 0.16.1, published 2026-11-23. First release 0.8.0 on 2026-03-17 | [npm](https://www.npmjs.com/package/@a2ui/react), [registry record](https://registry.npmjs.org/@a2ui/react/latest)                |
+| `@a2ui/web_core` | 0.16.1                                                          | [registry record](https://registry.npmjs.org/@a2ui/web_core/latest)                                                               |
+| `@a2ui/agent`    | 0.2.1, published 2026-11-23. First release 2026-10-19           | [registry record](https://registry.npmjs.org/@a2ui/agent/latest)                                                                  |
 
 - What 1.0 changed from 0.9: the binding keys gained an `@` prefix (`@path`, `@call`), a whole Widget can arrive in one `createSurface` message, components from several catalogs can mix on one surface, and functions can be called across the wire in both directions. Catalogs written for 0.9 do not work with 1.0. Source: [v1.0 specification](https://a2ui.org/specification/v1.0-a2ui/), [evolution guide](https://a2ui.org/specification/v1.0-evolution-guide/).
 - The renderer packages are not as settled as the protocol. `@a2ui/react` shipped breaking changes in 0.13.0 (2026-10-09), 0.15.0 (2026-11-02) and 0.16.0 (2026-11-23). `@a2ui/agent` shipped breaking changes in 0.0.2, 0.1.0 and 0.2.0, which is three of the four releases since its first. Source: [`@a2ui/react` changelog](https://github.com/a2ui-project/a2ui/blob/main/typescript/renderers/react/CHANGELOG.md), [`@a2ui/agent` changelog](https://github.com/a2ui-project/a2ui/blob/main/typescript/agents/a2ui_agent/CHANGELOG.md).
@@ -80,14 +80,14 @@ So the finance has to live in ValueIt's own "catalog": our own components and ou
 
 Against what a finance Lesson needs:
 
-| Need | In the standard set? | Note |
-| --- | --- | --- |
-| Slider | Yes | `min`, `max`, `steps`, `label`, `value` |
-| Number input | Partly | `TextField` has a `number` variant, but its value is text, not a number |
-| Chart | No | An official Vega chart catalog exists in the repository but is not published to npm |
-| Table | No | `List`, `Row` and `Column` can lay out rows, but there is no table |
-| Formula display | No | `Text` renders simple Markdown through a renderer the app supplies |
-| Arithmetic | No | Formatting, validation and boolean logic only |
+| Need            | In the standard set? | Note                                                                                |
+| --------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| Slider          | Yes                  | `min`, `max`, `steps`, `label`, `value`                                             |
+| Number input    | Partly               | `TextField` has a `number` variant, but its value is text, not a number             |
+| Chart           | No                   | An official Vega chart catalog exists in the repository but is not published to npm |
+| Table           | No                   | `List`, `Row` and `Column` can lay out rows, but there is no table                  |
+| Formula display | No                   | `Text` renders simple Markdown through a renderer the app supplies                  |
+| Arithmetic      | No                   | Formatting, validation and boolean logic only                                       |
 
 Source for the chart catalog: [repository README, packages table](https://github.com/a2ui-project/a2ui/blob/main/README.md). `npm view @a2ui/catalog-vegachart` returned "not found" on 2026-11-27.
 
@@ -124,18 +124,39 @@ What a Widget document looks like. This is illustrative, assembled from the docu
     "surfaceId": "cost-of-equity",
     "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
     "components": [
-      {"id": "root", "component": "Column", "children": ["beta", "result"]},
-      {"id": "beta", "component": "Slider", "label": "Beta", "min": 0, "max": 3, "steps": 60,
-       "value": {"@path": "/inputs/beta"}},
-      {"id": "result", "component": "Text",
-       "text": {"@call": "formatPercent", "catalogId": "https://example.com/catalogs/lesson/v1/catalog.json",
-                "args": {"value": {"@call": "costOfEquity",
-                                   "catalogId": "https://example.com/catalogs/lesson/v1/catalog.json",
-                                   "args": {"riskFree": {"@path": "/inputs/riskFree"},
-                                            "beta": {"@path": "/inputs/beta"},
-                                            "premium": {"@path": "/inputs/premium"}}}}}}
+      { "id": "root", "component": "Column", "children": ["beta", "result"] },
+      {
+        "id": "beta",
+        "component": "Slider",
+        "label": "Beta",
+        "min": 0,
+        "max": 3,
+        "steps": 60,
+        "value": { "@path": "/inputs/beta" }
+      },
+      {
+        "id": "result",
+        "component": "Text",
+        "text": {
+          "@call": "formatPercent",
+          "catalogId": "https://example.com/catalogs/lesson/v1/catalog.json",
+          "args": {
+            "value": {
+              "@call": "costOfEquity",
+              "catalogId": "https://example.com/catalogs/lesson/v1/catalog.json",
+              "args": {
+                "riskFree": { "@path": "/inputs/riskFree" },
+                "beta": { "@path": "/inputs/beta" },
+                "premium": { "@path": "/inputs/premium" }
+              }
+            }
+          }
+        }
+      }
     ],
-    "dataModel": {"inputs": {"riskFree": 0.04, "beta": 1.1, "premium": 0.05}}
+    "dataModel": {
+      "inputs": { "riskFree": 0.04, "beta": 1.1, "premium": 0.05 }
+    }
   }
 }
 ```

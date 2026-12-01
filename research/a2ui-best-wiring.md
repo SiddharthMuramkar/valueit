@@ -29,17 +29,17 @@ The recommendation rests on the following findings from package and source inspe
 
 ### What CopilotKit would add, and what the direct route does instead
 
-| Need | With CopilotKit | Direct, with the official packages |
-| --- | --- | --- |
-| Chat pane | Ready-made and restylable | ValueIt builds its own. The Lesson screen is a custom design in any case |
-| Pipe from server to browser | AG-UI | One streamed web response, as Google's own guide shows |
-| Checking the AI's Widget, and repair | Built in | The check is built into Google's server package. The retry is about 30 lines, shown in Google's guide |
-| Ready building blocks | 69, including a table, a chart and a formula view | 18 plain basics. ValueIt builds its own, which a first-class look needs anyway |
-| A Widget in a fixed part of the page | Documented for the experimental engine | Yes, natively |
-| Saved conversations and Widgets | The hosted service, or our own storage code | Our own storage code, in the database ValueIt already has |
-| Our own maths as live values | Experimental Components engine accepts built-ins only. Separate A2UI renderer accepts a supplied catalog, end to end untested | Documented custom reactive functions |
-| Chatbot changes an input after the Student edits it | Experimental engine protects edited values. Separate renderer untested | Protocol supports an update to the input's path |
-| Connecting many AI frameworks | Yes | Not needed: ValueIt calls one model |
+| Need                                                | With CopilotKit                                                                                                               | Direct, with the official packages                                                                    |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Chat pane                                           | Ready-made and restylable                                                                                                     | ValueIt builds its own. The Lesson screen is a custom design in any case                              |
+| Pipe from server to browser                         | AG-UI                                                                                                                         | One streamed web response, as Google's own guide shows                                                |
+| Checking the AI's Widget, and repair                | Built in                                                                                                                      | The check is built into Google's server package. The retry is about 30 lines, shown in Google's guide |
+| Ready building blocks                               | 69, including a table, a chart and a formula view                                                                             | 18 plain basics. ValueIt builds its own, which a first-class look needs anyway                        |
+| A Widget in a fixed part of the page                | Documented for the experimental engine                                                                                        | Yes, natively                                                                                         |
+| Saved conversations and Widgets                     | The hosted service, or our own storage code                                                                                   | Our own storage code, in the database ValueIt already has                                             |
+| Our own maths as live values                        | Experimental Components engine accepts built-ins only. Separate A2UI renderer accepts a supplied catalog, end to end untested | Documented custom reactive functions                                                                  |
+| Chatbot changes an input after the Student edits it | Experimental engine protects edited values. Separate renderer untested                                                        | Protocol supports an update to the input's path                                                       |
+| Connecting many AI frameworks                       | Yes                                                                                                                           | Not needed: ValueIt calls one model                                                                   |
 
 ### Proposed wiring for ValueIt
 
@@ -126,13 +126,13 @@ All sources below were read on 2026-11-28 unless a line gives another date.
 
 ### 1. Versions (read 2026-11-28)
 
-| Thing | State | Source |
-| --- | --- | --- |
-| `@a2ui/react`, `@a2ui/web_core` | 0.16.1, unchanged since 2026-11-23 | [react](https://registry.npmjs.org/@a2ui/react/latest), [web_core](https://registry.npmjs.org/@a2ui/web_core/latest) |
-| `@a2ui/agent` | 0.2.1, unchanged since 2026-11-23. Two breaking changes wait in its unreleased notes | [registry](https://registry.npmjs.org/@a2ui/agent/latest), [changelog](https://github.com/a2ui-project/a2ui/blob/main/typescript/agents/a2ui_agent/CHANGELOG.md) |
-| `@copilotkit/react-core`, `@copilotkit/runtime`, `@copilotkit/a2ui-renderer` | 1.90.2, published 2026-11-23. A 2.0 release candidate exists | [react-core](https://registry.npmjs.org/@copilotkit/react-core/latest), [runtime](https://registry.npmjs.org/@copilotkit/runtime/latest), [a2ui-renderer](https://www.npmjs.com/package/@copilotkit/a2ui-renderer) |
-| `@ag-ui/core`, `@ag-ui/client` | 1.0.5. Version 1.0.0 came on 2026-09-17 | [registry](https://registry.npmjs.org/@ag-ui/core) |
-| `@ag-ui/a2ui-middleware` | 0.0.16 | [registry](https://registry.npmjs.org/@ag-ui/a2ui-middleware/latest) |
+| Thing                                                                        | State                                                                                | Source                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@a2ui/react`, `@a2ui/web_core`                                              | 0.16.1, unchanged since 2026-11-23                                                   | [react](https://registry.npmjs.org/@a2ui/react/latest), [web_core](https://registry.npmjs.org/@a2ui/web_core/latest)                                                                                               |
+| `@a2ui/agent`                                                                | 0.2.1, unchanged since 2026-11-23. Two breaking changes wait in its unreleased notes | [registry](https://registry.npmjs.org/@a2ui/agent/latest), [changelog](https://github.com/a2ui-project/a2ui/blob/main/typescript/agents/a2ui_agent/CHANGELOG.md)                                                   |
+| `@copilotkit/react-core`, `@copilotkit/runtime`, `@copilotkit/a2ui-renderer` | 1.90.2, published 2026-11-23. A 2.0 release candidate exists                         | [react-core](https://registry.npmjs.org/@copilotkit/react-core/latest), [runtime](https://registry.npmjs.org/@copilotkit/runtime/latest), [a2ui-renderer](https://www.npmjs.com/package/@copilotkit/a2ui-renderer) |
+| `@ag-ui/core`, `@ag-ui/client`                                               | 1.0.5. Version 1.0.0 came on 2026-09-17                                              | [registry](https://registry.npmjs.org/@ag-ui/core)                                                                                                                                                                 |
+| `@ag-ui/a2ui-middleware`                                                     | 0.0.16                                                                               | [registry](https://registry.npmjs.org/@ag-ui/a2ui-middleware/latest)                                                                                                                                               |
 
 ### 2. What CopilotKit is and what it adds (read 2026-11-28)
 
@@ -199,15 +199,15 @@ All sources below were read on 2026-11-28 unless a line gives another date.
 
 ### 9. Known problems (read 2026-11-28)
 
-| Report | State | What it means |
-| --- | --- | --- |
-| [CopilotKit #6690](https://github.com/CopilotKit/CopilotKit/issues/6690): replayed Widgets never appear | Closed 2026-08-25 by its author, 24 minutes after filing. One automated reply, no fix recorded | Not evidence either way. The earlier research called it open |
-| [CopilotKit #8272](https://github.com/CopilotKit/CopilotKit/issues/8272): the Widget tool reports "rendered" when every part was rejected | Open | The AI can tell a person that a Widget appeared when none did |
-| [CopilotKit #8261](https://github.com/CopilotKit/CopilotKit/issues/8261): red "Unknown component" text shown to people in production | Open | A debug message inside a live Widget |
-| [CopilotKit #8129](https://github.com/CopilotKit/CopilotKit/issues/8129): Widgets written inside the reply never draw for an AI program reached over HTTP | Open | One of the two ways route 2 delivers a Widget fails in that setup |
-| [CopilotKit #6526](https://github.com/CopilotKit/CopilotKit/issues/6526): "Building interface" never finishes with the built-in agent | Open since August | Route 1 |
-| [CopilotKit #7967](https://github.com/CopilotKit/CopilotKit/issues/7967): packages that still require Zod 3 | Open | The same constraint as Google's packages |
-| [A2UI #2013](https://github.com/a2ui-project/a2ui/issues/2013): poor handling of pieces that have not arrived | Open, lowered in priority. Debug text is gone since 0.15.0. A way to supply our own placeholder is specified but not shipped | The app draws its own "building" state |
+| Report                                                                                                                                                    | State                                                                                                                        | What it means                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [CopilotKit #6690](https://github.com/CopilotKit/CopilotKit/issues/6690): replayed Widgets never appear                                                   | Closed 2026-08-25 by its author, 24 minutes after filing. One automated reply, no fix recorded                               | Not evidence either way. The earlier research called it open      |
+| [CopilotKit #8272](https://github.com/CopilotKit/CopilotKit/issues/8272): the Widget tool reports "rendered" when every part was rejected                 | Open                                                                                                                         | The AI can tell a person that a Widget appeared when none did     |
+| [CopilotKit #8261](https://github.com/CopilotKit/CopilotKit/issues/8261): red "Unknown component" text shown to people in production                      | Open                                                                                                                         | A debug message inside a live Widget                              |
+| [CopilotKit #8129](https://github.com/CopilotKit/CopilotKit/issues/8129): Widgets written inside the reply never draw for an AI program reached over HTTP | Open                                                                                                                         | One of the two ways route 2 delivers a Widget fails in that setup |
+| [CopilotKit #6526](https://github.com/CopilotKit/CopilotKit/issues/6526): "Building interface" never finishes with the built-in agent                     | Open since August                                                                                                            | Route 1                                                           |
+| [CopilotKit #7967](https://github.com/CopilotKit/CopilotKit/issues/7967): packages that still require Zod 3                                               | Open                                                                                                                         | The same constraint as Google's packages                          |
+| [A2UI #2013](https://github.com/a2ui-project/a2ui/issues/2013): poor handling of pieces that have not arrived                                             | Open, lowered in priority. Debug text is gone since 0.15.0. A way to supply our own placeholder is specified but not shipped | The app draws its own "building" state                            |
 
 Both projects are busy: about 500 open issues and pull requests each. Source: [CopilotKit](https://github.com/CopilotKit/CopilotKit), [A2UI](https://github.com/a2ui-project/a2ui).
 

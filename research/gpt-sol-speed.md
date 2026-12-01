@@ -23,12 +23,12 @@ There is no single setting to pick. Four things decide how long the Student wait
 
 ### The options
 
-| Option | What the Student feels | Verdict |
-| --- | --- | --- |
-| A. xhigh for everything | 23 to 52 seconds of nothing, then the answer | Fails the 10-second bar by a wide margin |
-| B. xhigh on the Ultrafast lane, with the thinking summary shown | An estimated 10 to 21 seconds before the answer starts, with progress text meanwhile | Still over the bar. Worth one run in the prototype so the owner can feel it |
-| C. One model, effort set per job: medium for answers and Widgets, xhigh only for background work | First words in about 3 to 4 seconds | Meets the bar for answers. Meets it for Widgets only if the Widget is small or the lane is fast |
-| D. A second, smaller model for quick jobs | No faster to the first word than Sol at low effort, and much weaker | Not worth a second model |
+| Option                                                                                           | What the Student feels                                                               | Verdict                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| A. xhigh for everything                                                                          | 23 to 52 seconds of nothing, then the answer                                         | Fails the 10-second bar by a wide margin                                                        |
+| B. xhigh on the Ultrafast lane, with the thinking summary shown                                  | An estimated 10 to 21 seconds before the answer starts, with progress text meanwhile | Still over the bar. Worth one run in the prototype so the owner can feel it                     |
+| C. One model, effort set per job: medium for answers and Widgets, xhigh only for background work | First words in about 3 to 4 seconds                                                  | Meets the bar for answers. Meets it for Widgets only if the Widget is small or the lane is fast |
+| D. A second, smaller model for quick jobs                                                        | No faster to the first word than Sol at low effort, and much weaker                  | Not worth a second model                                                                        |
 
 ### Recommendation
 
@@ -54,14 +54,14 @@ There is no single setting to pick. Four things decide how long the Student wait
 
 All from OpenAI's model pages, pricing page and changelog, read 2026-11-27.
 
-| Model id | Released | Standard price per 1M tokens (input / cached input / output) | Efforts accepted | OpenAI's description |
-| --- | --- | --- | --- | --- |
-| `gpt-6.2-astra` | 17 Nov 2026 | $8 / $0.40 / $40 | low, medium, high, xhigh, max | Most capable model |
-| `gpt-6.2-sol` | 17 Nov 2026 | $2 / $0.10 / $10 | low, medium, high, xhigh, max | "Our go-to model for everyday work" |
-| `gpt-6.1-sol` | 29 Sep 2026 | $2 / $0.10 / $10 | low, medium, high, xhigh, max | Previous Sol |
-| `gpt-6-sol` | 22 Sep 2026 | $2 / $0.20 / $10 | none, low, medium, high, xhigh, max | First GPT-6 Sol |
-| `gpt-6.1-terra` | 26 Oct 2026 | $1 / $0.05 / $5 | none, low, medium, high, xhigh, max | "A fast, efficient model for visual reasoning, precise computer use, and clear, natural writing" |
-| `gpt-6-luna` | 22 Sep 2026 | $0.10 / $0.01 / $0.50 | none, low, medium, high, xhigh, max | "Our most efficient model for focused, high-volume tasks" |
+| Model id        | Released    | Standard price per 1M tokens (input / cached input / output) | Efforts accepted                    | OpenAI's description                                                                             |
+| --------------- | ----------- | ------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `gpt-6.2-astra` | 17 Nov 2026 | $8 / $0.40 / $40                                             | low, medium, high, xhigh, max       | Most capable model                                                                               |
+| `gpt-6.2-sol`   | 17 Nov 2026 | $2 / $0.10 / $10                                             | low, medium, high, xhigh, max       | "Our go-to model for everyday work"                                                              |
+| `gpt-6.1-sol`   | 29 Sep 2026 | $2 / $0.10 / $10                                             | low, medium, high, xhigh, max       | Previous Sol                                                                                     |
+| `gpt-6-sol`     | 22 Sep 2026 | $2 / $0.20 / $10                                             | none, low, medium, high, xhigh, max | First GPT-6 Sol                                                                                  |
+| `gpt-6.1-terra` | 26 Oct 2026 | $1 / $0.05 / $5                                              | none, low, medium, high, xhigh, max | "A fast, efficient model for visual reasoning, precise computer use, and clear, natural writing" |
+| `gpt-6-luna`    | 22 Sep 2026 | $0.10 / $0.01 / $0.50                                        | none, low, medium, high, xhigh, max | "Our most efficient model for focused, high-volume tasks"                                        |
 
 - Every model in the table has a 1,050,000-token context window, takes at most 922,000 input tokens and writes at most 128,000 output tokens. Sources: [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [GPT-6 Sol](https://developers.openai.com/api/docs/models/gpt-6-sol), [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra), [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [models overview](https://developers.openai.com/api/docs/models).
 - Release dates are from the [changelog](https://developers.openai.com/api/docs/changelog) and the [launch post](https://openai.com/index/introducing-gpt-6-2-astra-sol/).
@@ -76,13 +76,13 @@ All from OpenAI's model pages, pricing page and changelog, read 2026-11-27.
 - "Lower effort favors speed and lower token usage, while at higher effort the model thinks more completely to provide higher quality responses. The models also reason adaptively across reasoning efforts, using fewer tokens for simpler tasks and thinking harder for complex tasks." Source: [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 - OpenAI's own table of what each effort is for, shortened. Source: [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 
-| Effort | OpenAI says it is best for |
-| --- | --- |
-| low | "Efficient reasoning with a modest latency increase." Named uses include "customer support / chat assistant workflows" |
-| medium | "Default configuration for most workloads, and a well-balanced point on the pareto curve of latency, performance and cost" |
-| high | "High-value tasks where quality and intelligence matters more than latency" |
-| xhigh | "Deep research, asynchronous workflows and agentic tasks that require long runs. Only use when your evals show a clear benefit that justifies the extra latency and cost" |
-| max | "Maximum reasoning for your most complex tasks" |
+| Effort | OpenAI says it is best for                                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| low    | "Efficient reasoning with a modest latency increase." Named uses include "customer support / chat assistant workflows"                                                    |
+| medium | "Default configuration for most workloads, and a well-balanced point on the pareto curve of latency, performance and cost"                                                |
+| high   | "High-value tasks where quality and intelligence matters more than latency"                                                                                               |
+| xhigh  | "Deep research, asynchronous workflows and agentic tasks that require long runs. Only use when your evals show a clear benefit that justifies the extra latency and cost" |
+| max    | "Maximum reasoning for your most complex tasks"                                                                                                                           |
 
 - "For most API workflows, start with GPT-6.2 Sol at medium reasoning effort." Source: [model selection guide](https://developers.openai.com/api/docs/guides/model-selection).
 - "Start with `medium` for a new integration. If you currently use `none` or `minimal`, use `low` instead." Source: [Using GPT-6.2](https://developers.openai.com/api/docs/guides/latest-model).
@@ -96,12 +96,12 @@ All from OpenAI's model pages, pricing page and changelog, read 2026-11-27.
 **Table A. GPT-6.2 Sol on OpenAI's standard lane.**
 
 | Effort | Wait before the first word of the answer (independent, measured) | Short answer of about 300 tokens complete (estimate) | Widget of 1,000 to 3,000 tokens complete (estimate) | Score on hard tasks (independent) |
-| --- | --- | --- | --- | --- |
-| low | about 2 s (1.8 to 2.2) | 5 to 7 s | 13 to 52 s | 41 |
-| medium | about 3 to 4 s (2.8 to 4.2) | 6 to 9 s | 14 to 54 s | 52 |
-| high | 8 to 20 s | 11 to 24 s | 19 to 70 s | 55 |
-| xhigh | 23 to 52 s | 26 to 57 s | 34 to 102 s | 56 |
-| max | 62 to 121 s | 65 to 126 s | 73 to 171 s | 57 |
+| ------ | ---------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| low    | about 2 s (1.8 to 2.2)                                           | 5 to 7 s                                             | 13 to 52 s                                          | 41                                |
+| medium | about 3 to 4 s (2.8 to 4.2)                                      | 6 to 9 s                                             | 14 to 54 s                                          | 52                                |
+| high   | 8 to 20 s                                                        | 11 to 24 s                                           | 19 to 70 s                                          | 55                                |
+| xhigh  | 23 to 52 s                                                       | 26 to 57 s                                           | 34 to 102 s                                         | 56                                |
+| max    | 62 to 121 s                                                      | 65 to 126 s                                          | 73 to 171 s                                         | 57                                |
 
 How to read Table A:
 
@@ -114,12 +114,12 @@ How to read Table A:
 **Table B. A second independent measurement: one question at each effort.** ComputingForGeeks, published 18 November 2026. One short debugging question, one run per effort, sent through OpenRouter and pinned to OpenAI's own endpoint. The time is from sending the request to receiving the whole answer. Source: [ComputingForGeeks](https://computingforgeeks.com/gpt-6-2-astra-sol-pricing-api).
 
 | Effort | Total time | Thinking tokens | All output tokens | Billed cost |
-| --- | --- | --- | --- | --- |
-| low | 7.4 s | 38 | 576 | $0.0059 |
-| medium | 10.3 s | 340 | 831 | $0.0084 |
-| high | 16.0 s | 890 | 1,351 | $0.0136 |
-| xhigh | 36.5 s | 2,783 | 3,215 | $0.0323 |
-| max | 101.9 s | 8,792 | 9,149 | $0.0916 |
+| ------ | ---------- | --------------- | ----------------- | ----------- |
+| low    | 7.4 s      | 38              | 576               | $0.0059     |
+| medium | 10.3 s     | 340             | 831               | $0.0084     |
+| high   | 16.0 s     | 890             | 1,351             | $0.0136     |
+| xhigh  | 36.5 s     | 2,783           | 3,215             | $0.0323     |
+| max    | 101.9 s    | 8,792           | 9,149             | $0.0916     |
 
 - These answers were 350 to 540 visible tokens, longer than the 300 assumed in Table A, and they fit the estimates.
 - The spread between runs is wide. A second run at high took 22.3 s and cost 40% more. Source: same article.
@@ -138,13 +138,13 @@ How to read Table A:
 
 Prices for `gpt-6.2-sol` per 1 million tokens, for requests of up to 272,000 input tokens. Source: [OpenAI pricing](https://developers.openai.com/api/docs/pricing), read 2026-11-27.
 
-| Lane | Input | Cached input | Output | Note |
-| --- | --- | --- | --- | --- |
-| Standard | $2.00 | $0.10 | $10.00 | |
-| Fast | $4.00 | $0.20 | $20.00 | Twice standard |
-| Ultrafast, until 28 Feb 2027 | $6.00 | $0.30 | $30.00 | Three times standard |
-| Ultrafast, from 1 Mar 2027 | $12.00 | $0.60 | $60.00 | Six times standard |
-| Batch | $1.00 | $0.05 | $5.00 | Half price, not live |
+| Lane                         | Input  | Cached input | Output | Note                 |
+| ---------------------------- | ------ | ------------ | ------ | -------------------- |
+| Standard                     | $2.00  | $0.10        | $10.00 |                      |
+| Fast                         | $4.00  | $0.20        | $20.00 | Twice standard       |
+| Ultrafast, until 28 Feb 2027 | $6.00  | $0.30        | $30.00 | Three times standard |
+| Ultrafast, from 1 Mar 2027   | $12.00 | $0.60        | $60.00 | Six times standard   |
+| Batch                        | $1.00  | $0.05        | $5.00  | Half price, not live |
 
 - The price per token is the same at every effort. Higher effort costs more only because the model spends more thinking tokens, billed as output. Sources: [OpenAI pricing](https://developers.openai.com/api/docs/pricing), [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 - Table B shows the size of it: about half a cent to one cent per answer at low and medium, 3 cents at xhigh, 9 cents at max, on a small prompt.
@@ -166,12 +166,12 @@ Prices for `gpt-6.2-sol` per 1 million tokens, for requests of up to 272,000 inp
 
 **Estimate: how big a Widget fits inside 10 seconds at low or medium effort.** This allows 2 to 4 seconds of thinking and 6 to 8 seconds of writing.
 
-| Lane | Writing speed assumed | Widget size that fits |
-| --- | --- | --- |
-| Standard | 60 to 90 tokens a second | about 350 to 700 tokens |
-| Fast | 115 to 170 | about 700 to 1,400 tokens |
-| Ultrafast, at the measured 2.6 times | 155 to 230 | about 900 to 1,900 tokens |
-| Ultrafast, at OpenAI's "up to 4.5 times" | 270 to 400 | about 1,600 to 3,200 tokens |
+| Lane                                     | Writing speed assumed    | Widget size that fits       |
+| ---------------------------------------- | ------------------------ | --------------------------- |
+| Standard                                 | 60 to 90 tokens a second | about 350 to 700 tokens     |
+| Fast                                     | 115 to 170               | about 700 to 1,400 tokens   |
+| Ultrafast, at the measured 2.6 times     | 155 to 230               | about 900 to 1,900 tokens   |
+| Ultrafast, at OpenAI's "up to 4.5 times" | 270 to 400               | about 1,600 to 3,200 tokens |
 
 **Streaming.** OpenAI calls streaming "the single most effective approach, as it cuts the waiting time to a second or less." That holds once the model has started writing. It does not shorten the thinking. Source: [latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization).
 
@@ -210,16 +210,16 @@ Prices for `gpt-6.2-sol` per 1 million tokens, for requests of up to 272,000 inp
 
 Independent, Artificial Analysis, read 27 November 2026, each model on OpenAI's own API.
 
-| Model and effort | Wait before the first word | Writing speed, tokens a second | Score on hard tasks |
-| --- | --- | --- | --- |
-| GPT-6.2 Sol, low | 2.2 s | 55 | 41 |
-| GPT-6.2 Sol, medium | 4.2 s | 57 | 52 |
-| GPT-6.1 Terra, thinking off | 2.5 s | 59 | 30 |
-| GPT-6.1 Terra, low | 3.0 s | 58 | 29 |
-| GPT-6.1 Terra, medium | 5.9 s | 59 | 38 |
-| GPT-6 Luna, thinking off | 1.3 s | 102 | 9 |
-| GPT-6 Luna, low | 2.0 s | 105 | 10 |
-| GPT-6 Luna, medium | 5.1 s | 116 | 18 |
+| Model and effort            | Wait before the first word | Writing speed, tokens a second | Score on hard tasks |
+| --------------------------- | -------------------------- | ------------------------------ | ------------------- |
+| GPT-6.2 Sol, low            | 2.2 s                      | 55                             | 41                  |
+| GPT-6.2 Sol, medium         | 4.2 s                      | 57                             | 52                  |
+| GPT-6.1 Terra, thinking off | 2.5 s                      | 59                             | 30                  |
+| GPT-6.1 Terra, low          | 3.0 s                      | 58                             | 29                  |
+| GPT-6.1 Terra, medium       | 5.9 s                      | 59                             | 38                  |
+| GPT-6 Luna, thinking off    | 1.3 s                      | 102                            | 9                   |
+| GPT-6 Luna, low             | 2.0 s                      | 105                            | 10                  |
+| GPT-6 Luna, medium          | 5.1 s                      | 116                            | 18                  |
 
 Sources: [GPT-6.2 Sol](https://artificialanalysis.ai/models/gpt-6-2-sol), [GPT-6.1 Terra](https://artificialanalysis.ai/models/gpt-6-1-terra), [GPT-6 Luna](https://artificialanalysis.ai/models/gpt-6-luna).
 

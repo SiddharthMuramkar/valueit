@@ -554,7 +554,10 @@ test("W5: at “What it cost” the machine is 4,000 and Left for Maya 11,500; a
     "Left for Maya 11,500",
   );
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Widget/ }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Widget/ })
+    .click();
   await expect(
     page.getByRole("radio", { name: "Today's estimate" }),
   ).toBeChecked();

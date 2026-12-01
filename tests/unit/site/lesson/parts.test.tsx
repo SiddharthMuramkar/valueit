@@ -9,7 +9,6 @@ import {
   LessonButton,
   LessonFrame,
   MessageBox,
-  NoteCard,
   RecordingLabel,
   Speech,
   StudentAct,
@@ -531,26 +530,6 @@ describe("KeepList", () => {
     expect(html).toContain('role="list"');
     expect(count(html, "<li")).toBe(2);
     expect(html).toContain("Profit is not cash.");
-  });
-});
-
-describe("NoteCard", () => {
-  test("its title, what was saved, and where it came from", () => {
-    const html = renderToStaticMarkup(
-      <NoteCard
-        title="Borrowing grows both sides"
-        text="The loan and the machine arrive together."
-        widget="The cart's balance sheet"
-        from="Lesson 1, idea 2"
-        own="My share stays put."
-      />,
-    );
-    expect(html).toContain("<article");
-    expect(html).toContain("Borrowing grows both sides");
-    expect(html).toContain("The loan and the machine arrive together.");
-    expect(html).toContain("Widget");
-    expect(html).toContain("From Lesson 1, idea 2");
-    expect(html).toContain("Your own line");
   });
 });
 

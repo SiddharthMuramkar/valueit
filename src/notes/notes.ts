@@ -170,6 +170,7 @@ export function notesOf(student: Person) {
       excerpt: sql<string | null>`left(${notes.content}->>'reply', 100)`,
       lesson: lessonAttempts.lesson,
       kind: sql<NoteContent["kind"]>`${notes.content}->>'kind'`,
+      savedAt: notes.savedAt,
     })
     .from(notes)
     .innerJoin(lessonAttempts, eq(lessonAttempts.id, notes.attemptId))
@@ -185,6 +186,7 @@ export async function openNote(student: Person, id: string) {
       idea: notes.idea,
       content: notes.content,
       line: notes.line,
+      savedAt: notes.savedAt,
       attemptId: notes.attemptId,
       number: lessonAttempts.number,
       finishedAt: lessonAttempts.finishedAt,

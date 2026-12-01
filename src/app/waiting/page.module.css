@@ -1,0 +1,16 @@
+.lead {
+  margin-block-start: var(--s5);
+}
+
+/* The page's one action, --s6 under the lead. */
+.signOut {
+  margin-block-start: var(--s6);
+}
+
+/* In place of the steps, once access is removed: a note with a dashed edge,
+   as dashed means something not in force. */
+.removed {
+  padding: var(--s4) var(--s5);
+  border: 1px dashed var(--color-edge);
+  border-radius: var(--radius-3);
+}

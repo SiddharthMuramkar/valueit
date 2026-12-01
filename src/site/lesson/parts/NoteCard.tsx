@@ -1,54 +1,60 @@
-import { Icon } from "./icons";
-import type { HeadingLevel } from "./KeepList";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import styles from "./NoteCard.module.css";
-import { lessonWords } from "./words";
 
 /**
- * One saved Note as it shows in Notes: its title, what was saved (a sentence,
- * a named Widget, or both), where it came from, and the Student's own line.
+ * One saved Note (docs/design-spec.md §8.7): the Lesson and the day it was
+ * saved in the micro size, what was kept in the serif, anything else it holds
+ * (its Widget), and the Student's own line in Inter under a hairline.
+ *
+ * In the list of Notes the whole card is one link to its Note. On the Note's
+ * own page it is a region named by what it holds.
  */
 export function NoteCard({
-  title,
-  text,
-  widget,
-  from,
+  head,
+  sentences,
+  children,
   own,
-  level = 3,
+  href,
+  label,
 }: {
-  title: string;
-  /** The saved sentence. */
-  text?: string;
-  /** The name of the saved Widget. */
-  widget?: string;
-  /** Where it came from, such as the Lesson and the idea; shown after "From". */
-  from: string;
-  /** A line of the Student's own, saved with the Note. */
-  own?: string;
-  level?: HeadingLevel;
+  /** The Lesson, and the day the Note was saved. */
+  head: ReactNode;
+  /** What was kept, said in the serif: a Chatbot answer, the lines to keep. */
+  sentences?: ReactNode;
+  /** Anything else the Note holds, such as its Widget, after the sentences. */
+  children?: ReactNode;
+  /** The Student's own line, or the field that keeps it. */
+  own?: ReactNode;
+  /** The Note's own page, where the whole card leads. */
+  href?: string;
+  /** What the Note holds, which names the card on the Note's own page. */
+  label?: string;
 }) {
-  const Heading = `h${level}` as const;
-  return (
-    <article className={styles.note}>
-      <Heading className={styles.title}>{title}</Heading>
-      {text ? <p className={styles.text}>{text}</p> : null}
-      {widget ? (
-        <p className={styles.widget}>
-          <span className={styles.widgetTag}>{lessonWords.widget}</span>
-          <span>{widget}</span>
-        </p>
-      ) : null}
-      {own ? (
-        <p className={styles.own}>
-          <span className={styles.ownLabel}>{lessonWords.ownLine}</span>
-          <span>{own}</span>
-        </p>
-      ) : null}
-      <p className={styles.from}>
-        <Icon name="note" className={styles.fromIcon} />
-        <span>
-          {lessonWords.from} {from}
-        </span>
-      </p>
-    </article>
+  const parts = (
+    <>
+      <p className={styles.head}>{head}</p>
+      {sentences !== undefined && (
+        <div className={styles.sentences}>{sentences}</div>
+      )}
+      {children}
+      {own !== undefined && <div className={styles.own}>{own}</div>}
+    </>
   );
+  if (href !== undefined) {
+    return (
+      <Link href={href} className={cn(styles.note, styles.link)}>
+        {parts}
+      </Link>
+    );
+  }
+  if (label !== undefined) {
+    return (
+      <section aria-label={label} className={styles.note}>
+        {parts}
+      </section>
+    );
+  }
+  return <article className={styles.note}>{parts}</article>;
 }

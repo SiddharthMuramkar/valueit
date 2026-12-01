@@ -2,7 +2,14 @@ import { redirect } from "next/navigation";
 import { whoIsThis } from "@/access/access";
 import { firstPage } from "@/access/sign-in-contract";
 import { SignOut } from "@/components/sign-out";
-import { Card } from "@/components/ui/card";
+import { accessSteps } from "@/site/content/access";
+import { Heading } from "@/site/ui/Heading";
+import { Prose } from "@/site/ui/Prose";
+import { Section } from "@/site/ui/Section";
+import { SiteFrame } from "@/site/ui/SiteFrame";
+import { Split } from "@/site/ui/Split";
+import { Steps } from "@/site/ui/Steps";
+import styles from "./page.module.css";
 
 const wording = {
   awaiting: {
@@ -16,22 +23,51 @@ const wording = {
   },
 };
 
-/** The one page a person awaiting approval, or removed, may see. */
+/**
+ * The one page a person awaiting approval, or removed, may see, in the site's
+ * frame with Sign out (docs/design-spec.md §9.9). On the left the heading,
+ * who is signed in and Sign out; on the split line the three steps with the
+ * owner's approval current, or for a removed person a dashed-edged note in
+ * their place, saying what removal means.
+ */
 export default async function WaitingPage() {
   const person = await whoIsThis();
   if (!person) redirect("/sign-in");
   if (person.access === "approved") redirect(firstPage);
   const { heading, detail } = wording[person.access];
+  const removed = person.access === "removed";
 
   return (
-    <main className="grid min-h-svh place-items-center p-6">
-      <Card className="w-full max-w-xl">
-        <h1 className="text-3xl font-bold tracking-tight">{heading}</h1>
-        <p className="text-lg text-muted-foreground">
-          You are signed in as {person.email}. {detail}
-        </p>
-        <SignOut />
-      </Card>
-    </main>
+    <SiteFrame signOut={<SignOut />}>
+      <Section space="tight" labelledBy="waiting-title">
+        <Split
+          second={
+            removed ? (
+              <Prose className={styles.removed}>
+                <p>{detail}</p>
+              </Prose>
+            ) : (
+              <Steps
+                steps={accessSteps}
+                current={accessSteps[1].key}
+                ruleAbove
+                labelledBy="waiting-title"
+              />
+            )
+          }
+        >
+          <Heading level={1} size="headline" id="waiting-title">
+            {heading}
+          </Heading>
+          <Prose size="lead" quiet className={styles.lead}>
+            <p>You are signed in as {person.email}.</p>
+            {removed ? null : <p>{detail}</p>}
+          </Prose>
+          <div className={styles.signOut}>
+            <SignOut />
+          </div>
+        </Split>
+      </Section>
+    </SiteFrame>
   );
 }

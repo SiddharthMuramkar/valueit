@@ -1,76 +1,87 @@
-/* A saved Note: the title first, what was kept, and where it came from. */
+/* A saved Note (docs/design-spec.md §8.7): raised, a 1px line edge, radius
+   12. The Lesson and the day in the micro size; what was kept is said, so it
+   is set in the serif; the Student's own line stays in Inter, under a
+   hairline. Its one column never grows past the card, whatever it holds. */
 .note {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s3);
   min-inline-size: 0;
-  padding: 1rem 1.125rem 0.875rem;
+  padding: var(--s4) var(--s5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-3);
-  font-size: var(--text-ui);
-  line-height: 1.5;
-  letter-spacing: var(--text-ui--letter-spacing);
+  background-color: var(--color-raised);
+  color: var(--color-ink);
   overflow-wrap: break-word;
 }
 
-.title {
-  font-size: var(--text-body);
-  line-height: 1.35;
-  letter-spacing: var(--text-body--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink);
-  text-wrap: balance;
+@container page (width < 40rem) {
+  .note {
+    padding: var(--s4);
+  }
 }
 
-.text {
-  max-inline-size: 36em;
-  color: var(--color-ink);
-  text-wrap: pretty;
-}
-
-.widget {
+.head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.5rem;
-  color: var(--color-ink);
-  font-weight: var(--font-weight-ui);
-}
-
-.widgetTag,
-.ownLabel {
-  font-size: var(--text-micro);
-  line-height: var(--text-micro--line-height);
-  letter-spacing: var(--text-micro--letter-spacing);
-  font-weight: var(--font-weight-strong);
-  color: var(--color-ink-quiet);
-}
-
-.widgetTag {
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-}
-
-/* The Student's own words, set off by a rule on their edge. */
-.own {
-  display: grid;
-  gap: 0.125rem;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 2px solid var(--color-edge);
-  color: var(--color-ink);
-}
-
-.from {
-  display: flex;
   align-items: center;
-  gap: 0.375rem;
-  margin-block-start: 0.25rem;
+  gap: var(--s1) var(--s2);
+  margin: 0;
   font-size: var(--text-micro);
   line-height: var(--text-micro--line-height);
   letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
   color: var(--color-ink-quiet);
 }
 
-.fromIcon {
-  font-size: 0.875rem;
+.sentences {
+  max-inline-size: var(--measure);
+  font-family: var(--font-serif);
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: var(--text-prose--letter-spacing);
+  font-weight: var(--font-weight-prose);
+  text-wrap: pretty;
+
+  & > * {
+    margin-block: 0;
+  }
+
+  & > * + * {
+    margin-block-start: 1em;
+  }
+
+  & strong {
+    font-weight: var(--font-weight-prose-strong);
+  }
+}
+
+.own {
+  padding-block-start: var(--s3);
+  border-block-start: 1px solid var(--color-line);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--font-weight-text);
+}
+
+/* In the list the whole card is one link (§6.2): no underline; a pointer over
+   it lays the wash across it, and pressing deepens it. The focus ring goes
+   round the card. */
+.link {
+  text-decoration: none;
+  transition: background-image var(--t-fast) var(--ease-out);
+
+  &:active {
+    background-image: linear-gradient(
+      var(--color-wash-strong),
+      var(--color-wash-strong)
+    );
+  }
+}
+
+@media (hover: hover) {
+  .link:hover:not(:active) {
+    background-image: linear-gradient(var(--color-wash), var(--color-wash));
+  }
 }

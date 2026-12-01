@@ -180,7 +180,10 @@ for (const theme of themes) {
         page.getByText("Widget saved", { exact: true }),
       ).toBeVisible();
       await page.getByRole("link", { name: "Notes", exact: true }).click();
-      await page.getByRole("link", { name: /Widget/ }).click();
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: /Widget/ })
+        .click();
 
       await expect(
         widgetPaneOn(page).getByRole("group", { name: "Owns", exact: true }),

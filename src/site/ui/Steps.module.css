@@ -30,6 +30,30 @@
   color: var(--color-ink-quiet);
 }
 
+/* The step a person is on: its numeral filled ink in a square, as the
+   sample Lesson marks the part on screen. */
+.step[aria-current="step"] .numeral {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-2);
+  background-color: var(--color-accent);
+  line-height: 1;
+  color: var(--color-on-accent);
+}
+
+/* The system's colours: its highlight in place of the ink fill. */
+@media (forced-colors: active) {
+  .step[aria-current="step"] .numeral {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
 .words {
   display: grid;
   row-gap: var(--s2);

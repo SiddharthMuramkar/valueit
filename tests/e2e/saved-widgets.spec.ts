@@ -668,7 +668,10 @@ test("a Widget built for the Student keeps its own amounts and checked pieces ac
   await page.getByRole("button", { name: "Save Widget" }).click();
   await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Widget/ }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Widget/ })
+    .click();
   await expect(page.getByRole("slider", { name: "Bank loan" })).toHaveValue(
     "4000",
   );

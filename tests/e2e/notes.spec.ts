@@ -63,7 +63,10 @@ test("a Widget Note opens with its Lesson and saved amounts, plays without a tur
     if (request.url().endsWith("/turn")) turns.push(request.url());
   });
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Widget/ }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Widget/ })
+    .click();
   await expect(page.getByRole("link", { name: /Lesson 1/ })).toHaveAttribute(
     "href",
     lesson,
@@ -255,7 +258,10 @@ test("a Widget still visible from an earlier idea can be saved after its surface
   await page.getByRole("button", { name: "Save Widget" }).click();
   await expect(page.getByText("Widget saved", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Notes", exact: true }).click();
-  await page.getByRole("link", { name: /Widget/ }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Widget/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: /What it owns and owes on one day/ }),
   ).toBeVisible();

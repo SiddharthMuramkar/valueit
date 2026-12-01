@@ -1,0 +1,65 @@
+/* The Note card, then the conversation it came from. */
+.note {
+  display: grid;
+  row-gap: var(--s6);
+  min-inline-size: 0;
+}
+
+/* A link in the card's small head, still 24px to press. */
+.lesson {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--s5);
+}
+
+/* A reply keeps the lines it was written in. */
+.reply {
+  white-space: pre-wrap;
+}
+
+/* A Widget played again keeps the room it was built with. Where the card is
+   narrower, as on a phone, the Widget scrolls sideways inside the card and
+   the page does not. */
+.widget {
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+/* Said by ValueIt, not the Chatbot: Inter, beside its serif words. */
+.missing {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  color: var(--color-ink-quiet);
+}
+
+/* A long word, such as an address, breaks rather than pushing the page wide. */
+.conversation {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+/* Opened with a press: 44px to press, the words at the ui size, keeping the
+   marker that says it opens. */
+.summary {
+  padding-block: calc((var(--target) - 1lh) / 2);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  border-radius: var(--radius-1);
+}
+
+/* 1.5rem between turns, as in the Lesson. */
+.turns {
+  display: grid;
+  row-gap: var(--s5);
+  padding-block-start: var(--s4);
+}
+
+.turn {
+  display: grid;
+  row-gap: var(--s5);
+  min-inline-size: 0;
+}

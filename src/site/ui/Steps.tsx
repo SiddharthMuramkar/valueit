@@ -14,6 +14,12 @@ type Props = {
   steps: readonly Step[];
   /** A hairline above the first step too. */
   ruleAbove?: boolean;
+  /**
+   * The key of the step a person is on, as on the sign-in and waiting pages:
+   * its numeral is filled ink, and it is the current step to assistive
+   * technology.
+   */
+  current?: string;
   labelledBy?: string;
   className?: string;
 };
@@ -22,6 +28,7 @@ type Props = {
 export function Steps({
   steps,
   ruleAbove = false,
+  current,
   labelledBy,
   className,
 }: Props) {
@@ -31,7 +38,11 @@ export function Steps({
       className={cn(styles.steps, ruleAbove && styles.ruleAbove, className)}
     >
       {steps.map((step, index) => (
-        <li key={step.key} className={styles.step}>
+        <li
+          key={step.key}
+          aria-current={step.key === current ? "step" : undefined}
+          className={styles.step}
+        >
           <span className={styles.numeral}>{index + 1}</span>
           <div className={styles.words}>
             <p className={styles.text}>{step.text}</p>

@@ -190,7 +190,7 @@ The Chatbot builds every Widget live from Building blocks, in the Royal blocks l
 
 Each brief ends with two tables, which the Plan check works through before the Plan can reach a Student. **Worked out by the finance rules** lists every amount the Widget uses that the Student does not set: either fixed, or worked out by a finance rule from the amounts named, in that order. **Settings the Plan uses** lists each setting the Chatbot uses, the amounts it sets (the rest stay where they start), and the figures it gives. The check fails if any setting does not give its figures.
 
-The finance rules: `add`; `subtract`, the first amount less the others; `smaller`, the smaller of two amounts, for who is paid first; `percentage`, an amount and a percent; `tax`, taxable income and a rate, with no tax below zero; `presentValue`, a payment, the years until it is paid and a rate; `presentValueOfPayments`, a payment at the end of each year in turn, then a rate.
+The finance rules every Lesson has: `add`; `subtract`, the first amount less the others; `smaller`, the smaller of two amounts, for who is paid first; `percentage`, an amount and a percent; `tax`, taxable income and a rate, with no tax below zero; `presentValue`, a payment, the years until it is paid and a rate; `presentValueOfPayments`, a payment at the end of each year in turn, then a rate. A Lesson whose Plan names another finance rule in its tables has that rule too.
 
 ### W1 · Who paid for the cart
 

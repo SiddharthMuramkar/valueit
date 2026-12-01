@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { runFinanceRule } from "@/widgets/finance-rules";
 import { normalShareBelow } from "@/widgets/rules/normal-curve";
 
 // Each reference share was worked out a second way, in python3, as
@@ -59,5 +60,19 @@ describe("the share of a normal curve below a value", () => {
       before = share;
     }
     expect(before).toBeLessThanOrEqual(1);
+  });
+
+  // Corporate Finance's cumulativeNormal rule works the same share out with
+  // its own helper, Hart's method as West gives it, inside finance-rules.ts.
+  // Two helpers for one curve must give one curve.
+  test("agrees with the cumulativeNormal finance rule to twelve decimals from −8 to 8", () => {
+    for (let hundredths = -800; hundredths <= 800; hundredths += 1) {
+      const z = hundredths / 100;
+
+      expect(runFinanceRule("cumulativeNormal", [z])).toBeCloseTo(
+        normalShareBelow(z),
+        12,
+      );
+    }
   });
 });

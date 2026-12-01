@@ -41,8 +41,11 @@ export type WidgetMessages = AgentToRendererMessage[];
  * 5 adds Bridge, SideBySide, Links and TwoWaySwitch.
  * readable-charts adds LedgerStacks, ItemisedBridge and MarkedSwitch for new Widgets.
  * personal-widgets adds the AskChatbot control and checked piece updates.
+ * more-finance-rules adds the finance rules for Corporate Finance and Valuation.
  * statistics-and-fundamentals adds the blocks in folders of their own, listed
- * in `blocks/index.ts`, for Statistics for Finance and Fundamentals of Finance.
+ * in `blocks/index.ts`, for Statistics for Finance and Fundamentals of Finance,
+ * and the finance rules standardDeviation, correlation, slope, percentile, pick
+ * and naturalLog.
  */
 export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/1",
@@ -51,6 +54,7 @@ export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/personal-widgets",
   "https://value-it.xyz/building-blocks/5",
   "https://value-it.xyz/building-blocks/readable-charts",
+  "https://value-it.xyz/building-blocks/more-finance-rules",
   "https://value-it.xyz/building-blocks/statistics-and-fundamentals",
 ] as const;
 

@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { scriptedWidgets } from "@/ai-services/scripted-widgets";
+import type { LessonPlan } from "@/lesson-plans/read-lesson-plan";
 import { buildingBlocksId, readWords } from "@/widgets/building-blocks";
+import { financeRuleNames } from "@/widgets/finance-rules";
 import { checkReply, describeBuildingBlocks } from "@/widgets/widget-reply";
 
 // A lemonade stand's day, built the way the Chatbot is told to: cups sold is
@@ -333,16 +335,44 @@ for (const standardPiece of [
 /** A Lesson Plan whose tables name no finance rule: the base rules alone. */
 const namingNoRules = { widgetBriefs: [] };
 
-test("the description of the Building blocks names every block and finance rule", () => {
-  const description = describeBuildingBlocks(namingNoRules);
+/**
+ * A Lesson Plan whose one table names every finance rule. A turn is told only
+ * the rules its Plan's tables name, so only such a Plan is told them all.
+ */
+const namingEveryRule = {
+  widgetBriefs: [
+    {
+      amounts: financeRuleNames.map((rule) => ({
+        kind: "rule",
+        name: rule,
+        rule,
+        from: [],
+      })),
+    },
+  ],
+} as unknown as Pick<LessonPlan, "widgetBriefs">;
 
-  for (const name of [
+/**
+ * How the description names a finance rule a figure can call. Some rule names
+ * are words the blocks use too ("slope", "mean", "share"), so a rule's name in
+ * quotes alone would be there whether the rule is told or not.
+ */
+const told = (rule: string) => `"@call":{"const":"${rule}"}`;
+
+test("the description of the Building blocks names every block and finance rule", () => {
+  const description = describeBuildingBlocks(namingEveryRule);
+
+  for (const block of [
     "Widget",
     "BlockStacks",
     "LedgerStacks",
     "ItemisedBridge",
     "MarkedSwitch",
     "AmountSlider",
+  ]) {
+    expect(description).toContain(`"${block}"`);
+  }
+  for (const rule of [
     "add",
     "subtract",
     "smaller",
@@ -350,8 +380,41 @@ test("the description of the Building blocks names every block and finance rule"
     "tax",
     "presentValue",
     "presentValueOfPayments",
+    "multiply",
+    "divide",
+    "larger",
+    "share",
+    "mean",
+    "weightedAverage",
+    "squareRoot",
+    "afterTax",
+    "futureValue",
+    "growthRate",
+    "presentValueOfGrowingPayments",
+    "presentValueForever",
+    "yearlyPayment",
+    "internalRateOfReturn",
+    "payback",
+    "impliedReturn",
+    "expectedReturn",
+    "betaWithDebt",
+    "betaWithoutDebt",
+    "band",
+    "spreadForDebt",
+    "rateAtInflation",
+    "chanceOfDefault",
+    "cumulativeNormal",
+    "callOptionValue",
+    "putOptionValue",
+    "median",
+    "standardDeviation",
+    "correlation",
+    "slope",
+    "percentile",
+    "pick",
+    "naturalLog",
   ]) {
-    expect(description).toContain(`"${name}"`);
+    expect(description).toContain(told(rule));
   }
 });
 

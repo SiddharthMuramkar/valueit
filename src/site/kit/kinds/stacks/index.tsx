@@ -230,7 +230,6 @@ function Column({
           <Block
             key={amount.key}
             amount={amount}
-            index={index}
             part={at.parts[index]}
             end={index === end}
             sole={sole}
@@ -259,7 +258,6 @@ function Column({
 
 function Block({
   amount,
-  index,
   part,
   end,
   sole,
@@ -268,8 +266,6 @@ function Block({
   shared,
 }: {
   amount: Amount;
-  /** From the floor up: the order blocks land in. */
-  index: number;
   part: Placed;
   /** The stack's free end: its corners are rounded there. */
   end: boolean;
@@ -308,7 +304,7 @@ function Block({
       data-end={end || undefined}
       data-lit={shared.lit.has(amount.key) || undefined}
       data-held={drag.held || undefined}
-      style={vars({ "--o": part.o, "--v": part.v, "--i": index })}
+      style={vars({ "--o": part.o, "--v": part.v })}
     >
       <div className={styles.face}>
         {stack.slabs ? (

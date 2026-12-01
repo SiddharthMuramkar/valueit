@@ -19,7 +19,7 @@ export const handHoldMs = Math.round(settleTime(springs.chatbot) * 1000);
  * The Chatbot's hand on a Widget.
  *
  * `commit` is the Widget's own: it snaps the value, stores it, and marks the
- * change as the Chatbot's, which picks the softer spring (250 / 24), counts
+ * change as the Chatbot's, which picks the softer spring (250 / 28), counts
  * the figures from the old value to the new and puts the line "The Chatbot
  * set … to …" over the controls. The final value is committed once; the
  * picture, the control and the figures travel there on the spring.

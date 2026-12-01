@@ -3,10 +3,14 @@ import type { MovedBy } from "../types";
 export type SpringState = { x: number; v: number };
 export type SpringConstants = { stiffness: number; damping: number };
 
-/** Firmer under the Student's hand, softer when the Chatbot moves a control. */
+/**
+ * Firmer under the Student's hand, softer when the Chatbot moves a control.
+ * Both are damped so that neither bounces: each passes its mark by under
+ * 0.3%, so a block is placed, not dropped.
+ */
 export const springs: Readonly<Record<MovedBy, SpringConstants>> = {
-  student: { stiffness: 560, damping: 31 },
-  chatbot: { stiffness: 250, damping: 24 },
+  student: { stiffness: 560, damping: 43 },
+  chatbot: { stiffness: 250, damping: 28 },
 };
 
 /** The longest single step `advance` takes, in seconds. */

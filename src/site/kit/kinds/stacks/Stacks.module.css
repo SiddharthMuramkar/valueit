@@ -606,21 +606,6 @@
   }
 }
 
-/* Landing: blocks drop into their plans from the floor up. */
-@keyframes land {
-  from {
-    translate: 0 -1.5rem;
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stage[data-build="landing"] .block {
-    animation: land var(--t-move) var(--ease-spring) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
-  }
-}
-
 /* ---------- Standing: stacks up from a dotted floor. ---------- */
 
 @container widget (width >= 30rem) {

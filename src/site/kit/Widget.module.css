@@ -124,10 +124,10 @@
 
 /* Being built. "plan": a dashed outline holds every part's place, nothing
    else shows, so nothing moves the page when the parts arrive. "landing":
-   blocks land floor first, one stagger apart (rows top first); the totals
-   and the equals mark follow, then the controls. "now" lands the blocks
-   alone as the page first paints, with the totals there from the start.
-   The kinds can draw their own plan over this.
+   the blocks land floor first, one stagger apart, each falling 8px into
+   place as it fades in; once the last has landed, the totals, the "=", the
+   Ledger and the controls follow in one fade. Nothing overshoots. The kinds
+   can draw their own plan over this.
 
    Held for a question, a Widget is not being built: it waits for an answer.
    Its kind marks what the question withholds (data-withheld) and draws it;
@@ -193,7 +193,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(2) {
@@ -204,7 +204,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(3) {
@@ -215,7 +215,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(4) {
@@ -226,7 +226,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(5) {
@@ -237,7 +237,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(6) {
@@ -248,7 +248,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(7) {
@@ -259,7 +259,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(8) {
@@ -270,7 +270,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(9) {
@@ -281,7 +281,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(10) {
@@ -292,7 +292,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(11) {
@@ -303,7 +303,7 @@
     [data-spring]:not(
       [data-spring=""],
       [data-spring^="head:"],
-      [data-spring="equals"]
+      [data-spring^="equals"]
     ),
     li[data-series]
   ):nth-child(12) {
@@ -311,43 +311,35 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* When the last block has landed, for what follows the blocks. */
+  .widget {
+    --landed: calc((var(--build-n, 3) - 1) * var(--stagger) + var(--t-base));
+  }
+
   .widget[data-build="landing"]
     .box
     :where(
       [data-spring]:not(
         [data-spring=""],
         [data-spring^="head:"],
-        [data-spring="equals"]
-      ),
-      li[data-series]
-    ),
-  .widget[data-arrive="now"][data-build="done"]
-    .box
-    :where(
-      [data-spring]:not(
-        [data-spring=""],
-        [data-spring^="head:"],
-        [data-spring="equals"]
+        [data-spring^="equals"]
       ),
       li[data-series]
     ) {
-    animation: land 360ms var(--ease-spring) both;
+    animation: land var(--t-base) var(--ease-out) both;
     animation-delay: calc(var(--build-i, 0) * var(--stagger));
   }
 
-  .widget[data-build="landing"] .box :where([data-spring^="head:"]) {
-    animation: arrive var(--t-base) var(--ease-out) both;
-    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
-  }
-
-  .widget[data-build="landing"] .box :where([data-spring="equals"]) {
-    animation: pop 300ms var(--ease-spring) both;
-    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 190ms);
-  }
-
+  .widget[data-build="landing"] .box :where([data-spring^="head:"]),
   .widget[data-build="landing"] .controls {
-    animation: arrive var(--t-move) var(--ease-spring-soft) both;
-    animation-delay: calc(var(--build-n, 3) * var(--stagger) + 90ms);
+    animation: fade var(--t-base) var(--ease-out) both;
+    animation-delay: var(--landed);
+  }
+
+  /* The "=" settles from 96% as it fades in with the totals. */
+  .widget[data-build="landing"] .box :where([data-spring^="equals"]) {
+    animation: pop var(--t-base) var(--ease-out) both;
+    animation-delay: var(--landed);
   }
 
   .widget[data-build="plan"]
@@ -356,7 +348,7 @@
       [data-spring]:not(
         [data-spring=""],
         [data-spring^="head:"],
-        [data-spring="equals"]
+        [data-spring^="equals"]
       ),
       li[data-series]
     ) {
@@ -366,24 +358,20 @@
   @keyframes land {
     from {
       opacity: 0;
-      translate: 0 -1.125rem;
-    }
-    35% {
-      opacity: 1;
+      translate: 0 -0.5rem;
     }
   }
 
-  @keyframes arrive {
+  @keyframes fade {
     from {
       opacity: 0;
-      translate: 0 0.625rem;
     }
   }
 
   @keyframes pop {
     from {
       opacity: 0;
-      scale: 0.4;
+      scale: 0.96;
     }
   }
 }

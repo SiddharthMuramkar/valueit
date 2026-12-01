@@ -71,10 +71,18 @@ export const privacy = {
     },
     {
       key: "account",
-      what: "Your name and email from Google, your sign-ins, whether you are approved, and your usage",
+      what: "Your name and email from Google, when you first signed in, whether you are approved, and your usage",
       who: "The owner.",
       where: storedHere,
       long: notDecided,
+    },
+    {
+      key: "sign-in",
+      what: "Your name and email from Google, and each time you sign in",
+      who: "Clerk, the company that runs ValueIt's Google sign-in, and the owner.",
+      where:
+        "Held by Clerk. Your browser reaches Clerk only through ValueIt's own address.",
+      long: "Set by Clerk. Not checked yet.",
     },
     {
       key: "found-hard",

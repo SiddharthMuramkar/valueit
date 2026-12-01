@@ -1,15 +1,45 @@
 import { neon } from "@neondatabase/serverless";
 
 /**
- * The made-up accounts every test copy holds. Their sign-in identities already
- * exist in the test copy; this gives each one ValueIt's own record.
+ * The made-up accounts every test copy holds, under ids of their own. The
+ * stand-in for sign-in offers each of them on its sign-in page.
  */
 export const madeUpAccounts = [
-  { email: "owner@example.test", access: "approved", isOwner: true },
-  { email: "awaiting@example.test", access: "awaiting", isOwner: false },
-  { email: "removed@example.test", access: "removed", isOwner: false },
-  { email: "student@example.test", access: "approved", isOwner: false },
-  { email: "another-student@example.test", access: "approved", isOwner: false },
+  {
+    id: "made-up:owner",
+    email: "owner@example.test",
+    name: "Fixture Owner",
+    access: "approved",
+    isOwner: true,
+  },
+  {
+    id: "made-up:awaiting",
+    email: "awaiting@example.test",
+    name: "Fixture Awaiting",
+    access: "awaiting",
+    isOwner: false,
+  },
+  {
+    id: "made-up:removed",
+    email: "removed@example.test",
+    name: "Fixture Removed",
+    access: "removed",
+    isOwner: false,
+  },
+  {
+    id: "made-up:student",
+    email: "student@example.test",
+    name: "Fixture Student",
+    access: "approved",
+    isOwner: false,
+  },
+  {
+    id: "made-up:another-student",
+    email: "another-student@example.test",
+    name: "Fixture Second Student",
+    access: "approved",
+    isOwner: false,
+  },
 ] as const;
 
 /** Connects only to a copy containing the test-only role. */
@@ -31,13 +61,22 @@ export async function testCopy(databaseUrl: string) {
 /** Puts the made-up accounts back as listed above. */
 export async function resetMadeUpAccounts(databaseUrl: string) {
   const sql = await testCopy(databaseUrl);
+
+  // The same addresses under any other id: records from before sign-in
+  // moved to Clerk, which the migration that moved it may not have reached.
+  await sql`
+    DELETE FROM people
+    WHERE email = ANY(${madeUpAccounts.map(({ email }) => email)})
+      AND id <> ALL(${madeUpAccounts.map(({ id }) => id)})
+      AND id NOT LIKE 'stand-in:%'
+  `;
+
   const written = await sql`
     INSERT INTO people (id, email, name, access, is_owner)
-    SELECT identity.id, identity.email, identity.name,
+    SELECT account.id, account.email, account.name,
            account.access::access, account."isOwner"
     FROM jsonb_to_recordset(${JSON.stringify(madeUpAccounts)}::jsonb)
-      AS account (email text, access text, "isOwner" boolean)
-    JOIN sign_in_identities AS identity ON identity.email = account.email
+      AS account (id text, email text, name text, access text, "isOwner" boolean)
     ON CONFLICT (id) DO UPDATE SET
       email = EXCLUDED.email,
       name = EXCLUDED.name,
@@ -46,7 +85,7 @@ export async function resetMadeUpAccounts(databaseUrl: string) {
     RETURNING email
   `;
   if (written.length !== madeUpAccounts.length) {
-    throw new Error("The test copy is missing a made-up sign-in identity");
+    throw new Error("Could not put back every made-up account");
   }
 
   // People a browser test invented and an interrupted run left behind.

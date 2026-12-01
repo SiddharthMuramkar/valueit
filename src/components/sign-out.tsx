@@ -1,17 +1,6 @@
-import { redirect } from "next/navigation";
 import { signIn } from "@/access/sign-in";
-import { Button } from "@/components/ui/button";
 
-async function signOut() {
-  "use server";
-  await signIn.signOut();
-  redirect("/");
-}
-
+/** Signs the person out and takes them to the home page. */
 export function SignOut() {
-  return (
-    <form action={signOut}>
-      <Button variant="outline">Sign out</Button>
-    </form>
-  );
+  return <signIn.SignOut />;
 }

@@ -1,11 +1,16 @@
-import { asc, like } from "drizzle-orm";
+import { and, asc, like, notLike } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { database } from "@/db/database";
-import { signInIdentities } from "@/db/schema";
-import { firstPage, type Identity, type SignIn } from "./sign-in-contract";
+import { people } from "@/db/schema";
+import {
+  firstPage,
+  type Identity,
+  type SignedIn,
+  type SignIn,
+} from "./sign-in-contract";
 import { standInCookie } from "./stand-in-cookie";
 
 if (process.env.VERCEL || process.env.VERCEL_ENV) {
@@ -20,25 +25,31 @@ const madeUpIdentity = z.object({
   emailVerified: z.boolean(),
 });
 
-async function signedInIdentity(): Promise<Identity | null> {
+async function signedIn(): Promise<SignedIn | null> {
   const cookie = (await cookies()).get(standInCookie)?.value;
   if (!cookie) return null;
   try {
-    return madeUpIdentity.parse(JSON.parse(cookie));
+    const identity = madeUpIdentity.parse(JSON.parse(cookie));
+    return { id: identity.id, identity: async () => identity };
   } catch {
     return null;
   }
 }
 
-/** The made-up sign-in identities the test copy holds. */
+/**
+ * The made-up accounts the test copy holds (`pnpm db:seed`). Their addresses
+ * are unverified: none of them comes from Google.
+ */
 async function madeUpIdentities(): Promise<Identity[]> {
-  const { id, email, name, emailVerified } = signInIdentities;
+  const { id, email, name } = people;
   const rows = await database()
-    .select({ id, email, name, emailVerified })
-    .from(signInIdentities)
-    .where(like(email, "%@example.test"))
+    .select({ id, email, name })
+    .from(people)
+    .where(and(like(email, "%@example.test"), notLike(id, "stand-in:%")))
     .orderBy(asc(email));
-  return z.array(madeUpIdentity).parse(rows);
+  return z
+    .array(madeUpIdentity)
+    .parse(rows.map((row) => ({ ...row, emailVerified: false })));
 }
 
 async function enterAs(formData: FormData) {
@@ -98,21 +109,23 @@ async function Form() {
   );
 }
 
-async function signOut() {
+async function leave() {
+  "use server";
   (await cookies()).delete(standInCookie);
+  redirect("/");
 }
 
-const notHere = async () => new Response(null, { status: 404 });
+function SignOut() {
+  return (
+    <form action={leave}>
+      <Button variant="outline">Sign out</Button>
+    </form>
+  );
+}
 
-export const signIn: SignIn = {
-  signedInIdentity,
-  signOut,
-  Form,
-  routes: {
-    GET: notHere,
-    POST: notHere,
-    PUT: notHere,
-    PATCH: notHere,
-    DELETE: notHere,
-  },
-};
+/** Nobody comes back from Google to a test copy. */
+function Finish(): never {
+  redirect("/sign-in");
+}
+
+export const signIn: SignIn = { signedIn, Form, Finish, SignOut };

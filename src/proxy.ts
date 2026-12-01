@@ -1,8 +1,8 @@
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
 import { signInProxy } from "@/access/sign-in-proxy";
 
-export function proxy(request: NextRequest) {
-  return signInProxy(request);
+export function proxy(request: NextRequest, event: NextFetchEvent) {
+  return signInProxy(request, event);
 }
 
 export const config = {

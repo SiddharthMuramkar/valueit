@@ -127,6 +127,20 @@
       "when": 1796036488456,
       "tag": "0017_lesson_plan_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796040717903,
+      "tag": "0018_forget_people_better_auth_knew",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796040734514,
+      "tag": "0019_drop_better_auth_tables",
+      "breakpoints": true
     }
   ]
 }

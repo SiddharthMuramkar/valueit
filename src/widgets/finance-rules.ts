@@ -399,10 +399,12 @@ const rules = {
       "The sample standard deviation of the amounts, dividing by one less than their count, in the amounts' units.",
     inputs: { fewest: 2, most: Number.POSITIVE_INFINITY },
     run: (amounts) => {
-      const distances = distancesFromMean(amounts);
-      return Math.sqrt(
-        sumOfProducts(distances, distances) / (amounts.length - 1),
-      );
+      const { scaled, scale } = scaledDistancesFromMean(amounts);
+      const spread =
+        scale * Math.sqrt(sumOfProducts(scaled, scaled) / (amounts.length - 1));
+      // A spread nearer zero than a float holds with all its digits, from
+      // amounts that are not all the same, gives no figure.
+      return spread === 0 || spread >= smallestFullFigure ? spread : Number.NaN;
     },
   },
   correlation: {
@@ -411,20 +413,19 @@ const rules = {
     inputs: { fewest: 4, most: Number.POSITIVE_INFINITY },
     run: (inputs) => {
       const { xs, ys } = pairsOf(inputs);
-      const fromMeanX = distancesFromMean(xs);
-      const fromMeanY = distancesFromMean(ys);
+      // A correlation is the same in any units, so the scaled distances give
+      // it as they are, however large or small the amounts. Amounts so far
+      // apart that their distances are out of a float's reach give no figure.
+      const fromMeanX = scaledDistancesFromMean(xs).scaled;
+      const fromMeanY = scaledDistancesFromMean(ys).scaled;
       // Both spreads go under one root, which rounds once where a root of
-      // each would round twice. Amounts so far from or so close to zero that
-      // their product is out of a float's reach give no figure, rather than a
-      // correlation of 0 or 1.
-      const spreads =
-        sumOfProducts(fromMeanX, fromMeanX) *
-        sumOfProducts(fromMeanY, fromMeanY);
-      if (!(spreads > 0 && spreads < Number.POSITIVE_INFINITY)) {
-        return Number.NaN;
-      }
+      // each would round twice.
       const correlation =
-        sumOfProducts(fromMeanX, fromMeanY) / Math.sqrt(spreads);
+        sumOfProducts(fromMeanX, fromMeanY) /
+        Math.sqrt(
+          sumOfProducts(fromMeanX, fromMeanX) *
+            sumOfProducts(fromMeanY, fromMeanY),
+        );
       // Rounding can carry pairs on a straight line a hair past −1 or 1.
       return Math.min(Math.max(correlation, -1), 1);
     },
@@ -443,11 +444,16 @@ const rules = {
     inputs: { fewest: 4, most: Number.POSITIVE_INFINITY },
     run: (inputs) => {
       const { xs, ys } = pairsOf(inputs);
-      const fromMeanX = distancesFromMean(xs);
-      const spreadX = sumOfProducts(fromMeanX, fromMeanX);
-      // xs too far apart for a float give no figure, rather than a slope of 0.
-      if (spreadX === Number.POSITIVE_INFINITY) return Number.NaN;
-      return sumOfProducts(fromMeanX, distancesFromMean(ys)) / spreadX;
+      const x = scaledDistancesFromMean(xs);
+      const y = scaledDistancesFromMean(ys);
+      const scaledSlope =
+        sumOfProducts(x.scaled, y.scaled) / sumOfProducts(x.scaled, x.scaled);
+      // ys all the same lie flat however far apart the xs are.
+      if (scaledSlope === 0) return 0;
+      // Back to the amounts' own units. A slope out of a float's reach, or
+      // too near zero to keep its digits, gives no figure.
+      const slope = scaledSlope * (y.scale / x.scale);
+      return Math.abs(slope) >= smallestFullFigure ? slope : Number.NaN;
     },
     refuse: (inputs) => pairsProblem(inputs),
   },
@@ -823,6 +829,34 @@ function distancesFromMean(amounts: readonly number[]) {
     fromFirst.reduce((total, distance) => total + distance, 0) /
     fromFirst.length;
   return fromFirst.map((distance) => distance - mean);
+}
+
+/** The smallest figure above zero a float holds with all its digits. */
+const smallestFullFigure = 2 ** -1022;
+
+/**
+ * How far each amount lies from the amounts' mean, divided by a power of two
+ * near the farthest of them, and that power of two. Squares of the scaled
+ * distances neither overflow nor sink below a float's full digits, however
+ * large or small the amounts, where squares of the distances themselves
+ * would give a spread of 0 for amounts near 1e−170. Dividing by a power of
+ * two changes no digit, so ordinary amounts give the very figures the
+ * distances themselves would.
+ */
+function scaledDistancesFromMean(amounts: readonly number[]) {
+  const distances = distancesFromMean(amounts);
+  const farthest = distances.reduce(
+    (most, distance) => Math.max(most, Math.abs(distance)),
+    0,
+  );
+  // The log of the largest floats rounds up to 1024, a power of two past a
+  // float's reach. Distances all zero, or out of a float's reach, stay as
+  // they are.
+  const scale =
+    farthest > 0 && farthest < Number.POSITIVE_INFINITY
+      ? 2 ** Math.min(Math.floor(Math.log2(farthest)), 1023)
+      : 1;
+  return { scaled: distances.map((distance) => distance / scale), scale };
 }
 
 /** Each figure of one list times the figure in the same place of another, added up. */

@@ -1389,6 +1389,20 @@ describe("standardDeviation, the sample standard deviation", () => {
     ).toBeCloseTo(5.477225575051661, 14);
   });
 
+  test("keeps its digits for amounts far smaller and far larger than any a float can square", () => {
+    // Each spread is compared as a share of the one worked out, so that a
+    // spread of 0 for amounts near 1e−170 cannot pass as close enough.
+    expect(
+      runFinanceRule("standardDeviation", [1e-170, 2e-170, 3e-170]) / 1e-170,
+    ).toBeCloseTo(1, 14);
+    expect(
+      runFinanceRule("standardDeviation", [1e-200, 2e-200, 3e-200]) / 1e-200,
+    ).toBeCloseTo(1, 14);
+    expect(
+      runFinanceRule("standardDeviation", [1e200, -1e200]) / 1e200,
+    ).toBeCloseTo(Math.SQRT2, 14);
+  });
+
   test("spreads the thousand amounts 1 to 1,000 by 288.82", () => {
     const thousand = Array.from({ length: 1_000 }, (_, index) => index + 1);
 
@@ -1439,6 +1453,19 @@ describe("correlation, how closely pairs keep to a straight line", () => {
     ).toBeCloseTo(0.9933992677987828, 14);
   });
 
+  test("finds the same 0.9820 for amounts far smaller and far larger than any a float can square", () => {
+    const ordinary = runFinanceRule("correlation", [1, 1, 2, 2, 3, 4]);
+
+    expect(ordinary).toBeCloseTo(0.9819805060619657, 15);
+    for (const pairs of [
+      [1e200, 1, 2e200, 2, 3e200, 4],
+      [1e-200, 1, 2e-200, 2, 3e-200, 4],
+      [1e-160, 1e10, 2e-160, 2e10, 3e-160, 4e10],
+    ]) {
+      expect(runFinanceRule("correlation", pairs)).toBeCloseTo(ordinary, 15);
+    }
+  });
+
   test("never passes 1 for pairs on a straight line, however the rounding falls", () => {
     for (let count = 2; count <= 12; count += 1) {
       for (let rise = 1; rise <= 30; rise += 1) {
@@ -1487,6 +1514,17 @@ describe("slope, the change in y for one more x", () => {
     expect(
       runFinanceRule("slope", [1e9 + 1, 2, 1e9 + 2, 4, 1e9 + 3, 7]),
     ).toBeCloseTo(2.5, 14);
+  });
+
+  test("keeps its digits for xs far smaller and far larger than any a float can square", () => {
+    // Each slope is compared as a share of the one worked out, so that a
+    // slope of 0 for xs near 1e200 cannot pass as close enough.
+    expect(
+      runFinanceRule("slope", [1e-160, 1, 2e-160, 2, 3e-160, 3]) / 1e160,
+    ).toBeCloseTo(1, 14);
+    expect(
+      runFinanceRule("slope", [1e200, 1, 2e200, 2, 3e200, 4]) / 1e-200,
+    ).toBeCloseTo(1.5, 14);
   });
 });
 
@@ -1631,10 +1669,20 @@ describe("the Statistics for Finance and Fundamentals of Finance rules refuse wh
     );
   });
 
-  test("standardDeviation gives no figure for amounts too far apart for a float", () => {
-    expect(() => runFinanceRule("standardDeviation", [1e200, -1e200])).toThrow(
-      "standardDeviation gave no figure for these amounts.",
-    );
+  test("standardDeviation gives no figure, never a wrong one, for amounts too far apart for a float or a spread too near zero to keep its digits", () => {
+    expect(() =>
+      runFinanceRule("standardDeviation", [
+        Number.MAX_VALUE,
+        -Number.MAX_VALUE,
+      ]),
+    ).toThrow("standardDeviation gave no figure for these amounts.");
+    expect(() =>
+      runFinanceRule("standardDeviation", [
+        Number.MIN_VALUE,
+        2 * Number.MIN_VALUE,
+        3 * Number.MIN_VALUE,
+      ]),
+    ).toThrow("standardDeviation gave no figure for these amounts.");
   });
 
   test("correlation and slope need at least two pairs", () => {
@@ -1701,15 +1749,35 @@ describe("the Statistics for Finance and Fundamentals of Finance rules refuse wh
     );
   });
 
-  test("correlation and slope give no figure, never a wrong one, for amounts out of a float's reach", () => {
+  test("correlation and slope give no figure, never a wrong one, for amounts too far apart for a float", () => {
     expect(() =>
-      runFinanceRule("correlation", [1e200, 1, 2e200, 2, 3e200, 4]),
+      runFinanceRule("correlation", [
+        Number.MAX_VALUE,
+        1,
+        -Number.MAX_VALUE,
+        2,
+        0,
+        4,
+      ]),
     ).toThrow("correlation gave no figure for these amounts.");
     expect(() =>
-      runFinanceRule("correlation", [1e-200, 1, 2e-200, 2, 3e-200, 4]),
-    ).toThrow("correlation gave no figure for these amounts.");
+      runFinanceRule("slope", [
+        Number.MAX_VALUE,
+        1,
+        -Number.MAX_VALUE,
+        2,
+        0,
+        4,
+      ]),
+    ).toThrow("slope gave no figure for these amounts.");
+  });
+
+  test("slope gives no figure, never a wrong one, for a slope out of a float's reach or too near zero to keep its digits", () => {
     expect(() =>
-      runFinanceRule("slope", [1e200, 1, 2e200, 2, 3e200, 4]),
+      runFinanceRule("slope", [1e-200, 1e200, 2e-200, 2e200, 3e-200, 4e200]),
+    ).toThrow("slope gave no figure for these amounts.");
+    expect(() =>
+      runFinanceRule("slope", [1e200, 1e-200, 2e200, 2e-200, 3e200, 4e-200]),
     ).toThrow("slope gave no figure for these amounts.");
   });
 

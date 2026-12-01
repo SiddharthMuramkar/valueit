@@ -352,16 +352,27 @@ const namingEveryRule = {
   ],
 } as unknown as Pick<LessonPlan, "widgetBriefs">;
 
+/**
+ * How the description names a finance rule a figure can call. Some rule names
+ * are words the blocks use too ("slope", "mean", "share"), so a rule's name in
+ * quotes alone would be there whether the rule is told or not.
+ */
+const told = (rule: string) => `"@call":{"const":"${rule}"}`;
+
 test("the description of the Building blocks names every block and finance rule", () => {
   const description = describeBuildingBlocks(namingEveryRule);
 
-  for (const name of [
+  for (const block of [
     "Widget",
     "BlockStacks",
     "LedgerStacks",
     "ItemisedBridge",
     "MarkedSwitch",
     "AmountSlider",
+  ]) {
+    expect(description).toContain(`"${block}"`);
+  }
+  for (const rule of [
     "add",
     "subtract",
     "smaller",
@@ -403,7 +414,7 @@ test("the description of the Building blocks names every block and finance rule"
     "pick",
     "naturalLog",
   ]) {
-    expect(description).toContain(`"${name}"`);
+    expect(description).toContain(told(rule));
   }
 });
 

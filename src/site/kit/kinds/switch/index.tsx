@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { type SpringTargets, useSpringVars } from "../../motion/useSpringVars";
 import { vars } from "../../parts/vars";
-import { dotStep } from "../../sums/fractions";
 import type {
   KindModule,
   KindProps,
@@ -34,10 +33,9 @@ export function SwitchDrawing({
   const floor = floorOf(frame);
   const targets: SpringTargets = {
     "": { "--floor": floor },
-    ...sheetTargets(picture.sheet, frame, false, picture.was),
+    ...sheetTargets(picture.sheet, frame),
   };
   useSpringVars(ref, targets, { by: lastBy });
-  const span = frame.max - frame.min;
   return (
     <div
       ref={ref}
@@ -46,10 +44,7 @@ export function SwitchDrawing({
       data-lay={lay}
       data-build={build}
       data-chosen={picture.chosen}
-      style={vars({
-        "--floor": floor,
-        "--pitch": dotStep(grips, span) / span,
-      })}
+      style={vars({ "--floor": floor })}
     >
       <Sheet
         picture={picture.sheet}

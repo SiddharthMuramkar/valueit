@@ -1,0 +1,101 @@
+/* The scale a Student reads amounts off (§7.3): rules in the line colour at
+   a few round amounts, behind the blocks; one floor, 1.5px in the edge
+   colour; each rule's amount in sans 11.5px, tabular, quiet ink. Places are
+   fractions of the frame: --floor from the kind, --at on each part.
+
+   A rule takes the pixel row (standing) or column (lying) just inside its
+   amount: where a block that ends on that amount draws its seam. The block
+   covers it there, and the rule runs on from the block's edge, so equal
+   totals end on one line. The floor lies just outside zero, under the
+   seams of the blocks that stand on it. */
+
+.standing,
+.lying {
+  font-size: 0.71875rem;
+  line-height: 1.3;
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-ink-quiet);
+  pointer-events: none;
+}
+
+/* Standing: the kind lays this box over its wells, the same top and bottom,
+   from the first stack's start to the last stack's end. */
+.standing {
+  position: absolute;
+  z-index: 0;
+}
+
+.rule {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc((var(--floor) + var(--at)) * 100% - 1px);
+  border-block-start: 1px solid var(--color-line);
+}
+
+.floor {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--floor) * 100% - 1.5px);
+  border-block-start: 1.5px solid var(--color-edge);
+}
+
+.figure {
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* In the gutter before the first stack, level with its rule. */
+.standing .figure {
+  inset-inline-end: 100%;
+  inset-block-end: calc((var(--floor) + var(--at)) * 100% - 0.5px);
+  padding-inline-end: 0.5rem;
+  translate: 0 50%;
+}
+
+/* Lying: a row under the last bar, as wide as the bars, each amount under
+   its place on the scale; the first and the last keep inside the row. */
+.lying {
+  position: relative;
+  block-size: 1lh;
+}
+
+.lying .figure {
+  inset-block-start: 0;
+  inset-inline-start: calc((var(--floor) + var(--at)) * 100%);
+  translate: -50% 0;
+}
+
+.lying .figure[data-end="start"] {
+  translate: none;
+}
+
+.lying .figure[data-end="end"] {
+  translate: -100% 0;
+}
+
+/* A bar's own rules, lying down: across the bar, behind its blocks. */
+.bar {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.across {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc((var(--floor) + var(--at)) * 100% - 1px);
+  border-inline-start: 1px solid var(--color-line);
+}
+
+@media (forced-colors: active) {
+  .rule,
+  .across {
+    border-color: GrayText;
+  }
+
+  .floor {
+    border-color: CanvasText;
+  }
+}

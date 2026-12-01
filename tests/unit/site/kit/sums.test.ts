@@ -6,7 +6,7 @@ import {
   formatIn,
   formatSigned,
 } from "@/site/kit/sums/format";
-import { dotStep, fractions } from "@/site/kit/sums/fractions";
+import { fractions } from "@/site/kit/sums/fractions";
 import {
   changedKeys,
   gripsOf,
@@ -171,14 +171,6 @@ describe("fractions", () => {
     });
     expect(laid.top).toBe(5 / 17);
     expect(laid.bottom).toBe(1 / 17);
-  });
-
-  test("puts a row of dots at each step of the finest control, at most twenty rows", () => {
-    const def = registry["balance-sheet"];
-    const grips = gripsOf(def, startValues(def));
-    expect(dotStep(grips, 17_000)).toBe(1_000);
-    expect(dotStep({}, 49)).toBe(5);
-    expect(dotStep({}, 25)).toBe(5);
   });
 });
 

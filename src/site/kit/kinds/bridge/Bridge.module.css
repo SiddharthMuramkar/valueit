@@ -127,7 +127,8 @@
   color: var(--color-ink);
 }
 
-/* The shared track: the scale lying down, its floor dotted. */
+/* The shared track: the scale lying down, its floor one 1.5px line in the
+   edge grey through every row (§7.3). */
 .track {
   --drag-axis: inline;
   position: relative;
@@ -139,8 +140,8 @@
   content: "";
   position: absolute;
   inset-block: calc(var(--gap) / -2);
-  inset-inline-start: calc(var(--floor) * 100%);
-  border-inline-start: 2px dotted var(--color-edge);
+  inset-inline-start: calc(var(--floor) * 100% - 0.75px);
+  border-inline-start: 1.5px solid var(--color-edge);
   pointer-events: none;
 }
 

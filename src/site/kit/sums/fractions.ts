@@ -1,5 +1,3 @@
-import type { Grip } from "../types";
-
 /** Where a part sits on the scale, each as a fraction of the whole scale. */
 export type PartFraction = {
   key: string;
@@ -46,23 +44,4 @@ export function fractions(
     return { key, o: -down, v, below: true };
   });
   return { parts: laid, top: up, bottom: down, floor: (0 - scaleMin) / span };
-}
-
-/**
- * The amount between two rows of dots behind the stacks: one step of the
- * finest control on show, as the block moves; without controls, a round
- * step. Doubled until there are at most 20 rows.
- */
-export function dotStep(grips: Readonly<Record<string, Grip>>, span: number) {
-  const moved = Object.values(grips).map(({ control, gain }) =>
-    Math.abs(control.step * gain),
-  );
-  let step =
-    moved.length > 0
-      ? Math.min(...moved)
-      : ([1, 2, 5, 10, 20, 50, 100, 200, 500, 1_000].find(
-          (round) => span / round <= 12,
-        ) ?? span / 10);
-  while (span / step > 20) step *= 2;
-  return step;
 }

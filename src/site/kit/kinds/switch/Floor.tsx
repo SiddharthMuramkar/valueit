@@ -11,12 +11,13 @@ import type {
   StacksPicture,
   Values,
 } from "../../types";
+import { BarRules, LyingScale, StandingScale } from "../stacks/Scale";
 import styles from "./Floor.module.css";
 
 // Solid blocks on one scale, shared by the switch, the side-by-side and the
 // bridge. Every position is a fraction of the shown scale, carried by custom
 // properties: --floor on the drawing, --o (near edge from the floor) and --v
-// (size) on each block, --top on each head.
+// (size) on each block.
 
 /** The part of the scale a drawing shows. */
 export type Frame = { max: number; min: number };
@@ -61,39 +62,14 @@ export function freeEnd(amounts: readonly { value: number }[]): number {
   return amounts.findLastIndex((amount) => amount.value > 0);
 }
 
-/** A head rides over its stack, and over any dashed outline standing taller. */
-function headOver(
-  stack: Stack,
-  top: number,
-  frame: Frame,
-  was?: Readonly<Record<string, number>>,
-): number {
-  if (!was) return top;
-  const before = layStack(
-    stack.amounts.map((each) => ({
-      key: each.key,
-      value: was[each.key] ?? each.value,
-    })),
-    frame,
-  );
-  return Math.max(top, before.top);
-}
-
-/** Every block's and head's place, for the springs. */
+/** Every block's place, for the springs. */
 export function sheetTargets(
   picture: StacksPicture,
   frame: Frame,
-  headsAtTop = false,
-  was?: Readonly<Record<string, number>>,
 ): Record<string, Record<`--${string}`, number>> {
   const targets: Record<string, Record<`--${string}`, number>> = {};
-  const pinned = frame.max / (frame.max - frame.min);
-  for (const [index, stack] of picture.stacks.entries()) {
-    const laid = layStack(stack.amounts, frame);
-    const top = headsAtTop ? pinned : headOver(stack, laid.top, frame, was);
-    targets[`head:${stack.key}`] = { "--top": top };
-    if (index === 0) targets[`equals:${stack.key}`] = { "--top": top };
-    for (const part of laid.parts) {
+  for (const stack of picture.stacks) {
+    for (const part of layStack(stack.amounts, frame).parts) {
       targets[part.key] = { "--o": part.o, "--v": part.v };
     }
   }
@@ -205,15 +181,21 @@ export type SheetProps = {
   was?: Readonly<Record<string, number>>;
   /** Dashed ticks from a block's base, such as a buyer's price. */
   ticks?: readonly { on: string; value: number }[];
-  /** Hold the heads at the top of the scale, clear of ticks above a stack. */
-  headsAtTop?: boolean;
   /** Faces carry their names only; groups and amounts stay in the Ledger. */
   namesOnly?: boolean;
+  /**
+   * Where the scale prints its amounts: in the gutter where the sheet
+   * stands, under its bars where it lies down. Both by default; two sheets
+   * side by side print them once each way.
+   */
+  figures?: { standing: boolean; lying: boolean };
 };
 
 /**
- * One balance sheet: two stacks on the floor with "=" between, heads riding
- * their tops. Lying down, two bars with their heads before them.
+ * One balance sheet: two stacks on the floor with "=" between, read off one
+ * scale (§7.3): its rules run under both stacks and through the gap, and the
+ * heads sit over the top of it. Lying down, two bars with their heads
+ * before them, the rules across each and the amounts under the last.
  */
 export function Sheet({
   picture,
@@ -229,26 +211,26 @@ export function Sheet({
   guesses,
   was,
   ticks,
-  headsAtTop = false,
   namesOnly = false,
+  figures = { standing: true, lying: true },
 }: SheetProps) {
   const span = frame.max - frame.min;
-  const laid = picture.stacks.map((stack) => {
-    const each = layStack(stack.amounts, frame);
-    const head = headsAtTop
-      ? frame.max / span
-      : headOver(stack, each.top, frame, was);
-    return { stack, ...each, head };
-  });
-  const level = laid[0]?.head ?? 0;
+  const laid = picture.stacks.map((stack) => ({
+    stack,
+    parts: layStack(stack.amounts, frame).parts,
+  }));
   return (
     <div className={styles.sheet} data-build={build}>
-      {laid.map(({ stack, parts, head }, index) => (
+      <StandingScale
+        frame={frame}
+        figures={figures.standing}
+        className={styles.scale}
+      />
+      {laid.map(({ stack, parts }, index) => (
         <StackColumn
           key={stack.key}
           stack={stack}
           parts={parts}
-          top={head}
           side={index === 0 ? "end" : "start"}
           equalsBefore={index === 1 && picture.equal}
           frame={frame}
@@ -270,19 +252,20 @@ export function Sheet({
         <span
           className={styles.equals}
           data-spring={`equals:${laid[0]?.stack.key}`}
-          style={vars({ "--top": level })}
         >
           <span className={styles.equalsMark}>=</span>
         </span>
+      ) : null}
+      {figures.lying ? (
+        <LyingScale frame={frame} className={styles.lyingScale} />
       ) : null}
     </div>
   );
 }
 
-type ColumnProps = Omit<SheetProps, "picture" | "build"> & {
+type ColumnProps = Omit<SheetProps, "picture" | "build" | "figures"> & {
   stack: Stack;
   parts: Laid[];
-  top: number;
   side: "start" | "end";
   equalsBefore: boolean;
   span: number;
@@ -291,7 +274,6 @@ type ColumnProps = Omit<SheetProps, "picture" | "build"> & {
 function StackColumn({
   stack,
   parts,
-  top,
   side,
   equalsBefore,
   frame,
@@ -321,11 +303,7 @@ function StackColumn({
     : [];
   return (
     <div className={styles.column} data-side={side}>
-      <div
-        className={styles.head}
-        data-spring={`head:${stack.key}`}
-        style={vars({ "--top": top })}
-      >
+      <div className={styles.head} data-spring={`head:${stack.key}`}>
         {equalsBefore ? (
           <span className={styles.headEquals} aria-hidden="true">
             =
@@ -339,6 +317,7 @@ function StackColumn({
         )}
       </div>
       <div ref={wellRef} className={styles.well}>
+        <BarRules frame={frame} className={styles.barRules} />
         {ghosts.map((ghost) => (
           <Ghost key={ghost.key} o={ghost.o} v={ghost.v} />
         ))}

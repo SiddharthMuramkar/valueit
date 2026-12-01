@@ -80,6 +80,17 @@
   aspect-ratio: var(--aspect-narrow, auto);
 }
 
+/* The gutter that holds the scale's amounts where the picture stands and
+   prints them (`data-gutter`, §7.3). The picture keeps it before its first
+   stack, and everything under it starts past it, on the stacks' left edge
+   (§7.5): the Ledger, the controls and the line that answers read it. Wide
+   enough for "20,000" at the scale's 11.5px, and the space after it. */
+@container widget (width >= 30rem) {
+  .widget[data-lay="stand"]:has(.box [data-gutter]) > * {
+    --scale-gutter: 3.25rem;
+  }
+}
+
 .controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

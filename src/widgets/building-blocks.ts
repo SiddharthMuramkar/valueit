@@ -43,7 +43,9 @@ export type WidgetMessages = AgentToRendererMessage[];
  * personal-widgets adds the AskChatbot control and checked piece updates.
  * more-finance-rules adds the finance rules for Corporate Finance and Valuation.
  * statistics-and-fundamentals adds the blocks in folders of their own, listed
- * in `blocks/index.ts`, for Statistics for Finance and Fundamentals of Finance.
+ * in `blocks/index.ts`, for Statistics for Finance and Fundamentals of Finance,
+ * and the finance rules standardDeviation, correlation, slope, percentile, pick
+ * and naturalLog.
  */
 export const buildingBlockSetNames = [
   "https://value-it.xyz/building-blocks/1",

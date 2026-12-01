@@ -10,16 +10,15 @@ export const alt = shareImage.alt;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Inter lives in the repo so Vercel ships it with every page that carries the
-// share image, such as /sign-in. Plain paths let the build see both files.
-const [medium, bold] = await Promise.all([
+// Read once at build: Inter from the installed package, never fetched.
+const fontFile = (weight: number) =>
   readFile(
-    join(process.cwd(), "src/site/seo/og/fonts/inter-latin-500-normal.woff"),
-  ),
-  readFile(
-    join(process.cwd(), "src/site/seo/og/fonts/inter-latin-700-normal.woff"),
-  ),
-]);
+    join(
+      process.cwd(),
+      `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff`,
+    ),
+  );
+const [medium, bold] = await Promise.all([fontFile(500), fontFile(700)]);
 
 /** The share image: the wordmark, the tagline and day one in blocks. */
 export default function OpengraphImage() {

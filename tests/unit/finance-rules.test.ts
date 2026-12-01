@@ -1670,6 +1670,37 @@ describe("the Statistics for Finance and Fundamentals of Finance rules refuse wh
     );
   });
 
+  test("correlation and slope take xs, and correlation ys, that are the same on paper but a rounding apart as all the same", () => {
+    expect(() =>
+      runFinanceRule("slope", [0.1 + 0.2, 1, 0.3, 2, 0.3, 3]),
+    ).toThrow("slope needs x values that are not all the same.");
+    expect(() =>
+      runFinanceRule("correlation", [0.1 + 0.2, 1, 0.3, 2, 0.3, 4]),
+    ).toThrow("correlation needs x values that are not all the same.");
+    expect(() =>
+      runFinanceRule("correlation", [1, 0.1 + 0.2, 2, 0.3, 3, 0.3]),
+    ).toThrow("correlation needs y values that are not all the same.");
+  });
+
+  test("correlation and slope take xs no further apart than a trillionth of their size as all the same", () => {
+    expect(() =>
+      runFinanceRule("slope", [1e6, 2, 1e6 + 5e-7, 4, 1e6 - 5e-7, 7]),
+    ).toThrow("slope needs x values that are not all the same.");
+  });
+
+  test("correlation and slope still tell apart xs that differ only from their twelfth figure", () => {
+    // 2 to the 20th, then a 2 to the −16th and two of them above it: the
+    // farthest is a little under three hundred-billionths of the size away.
+    const step = 2 ** -16;
+    const close = [2 ** 20, 2, 2 ** 20 + step, 4, 2 ** 20 + 2 * step, 7];
+
+    expect(runFinanceRule("slope", close)).toBe(163_840);
+    expect(runFinanceRule("correlation", close)).toBeCloseTo(
+      0.9933992677987828,
+      14,
+    );
+  });
+
   test("correlation and slope give no figure, never a wrong one, for amounts out of a float's reach", () => {
     expect(() =>
       runFinanceRule("correlation", [1e200, 1, 2e200, 2, 3e200, 4]),

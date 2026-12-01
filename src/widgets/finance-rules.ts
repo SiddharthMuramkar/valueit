@@ -841,9 +841,24 @@ function pairsOf(inputs: readonly number[]) {
   };
 }
 
-/** Whether every amount is the first one. */
+/**
+ * Whether the amounts are all the same, or as good as: each within a
+ * trillionth of the largest amount's size of the first. Amounts that are
+ * equal on paper can come out of a chain of rules a rounding apart (0.1 + 0.2
+ * against 0.3), and a line through xs that close, or a correlation of ys that
+ * close, would measure only the rounding. A trillionth leaves room for the
+ * rounding of a long chain of rules and is far closer than any two amounts a
+ * Lesson tells apart. Tightening a rule's refusal once it has reached
+ * Production is not allowed, so the margin is set wide from the start.
+ */
 function allTheSame(amounts: readonly number[]) {
-  return amounts.every((amount) => amount === amounts[0]);
+  const size = amounts.reduce(
+    (largest, amount) => Math.max(largest, Math.abs(amount)),
+    0,
+  );
+  return amounts.every(
+    (amount) => Math.abs(amount - amounts[0]) <= size * 1e-12,
+  );
 }
 
 /**

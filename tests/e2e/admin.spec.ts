@@ -363,6 +363,13 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(
           row.getByRole("group", { name: "Remove access?" }),
         ).toBeVisible();
+        // Back to the top, where the sticky header lies over no row. Left
+        // where the press scrolled it, the page has some row's button under
+        // the header, and axe takes the header's Sign out for something
+        // covering that button.
+        await page.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: "instant" }),
+        );
         expect(await violations(page)).toEqual([]);
       }
     });

@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { rowOf, test } from "./made-up-people";
+import { removeAccess, rowOf, test } from "./made-up-people";
 
 test.skip(
   !process.env.DATABASE_URL &&
@@ -207,7 +207,7 @@ test("Notes and their sources belong to one approved Student; a whole Topic and 
 
   // Removal takes effect on the next save in the already-open Note.
   await ownerPage.goto("/admin");
-  await rowOf(ownerPage, email).getByRole("button", { name: "Remove" }).click();
+  await removeAccess(ownerPage, email);
   await expect(rowOf(ownerPage, email)).toContainText("Removed");
   await page.getByLabel("Your line").fill("A new line");
   await page.getByRole("button", { name: "Save line" }).click();

@@ -1,0 +1,214 @@
+/* The owner's admin page (docs/design-spec.md §9.9) is drawn from the site's
+   parts: the frame, Heading, Prose, the table look and the button look. This
+   file only places them, and draws what the parts do not: the fields of the
+   form that adds a file, and the question Remove asks. */
+
+/* A heading, then what it names. A second heading inside a band stands
+   further from what came before it. */
+.band {
+  display: grid;
+  gap: var(--s4);
+  min-inline-size: 0;
+}
+
+.band > h3 {
+  margin-block-start: var(--s5);
+}
+
+/* A table wider than the page scrolls on its own. A little room at each
+   side keeps the focus ring of a button at the table's edge in view, without
+   moving the table off the text's edge. */
+.region {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin-inline: calc(-1 * var(--s1));
+  padding-inline: var(--s1);
+  border-radius: var(--radius-1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+}
+
+/* A column heading that wraps in a narrow column stands on the rule, and
+   the headings beside it with it. */
+.region thead th {
+  vertical-align: bottom;
+}
+
+/* Figures line up in their column: at the end, each digit as wide as the
+   next. More specific than the table look's own alignment, which it
+   overrides. */
+table :is(th, td).figure {
+  text-align: end;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* A day stays on one line. */
+.day {
+  white-space: nowrap;
+}
+
+/* An address, a digest or a key: a long run that may break anywhere. */
+.breaks,
+.digest {
+  overflow-wrap: anywhere;
+}
+
+.digest {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* What is over, such as a removal: quiet words where a tag would be, at the
+   tag's size and weight. */
+.over {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink-quiet);
+}
+
+/* The buttons of a row, on one line at its end, the last of them at the
+   very end. So Remove always stands at the top of the row's end, where its
+   question will stand. */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+/* Remove access? stands where Remove stood, as tall as it was, and its two
+   answers, Remove and Keep, come on the line under it: a second press where
+   Remove was lands on the question, never on an answer. */
+.asking {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.answers {
+  display: flex;
+  gap: var(--s2);
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.25rem;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+/* While a row asks, its Approve waits: one question at a time. */
+.actions:has(.asking) > .approve {
+  display: none;
+}
+
+/* Without scripts Remove cannot ask first, so it is not offered. */
+@media (scripting: none) {
+  .remove {
+    display: none;
+  }
+}
+
+/* The file, where it came from, and Add file: one line where there is room,
+   the buttons' foot on the fields' foot. */
+.addFile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s4);
+}
+
+/* A field's name above it, in Inter at the ui size. */
+.field {
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-ui);
+  color: var(--color-ink);
+}
+
+.grows {
+  flex: 1 1 16rem;
+}
+
+/* A field (§6.9): 44px, radius 8, a 1px edge, the raised fill, words in ink
+   at the body size. The pointer turns the edge ink; focus shows the ring. */
+.input {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--target);
+  padding-inline: var(--s3);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--font-weight-text);
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .input:hover {
+    border-color: var(--color-ink);
+  }
+}
+
+/* The file field holds its own button, which wears the compact secondary
+   look (§6.1): a pseudo-element cannot take the look's classes, so the few
+   lines are written here. */
+.file {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 0.1875rem;
+  cursor: pointer;
+}
+
+.file::file-selector-button {
+  box-sizing: border-box;
+  block-size: 2.25rem;
+  margin-inline-end: var(--s3);
+  padding-inline: 0.875rem;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-2);
+  background-color: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--font-weight-strong);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .file:hover::file-selector-button {
+    background-color: var(--color-wash);
+  }
+}
+
+.file:active::file-selector-button {
+  background-color: var(--color-wash-strong);
+}
+
+@media (forced-colors: active) {
+  .file::file-selector-button {
+    border-color: ButtonText;
+  }
+}

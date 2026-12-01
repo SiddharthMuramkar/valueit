@@ -2,6 +2,24 @@ import { count, eq, sql, sum } from "drizzle-orm";
 import { requireOwner } from "@/access/access";
 import { database } from "@/db/database";
 import { people, usageRecords } from "@/db/schema";
+import { admin } from "@/site/content/admin";
+import { Heading } from "@/site/ui/Heading";
+import { Prose } from "@/site/ui/Prose";
+import { Section } from "@/site/ui/Section";
+import { Table } from "@/site/ui/Table";
+import styles from "./admin.module.css";
+import { TableRegion } from "./table-region";
+
+const { usage } = admin;
+
+/** The columns that hold a count, in the order the table shows them. */
+const figureColumns = [
+  "calls",
+  "input",
+  "output",
+  "webSearches",
+  "unreported",
+] as const;
 
 export async function StudentUsage() {
   await requireOwner();
@@ -26,65 +44,50 @@ export async function StudentUsage() {
     .groupBy(studentId, people.email, job, model)
     .orderBy(people.email, job, model);
 
+  const { columns } = usage;
   return (
-    <section className="space-y-4" aria-labelledby="student-usage">
-      <h2 className="text-2xl font-bold" id="student-usage">
-        Usage per Student
-      </h2>
-      {rows.length === 0 ? (
-        <p>No model calls recorded.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table
-            className="w-full text-left text-sm"
-            aria-labelledby="student-usage"
-          >
-            <thead className="text-muted-foreground">
-              <tr>
-                {[
-                  "Student",
-                  "Job",
-                  "Model",
-                  "Calls",
-                  "Reported input tokens",
-                  "Reported output tokens",
-                  "Reported web searches",
-                  "Calls without full token usage",
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    scope="col"
-                    className="py-2 pr-3 font-normal"
-                  >
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={JSON.stringify([row.studentId, row.job, row.model])}
-                  className="border-t border-border align-top"
-                >
-                  <th scope="row" className="py-2 pr-3 font-medium">
-                    {row.email}
-                  </th>
-                  <td className="py-2 pr-3">{row.job}</td>
-                  <td className="py-2 pr-3">{row.model}</td>
-                  <td className="py-2 pr-3">{row.calls}</td>
-                  <td className="py-2 pr-3">{row.input ?? "Unreported"}</td>
-                  <td className="py-2 pr-3">{row.output ?? "Unreported"}</td>
-                  <td className="py-2 pr-3">
-                    {row.webSearches ?? "Unreported"}
-                  </td>
-                  <td className="py-2">{row.unreported}</td>
+    <Section>
+      <div className={styles.band}>
+        <Heading level={2} size="title" id="admin-usage">
+          {usage.h2}
+        </Heading>
+        {rows.length === 0 ? (
+          <Prose quiet>
+            <p>{usage.none}</p>
+          </Prose>
+        ) : (
+          <TableRegion labelledBy="admin-usage">
+            <Table labelledBy="admin-usage">
+              <thead>
+                <tr>
+                  <th scope="col">{columns.student}</th>
+                  <th scope="col">{columns.job}</th>
+                  <th scope="col">{columns.model}</th>
+                  {figureColumns.map((column) => (
+                    <th key={column} scope="col" className={styles.figure}>
+                      {columns[column]}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={JSON.stringify([row.studentId, row.job, row.model])}>
+                    <th scope="row">{row.email}</th>
+                    <td>{row.job}</td>
+                    <td>{row.model}</td>
+                    {figureColumns.map((column) => (
+                      <td key={column} className={styles.figure}>
+                        {row[column] ?? usage.unreported}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableRegion>
+        )}
+      </div>
+    </Section>
   );
 }

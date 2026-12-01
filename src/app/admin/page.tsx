@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   everyoneWhoHasSignedIn,
   type Person,
@@ -8,15 +7,21 @@ import { SignOut } from "@/components/sign-out";
 import { Button, buttonLook } from "@/components/ui/button";
 import { type Import, imports } from "@/course-material/import";
 import { sourceFileList } from "@/course-material/source-files";
-import { addFile, approvePerson, removePerson, startImport } from "./actions";
-
+import { cn } from "@/lib/utils";
+import { admin } from "@/site/content/admin";
+import { Heading } from "@/site/ui/Heading";
+import { Prose } from "@/site/ui/Prose";
+import { Section } from "@/site/ui/Section";
+import { SiteFrame } from "@/site/ui/SiteFrame";
+import { Table } from "@/site/ui/Table";
+import { Tag } from "@/site/ui/Tag";
+import { addFile, approvePerson, startImport } from "./actions";
+import styles from "./admin.module.css";
+import { RemoveAccess } from "./remove-access";
 import { StudentUsage } from "./student-usage";
+import { TableRegion } from "./table-region";
 
-const stateNames: Record<Person["access"], string> = {
-  awaiting: "Awaiting approval",
-  approved: "Approved",
-  removed: "Removed",
-};
+const { people, material } = admin;
 
 /** A day as the admin page writes it: "30 November 2026". */
 function day(date: Date) {
@@ -28,10 +33,33 @@ function day(date: Date) {
   });
 }
 
-function importState({ publishedAt, problems }: Import) {
-  if (publishedAt) return "Published";
-  if (problems) return `Not published: ${problems.join(" ")}`;
-  return "Not published: stopped before it finished";
+/**
+ * A person's state, as a tag: access they have now is solid, as the owner's
+ * always is; awaiting approval is not real yet, so dashed; a removal is
+ * over, so it is quiet words alone.
+ */
+function State({ person }: { person: Person }) {
+  if (person.isOwner) return <Tag>{people.states.owner}</Tag>;
+  switch (person.access) {
+    case "approved":
+      return <Tag>{people.states.approved}</Tag>;
+    case "awaiting":
+      return <Tag dashed>{people.states.awaiting}</Tag>;
+    case "removed":
+      return <span className={styles.over}>{people.states.removed}</span>;
+  }
+}
+
+/**
+ * An import's state, drawn as a person's is: a published version is true
+ * now, so a solid tag; one that was not published is over, so quiet words,
+ * with why.
+ */
+function ImportState({ publishedAt, problems }: Import) {
+  const { published, notPublished, stopped } = material.imports;
+  if (publishedAt) return <Tag>{published}</Tag>;
+  const why = problems ? problems.join(" ") : stopped;
+  return <span className={styles.over}>{`${notPublished} ${why}`}</span>;
 }
 
 export default async function AdminPage() {
@@ -43,154 +71,185 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-4xl flex-col gap-8 p-6 sm:p-12">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold tracking-tight">Admin</h1>
-        <nav className="flex items-center gap-4">
-          <Link href="/accounting-101" className="font-semibold underline">
-            Accounting 101
-          </Link>
-          <SignOut />
-        </nav>
-      </header>
-      <section className="space-y-4">
-        <h2 className="text-2xl font-bold">Who has signed in</h2>
-        <table className="w-full text-left">
-          <thead className="text-sm text-muted-foreground">
-            <tr>
-              <th className="py-2 font-normal">Name</th>
-              <th className="py-2 font-normal">Email</th>
-              <th className="py-2 font-normal">State</th>
-              <th className="py-2 font-normal">Private teaching note</th>
-              <th className="py-2 font-normal">
-                <span className="sr-only">Change</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {everyone.map((person) => (
-              <tr key={person.id} className="border-t border-border">
-                <td className="py-3 pr-4">{person.name}</td>
-                <td className="py-3 pr-4">{person.email}</td>
-                <td className="py-3 pr-4 font-semibold">
-                  {person.isOwner ? "Owner" : stateNames[person.access]}
-                </td>
-                <td className="py-3 pr-4">{person.studentNote ?? "—"}</td>
-                <td className="py-3">
-                  {!person.isOwner && (
-                    <form className="flex justify-end gap-2">
-                      <input type="hidden" name="personId" value={person.id} />
-                      {person.access !== "approved" && (
-                        <Button formAction={approvePerson}>Approve</Button>
+    <SiteFrame links={admin.links} signOut={<SignOut />}>
+      <Section space="tight" labelledBy="admin-title">
+        <Heading level={1} size="headline" id="admin-title">
+          {admin.title}
+        </Heading>
+      </Section>
+
+      <Section>
+        <div className={styles.band}>
+          <Heading level={2} size="title" id="admin-people">
+            {people.h2}
+          </Heading>
+          <TableRegion labelledBy="admin-people">
+            <Table labelledBy="admin-people">
+              <thead>
+                <tr>
+                  <th scope="col">{people.columns.name}</th>
+                  <th scope="col">{people.columns.email}</th>
+                  <th scope="col">{people.columns.state}</th>
+                  <th scope="col">{people.columns.note}</th>
+                  <th scope="col">
+                    <span className="sr-only">{people.columns.change}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {everyone.map((person) => (
+                  <tr key={person.id}>
+                    <td>{person.name}</td>
+                    <td>{person.email}</td>
+                    <td>
+                      <State person={person} />
+                    </td>
+                    <td>{person.studentNote ?? people.noNote}</td>
+                    <td>
+                      {!person.isOwner && (
+                        <form className={styles.actions}>
+                          <input
+                            type="hidden"
+                            name="personId"
+                            value={person.id}
+                          />
+                          {person.access !== "approved" && (
+                            <Button
+                              formAction={approvePerson}
+                              size="compact"
+                              className={styles.approve}
+                            >
+                              {people.approve}
+                            </Button>
+                          )}
+                          {person.access !== "removed" && <RemoveAccess />}
+                        </form>
                       )}
-                      {person.access !== "removed" && (
-                        <Button formAction={removePerson} variant="outline">
-                          Remove
-                        </Button>
-                      )}
-                    </form>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableRegion>
+        </div>
+      </Section>
+
       <StudentUsage />
-      <section className="space-y-4">
-        <h2 className="text-2xl font-bold">Course material</h2>
-        <p className="text-sm text-muted-foreground">
-          Each file is kept in the private bucket under the SHA-256 of its
-          bytes. Importing a passage list publishes a new version of its Topic's
-          material once every passage is prepared and checked.
-        </p>
-        <form className="flex flex-wrap items-end gap-4">
-          <label className="flex flex-col gap-1 text-sm">
-            File
-            <input type="file" name="file" required />
-          </label>
-          <label className="flex grow flex-col gap-1 text-sm">
-            Where it came from
-            <input
-              type="text"
-              name="origin"
-              required
-              className="h-10 rounded-md border border-border bg-transparent px-3"
-            />
-          </label>
-          <Button formAction={addFile}>Add file</Button>
-        </form>
-        <table aria-label="Source files" className="w-full text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-2 font-normal">Name</th>
-              <th className="py-2 font-normal">Where it came from</th>
-              <th className="py-2 font-normal">Added</th>
-              <th className="py-2 font-normal">Digest</th>
-              <th className="py-2 font-normal">Key</th>
-              <th className="py-2 font-normal">
-                <span className="sr-only">Use</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {files.map((file) => (
-              <tr key={file.id} className="border-t border-border align-top">
-                <td className="py-3 pr-4">{file.name}</td>
-                <td className="py-3 pr-4 break-all">{file.origin}</td>
-                <td className="py-3 pr-4 whitespace-nowrap">
-                  {day(file.addedAt)}
-                </td>
-                <td className="py-3 pr-4 font-mono text-xs break-all">
-                  {file.digest}
-                </td>
-                <td className="py-3 pr-4 font-mono text-xs break-all">
-                  {file.key}
-                </td>
-                <td className="py-3">
-                  <form className="flex justify-end gap-2">
-                    <input type="hidden" name="digest" value={file.digest} />
-                    <a
-                      href={`/admin/files/${file.digest}`}
-                      className={buttonLook("outline")}
-                    >
-                      Download
-                    </a>
-                    <Button formAction={startImport}>Import</Button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <table aria-label="Imports" className="w-full text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-2 font-normal">Passage list</th>
-              <th className="py-2 font-normal">Topic</th>
-              <th className="py-2 font-normal">Started</th>
-              <th className="py-2 font-normal">State</th>
-              <th className="py-2 font-normal">Passages</th>
-            </tr>
-          </thead>
-          <tbody>
-            {imported.map((each) => (
-              <tr
-                key={each.versionId}
-                className="border-t border-border align-top"
-              >
-                <td className="py-3 pr-4">{each.listFile.name}</td>
-                <td className="py-3 pr-4">{each.topic}</td>
-                <td className="py-3 pr-4 whitespace-nowrap">
-                  {day(each.startedAt)}
-                </td>
-                <td className="py-3 pr-4">{importState(each)}</td>
-                <td className="py-3">{each.passages}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </main>
+
+      <Section>
+        <div className={styles.band}>
+          <Heading level={2} size="title" id="admin-material">
+            {material.h2}
+          </Heading>
+          <Prose quiet>
+            <p>{material.lead}</p>
+          </Prose>
+          <form className={styles.addFile}>
+            <label className={styles.field}>
+              {material.file}
+              <input
+                type="file"
+                name="file"
+                required
+                className={cn(styles.input, styles.file)}
+              />
+            </label>
+            <label className={cn(styles.field, styles.grows)}>
+              {material.origin}
+              <input
+                type="text"
+                name="origin"
+                required
+                className={styles.input}
+              />
+            </label>
+            <Button formAction={addFile}>{material.addFile}</Button>
+          </form>
+
+          <Heading level={3} size="lead" id="admin-files">
+            {material.files.h3}
+          </Heading>
+          <TableRegion labelledBy="admin-files">
+            <Table labelledBy="admin-files">
+              <thead>
+                <tr>
+                  <th scope="col">{material.files.columns.name}</th>
+                  <th scope="col">{material.files.columns.origin}</th>
+                  <th scope="col">{material.files.columns.added}</th>
+                  <th scope="col">{material.files.columns.digest}</th>
+                  <th scope="col">{material.files.columns.bucketKey}</th>
+                  <th scope="col">
+                    <span className="sr-only">
+                      {material.files.columns.use}
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {files.map((file) => (
+                  <tr key={file.id}>
+                    <td>{file.name}</td>
+                    <td className={styles.breaks}>{file.origin}</td>
+                    <td className={styles.day}>{day(file.addedAt)}</td>
+                    <td className={styles.digest}>{file.digest}</td>
+                    <td className={styles.digest}>{file.key}</td>
+                    <td>
+                      <form className={styles.actions}>
+                        <input
+                          type="hidden"
+                          name="digest"
+                          value={file.digest}
+                        />
+                        <a
+                          href={`/admin/files/${file.digest}`}
+                          className={buttonLook("secondary", "compact")}
+                        >
+                          {material.files.download}
+                        </a>
+                        <Button formAction={startImport} size="compact">
+                          {material.files.import}
+                        </Button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableRegion>
+
+          <Heading level={3} size="lead" id="admin-imports">
+            {material.imports.h3}
+          </Heading>
+          <TableRegion labelledBy="admin-imports">
+            <Table labelledBy="admin-imports">
+              <thead>
+                <tr>
+                  <th scope="col">{material.imports.columns.list}</th>
+                  <th scope="col">{material.imports.columns.topic}</th>
+                  <th scope="col">{material.imports.columns.started}</th>
+                  <th scope="col">{material.imports.columns.state}</th>
+                  <th scope="col" className={styles.figure}>
+                    {material.imports.columns.passages}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {imported.map((each) => (
+                  <tr key={each.versionId}>
+                    <td>{each.listFile.name}</td>
+                    <td>{each.topic}</td>
+                    <td className={styles.day}>{day(each.startedAt)}</td>
+                    <td>
+                      <ImportState {...each} />
+                    </td>
+                    <td className={styles.figure}>{each.passages}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableRegion>
+        </div>
+      </Section>
+    </SiteFrame>
   );
 }

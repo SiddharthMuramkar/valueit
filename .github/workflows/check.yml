@@ -5,15 +5,16 @@ on: [push, pull_request]
 permissions:
   contents: read
 
-# A newer commit on the same branch or pull request replaces an unfinished run. Runs on main all finish.
-concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
 jobs:
   check:
     # The push to a branch of this repository already checks its pull request; only pull requests from forks run here.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    # Every run shares one test database, so runs take turns: one at a time
+    # across all branches, never cancelled midway. While one runs, a newer
+    # waiting run replaces an older waiting one. Skipped runs never queue.
+    concurrency:
+      group: check-test-database
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       VALUEIT_REQUIRE_TEST_DATABASE: ${{ github.event_name == 'push' && github.actor != 'dependabot[bot]' && 'true' || 'false' }}

@@ -37,23 +37,32 @@ for (const { path, type } of files) {
   });
 }
 
-test("the share picture a page names answers a signed-out visitor", async ({
-  page,
-  request,
-}) => {
-  await page.goto("/");
-  const image = await page
-    .locator('meta[property="og:image"]')
-    .first()
-    .getAttribute("content");
-  expect(image).toBeTruthy();
+// A link to any page shows the share picture only if the page names one in
+// og:image and it answers. A page's own metadata can drop it silently.
+for (const { path } of routes) {
+  test(`the share picture ${path} names answers a signed-out visitor`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(path);
+    const images = await page
+      .locator('meta[property="og:image"]')
+      .evaluateAll((metas) =>
+        metas.map((meta) => meta.getAttribute("content") ?? ""),
+      );
+    expect(images, `${path} names a share picture in og:image`).not.toEqual([]);
 
-  const response = await request.get(new URL(image ?? "").pathname, {
-    maxRedirects: 0,
+    for (const image of images) {
+      // Named by its address on the live site; asked of this build.
+      const { pathname, search } = new URL(image);
+      const response = await request.get(`${pathname}${search}`, {
+        maxRedirects: 0,
+      });
+      expect(response.status(), image).toBe(200);
+      expect(response.headers()["content-type"], image).toMatch(/^image\/png/);
+    }
   });
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"]).toMatch(/^image\/png/);
-});
+}
 
 test("a private page still sends a signed-out visitor to sign in", async ({
   page,

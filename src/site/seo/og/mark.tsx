@@ -1,84 +1,38 @@
 import { palette } from "@/site/seo/palette";
 
-/** The phone icon draws the mark on Slate. */
+/** The phone icon and the share image draw the mark on Slate. */
 const slate = palette.dark;
 
+type Props = {
+  /** Its width and height in pixels. */
+  size: number;
+  /** On a square of Slate's canvas, as the phone icon is; without, on nothing. */
+  square?: boolean;
+};
+
 /**
- * The provisional mark: two blocks of the same height and an equals sign,
- * each block with a top and a side drawn in its edge colour, until the mark
- * is redrawn flat. No logo has been decided. Drawn on a 32 grid;
- * src/app/icon.svg is the same drawing written out.
+ * The mark, flat: two bars of one height with an equals sign between them,
+ * cash on the left and equity on the right. The same drawing as the
+ * header's (src/site/ui/Mark.tsx) and src/app/icon.svg, on their 32 grid.
+ * Without a square it is cropped to the drawing, as the header's is; on one,
+ * the drawing is moved 1 right and 1 up to sit in the middle of it.
  */
-export const markBlocks = [
-  {
-    x: 4,
-    face: slate.cash,
-    top: slate.cashEdge,
-    side: slate.cashEdge,
-  },
-  {
-    x: 20,
-    face: slate.equity,
-    top: slate.equityEdge,
-    side: slate.equityEdge,
-  },
-] as const;
-
-const width = 6;
-const y = 8;
-const height = 18;
-const depth = 2.5;
-const rise = 1.5;
-
-function points(list: readonly (readonly [number, number])[]): string {
-  return list.map(([px, py]) => `${px},${py}`).join(" ");
-}
-
-/** The mark as an SVG, at any size, on the canvas colour. */
-export function Mark({ size, rounded }: { size: number; rounded: boolean }) {
+export function Mark({ size, square = false }: Props) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox={square ? "0 0 32 32" : "4 6 22 22"}
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx={rounded ? 7 : 0} fill={slate.canvas} />
-      {markBlocks.map((block) => {
-        const right = block.x + width;
-        return (
-          <g key={block.x}>
-            <rect
-              x={block.x}
-              y={y}
-              width={width}
-              height={height}
-              fill={block.face}
-            />
-            <polygon
-              fill={block.top}
-              points={points([
-                [block.x, y],
-                [right, y],
-                [right + depth, y - rise],
-                [block.x + depth, y - rise],
-              ])}
-            />
-            <polygon
-              fill={block.side}
-              points={points([
-                [right, y],
-                [right + depth, y - rise],
-                [right + depth, y + height - rise],
-                [right, y + height],
-              ])}
-            />
-          </g>
-        );
-      })}
-      <rect x="14" y="14" width="4" height="2" fill={slate.ink} />
-      <rect x="14" y="18" width="4" height="2" fill={slate.ink} />
+      {square ? <rect width="32" height="32" fill={slate.canvas} /> : null}
+      <g transform={square ? "translate(1 -1)" : undefined}>
+        <rect x="4" y="8" width="6" height="18" rx="1" fill={slate.cash} />
+        <rect x="14" y="14" width="4" height="2" fill={slate.ink} />
+        <rect x="14" y="18" width="4" height="2" fill={slate.ink} />
+        <rect x="20" y="8" width="6" height="18" rx="1" fill={slate.equity} />
+      </g>
     </svg>
   );
 }

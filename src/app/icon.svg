@@ -3,26 +3,21 @@
   <style>
     .canvas { fill: #f5f7f9; }
     .cash { fill: #207b54; }
-    .cash-edge { fill: #00603d; }
     .equity { fill: #305eb7; }
-    .equity-edge { fill: #17439a; }
     .ink { fill: #151f32; }
     @media (prefers-color-scheme: dark) {
       .canvas { fill: #0a0f1c; }
       .cash { fill: #2a835b; }
-      .cash-edge { fill: #4fa47a; }
       .equity { fill: #4170cb; }
-      .equity-edge { fill: #6193f1; }
       .ink { fill: #edf0f7; }
     }
   </style>
   <rect class="canvas" width="32" height="32" rx="7"/>
-  <rect class="cash" x="4" y="8" width="6" height="18"/>
-  <polygon class="cash-edge" points="4,8 10,8 12.5,6.5 6.5,6.5"/>
-  <polygon class="cash-edge" points="10,8 12.5,6.5 12.5,24.5 10,26"/>
-  <rect class="equity" x="20" y="8" width="6" height="18"/>
-  <polygon class="equity-edge" points="20,8 26,8 28.5,6.5 22.5,6.5"/>
-  <polygon class="equity-edge" points="26,8 28.5,6.5 28.5,24.5 26,26"/>
-  <rect class="ink" x="14" y="14" width="4" height="2"/>
-  <rect class="ink" x="14" y="18" width="4" height="2"/>
+  <!-- The header's mark, flat (src/site/ui/Mark.tsx), moved 1 right and 1 up to sit in the middle of the square. -->
+  <g transform="translate(1 -1)">
+    <rect class="cash" x="4" y="8" width="6" height="18" rx="1"/>
+    <rect class="ink" x="14" y="14" width="4" height="2"/>
+    <rect class="ink" x="14" y="18" width="4" height="2"/>
+    <rect class="equity" x="20" y="8" width="6" height="18" rx="1"/>
+  </g>
 </svg>
